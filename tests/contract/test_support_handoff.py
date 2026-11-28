@@ -51,7 +51,13 @@ def tracked_digest(root: Path) -> str:
 
 class SupportHandoffTests(unittest.TestCase):
     def test_bootstrap_handoff_is_truthfully_not_configured(self):
-        result = aggregate.check_handoff(ROOT)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "HANDOFF.md").write_text(
+                "# Current handoff\n\n- Record: none published (bootstrap state)\n",
+                encoding="utf-8",
+            )
+            result = aggregate.check_handoff(root)
         self.assertEqual(result.state, "not-configured")
 
     def test_handoff_pointer_uses_coordination_records(self):
