@@ -1,7 +1,7 @@
 # Visualization Guide
 
 **Status:** living document · **Companion to:** Epic U19 in
-[CC_Loto_ENHANCED_UPGRADE_PLAN.md](CC_Loto_ENHANCED_UPGRADE_PLAN.md)
+[CC_Loto_ENHANCED_UPGRADE_PLAN.md](plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md)
 
 This guide explains the five charts this project uses for oversight. It explains
 what each chart shows, why a logged number cannot show the same thing, and how to

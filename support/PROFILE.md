@@ -7,7 +7,7 @@
 - Accepted publication baseline: `b469afc6f7e5593c60d0e5bdcfc7dead4a6bc481`
 - Provenance: profile v1.0 approved by the human owner at M1; FIN accepted and Loto
   publication authorized at M3 on 2026-07-18, conditional on exact target-local review.
-- Product authority: `docs/CC_Loto_ENHANCED_UPGRADE_PLAN.md`.
+- Product authority: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`.
 - This target-local profile governs support workflow only and never replaces product authority.
 ## Identity, roles, and authority
 

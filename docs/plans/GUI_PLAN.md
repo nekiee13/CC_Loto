@@ -1,7 +1,7 @@
 # GUI Implementation Plan — Streamlit (v1: Core Loop)
 
 A step-by-step, GitHub-issue-style plan to add a **beginner-first Streamlit GUI** that mirrors the
-[User manual](User_manual.md) workflow (*update data → train rarely → forecast often*). The GUI
+[User manual](../User_manual.md) workflow (*update data → train rarely → forecast often*). The GUI
 **wraps the existing CLIs** (`dynamix-stat`/`dynamix-opt`/`dynamix-report`/`dynamix-cli`) as
 subprocesses and streams their logs. It reimplements **no** pipeline logic, so leakage-safety and
 determinism (SRS NFR-9) are guaranteed by construction. The CLI stays fully usable; the existing

@@ -49,7 +49,7 @@ def _parse_ts(value: object) -> datetime | None:
 def _load_schema(schemas_dir: Path, filename: str) -> dict:
     path = schemas_dir / filename
     if not path.is_file():
-        raise FileNotFoundError(f"missing required schema: coordination/schemas/{filename}")
+        raise FileNotFoundError(f"missing required schema: support/schemas/{filename}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -107,7 +107,7 @@ def _public_fields(record: dict) -> dict:
 def validate(root: Path) -> ValidationResult:
     result = ValidationResult()
     coord = root / "coordination"
-    schemas_dir = coord / "schemas"
+    schemas_dir = root / "support" / "schemas"
 
     try:
         message_schema = _load_schema(schemas_dir, "message.schema.json")

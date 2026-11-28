@@ -29,3 +29,6 @@ confirmation is required.
 Unknown, unavailable, skipped, blocked, not-run, and not-configured are not passed. Generated
 `BOARD.md` is a view, never authority. Target write gates in `support/PROFILE.md` remain in
 force regardless of coordination state.
+
+The canonical schema and template directories are `support/schemas/` and `support/templates/`.
+Immutable handoff records are stored in `coordination/handoffs/`.

@@ -457,7 +457,7 @@ def publish(root: Path, record: HandoffRecord, *, fault_at: str | None = None) -
     if errors:
         raise PublishError("schema validation failed:\n" + "\n".join(errors))
 
-    handoffs_dir = root / "support" / "handoffs"
+    handoffs_dir = root / "coordination" / "handoffs"
     record_path = handoffs_dir / f"{record.record_id}.md"
     pointer_path = root / "HANDOFF.md"
     log_path = root / "support" / "log.md"
@@ -490,7 +490,7 @@ def publish(root: Path, record: HandoffRecord, *, fault_at: str | None = None) -
     if fault_at == "after-record-before-pointer":
         raise FaultInjected("interrupted between record and pointer")
 
-    record_relpath = str(Path("support") / "handoffs" / f"{record.record_id}.md")
+    record_relpath = str(Path("coordination") / "handoffs" / f"{record.record_id}.md")
     pointer_text = render_pointer(record, record_relpath.replace("\\", "/"))
     _atomic_write(pointer_path, pointer_text)
 

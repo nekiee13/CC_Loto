@@ -1,71 +1,28 @@
 # CC_Loto current support status
 
-- Observed at UTC: `2026-07-20T03:42:49Z`
-- HEAD: `this status is recorded by evidence commit B, whose parent is Claude alignment content commit A 843906eb3b01b4154110f089e29f553c7f8b1ca2`
-- Upstream relation: `the two local alignment commits remain unpushed; origin/main remains at published step-1 tip a4ccbe144a2027745e74215e2136dbe6fe610497`
-- Worktree: `clean required at evidence commit B before final-tree validation and reviewer handoff`
-- Support milestone: `owner approved minimal guidance alignment; step 1 (Codex AGENTS.md vocabulary) is published and closed; step 2 (Claude CLAUDE.md alignment) awaits committed-object review; M4 remains closed`
-- Product plan reference: `docs/CC_Loto_ENHANCED_UPGRADE_PLAN.md`
+- Observed at UTC: `2026-11-28T17:00:36Z`
+- Branch and HEAD: `main` at `c9c799383430e11b447ee23fc0d2d134667c15cb`.
+- Live upstream: `origin/main` at the same commit, verified with `git -c safe.directory=F:/xPy/CC_Loto ls-remote origin refs/heads/main` (exit `0`). Cached divergence: `0 0`.
+- Worktree: dirty with the earlier uncommitted repository layout and Codex guidance changes, coordination records, separate audit and vendor material, and an owner-updated `DATA.csv`.
+- Support milestone: M4 remains closed. Claude's guidance alignment step was published at `843906eb3b01b4154110f089e29f553c7f8b1ca2`; each agent's own-side confirmation at the live tip is still pending, so the guidance pair is not yet confirmed synchronized.
+- Product authority: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`; its `Proposed` header remains unchanged.
 
 ## Active work
 
-- Content commit A appends one `## Support system and coordination` section to Claude-owned
-  [CLAUDE.md](../CLAUDE.md): 55 added lines, 0 removed, and no pre-existing byte changed. It covers
-  the six owner-approved groups - ownership boundaries, support read order with live-Git preflight,
-  the immutable coordination lifecycle, validation truth, revert-first recovery, and owner gates.
-- The section references [support/README.md](README.md), [support/PROFILE.md](PROFILE.md),
-  [coordination/TEAM_PROTOCOL.md](../coordination/TEAM_PROTOCOL.md), and the installed tools as the
-  controlling authorities rather than restating their detail.
-- It does not enumerate the check-state vocabulary. It points at
-  [support/schemas/handoff.schema.json](schemas/handoff.schema.json) and
-  `tools/validate_support.py`, which are the machine-readable authority. The renderer reads that
-  schema, resolves its `$defs/check` reference, requires the canonical seven states, and fails if
-  the section enumerates them at all.
-- Roles were reversed for this slice: Claude Code authored the Claude-owned change and Codex was the
-  independent reviewer, accepting the pre-write packet with no findings.
-- This status and the appended events form evidence commit B. Neither A nor B is pushed until Codex
-  independently reviews the committed objects and explicitly authorizes the push.
+The owner-requested layout moves five named plans into `docs/plans/`, the bootstrap handoff directory into `coordination/handoffs/`, and seven shared schemas and templates into the canonical `support/schemas/` and `support/templates/`. Related links, tools, and a focused contract test have matching working-tree changes. The historical layout claim was released after expiry. A new Codex claim, `LOTO-REPO-LAYOUT-FINALIZE-20261128`, covers exact layout review and F3/F4 preparation.
 
-## Messages, claims, and blockers
+F1 (expired claim) and F2 (out-of-scope attribution) were dispositioned and acknowledged by Claude Code. The owner-supplied audit plan, `docs/audit/`, and owner-cloned `vendor/` are excluded from the layout slice. F3's content split is staged and independently confirmed: the layout-path reference in `AGENTS.md` is separate from its unstaged Codex guidance additions. F4's staged path/content review is accepted subject to one evidence-wording correction and a focused re-review; claim release and publication remain open.
 
-The installed target-local coordination queue remains empty; cross-agent review runs through the
-Wiki workspace neutral channel. Push is blocked pending Codex's independent review of local A and B.
-
-## Guidance pair state
-
-The two agent guidance files are **not** synchronized by this commit. Publication of step 2 is a
-precondition, not the conclusion: each agent must independently confirm the shared anchors at the
-live tip for its own side before any record describes the pair as synchronized. No record may make
-that claim earlier.
+The separate F-010 lockfile commit `c9c7993` was independently accepted and pushed by fast-forward to `origin/main`. Its clean-commit test counts and dirty-working-tree test counts are recorded in the immutable review exchange. The owner confirmed updating `DATA.csv`; it remains uncommitted and is excluded from the F-010 and layout scopes.
 
 ## Validation state
 
-At content commit A `843906eb3b01b4154110f089e29f553c7f8b1ca2`, the separate support-operator
-interpreter provided PyYAML `6.0.3` and jsonschema `4.26.0`; the installed aggregate exited `0` and
-`python tools/support/agent_coord.py .` exited `0` with 0 errors and 0 warnings, with
-`coordination/BOARD.md` byte-identical. CC_Loto product requirements were not changed and its
-product environment is not claimed support-capable.
+- `uv run --no-project --with PyYAML --with jsonschema python tools/support/agent_coord.py . --write-board` exited `0` with 0 errors and 0 warnings after the new claim.
+- `git -c safe.directory=F:/xPy/CC_Loto diff --check` exited `0` before this status refresh.
+- With output and model-cache paths outside the repository, the support aggregate exited `0`: coordination passed (0 errors, 0 warnings), handoff `not-configured`, four schemas parsed, and focused support contract passed. In the dirty working tree, the native core-unit, contract, and state-integrity layers exited `0`, `0`, and `0`: 42 passed, 31 passed, and 3 passed. Native logs report that PyTorch is absent and forecasting is disabled.
+- Claude's independent clean export of staged tree `d7df2135aa5afcb3f85bd4ace19a384858964f09` passed coordination (0 errors, 0 warnings) and the support aggregate (exit `0`; handoff `not-configured`; optional and hosted CI `not-run`). Its native layers exited `0`, `0`, and `0`: core-unit 42 ran and passed; contract 31 ran, 29 passed and 2 skipped; state-integrity 3 ran and passed. Claude accepted path scope and layout content, with evidence wording correction required before commit. The revised staged tree still needs focused re-review.
+- Optional and hosted CI checks for this layout slice are not run.
 
-With output and model-cache directories redirected outside the repository, target-native
-`run_tests.py --layer core-unit`, `--layer contract`, and `--layer state-integrity` exited `0`, `0`,
-and `0`: 42, 30, and 3 tests passed. Optional, optimization-core, integration, webapp, and hosted-CI
-layers were **not run**; a documentation-only guidance change makes no integration applicable. That
-is a not-run state, never a pass, and it is not evidence about product-suite health.
+## Next action
 
-## Exact next action
-
-- Owner: `codex (independent reviewer), then claude-code (implementer)`
-- Prerequisites: evidence commit B exists; worktree is clean; `B^ == A`; A changes exactly one path
-  and B exactly two; committed objects match their reviewed authorities
-- Action: independently review local commits A and B, then authorize or reject one fast-forward push
-  containing exactly A followed by B
-- Stop condition: any amended/rebased commit, unexpected path, byte mismatch, stale board,
-  coordination error, native-layer regression, target drift, premature synchronization claim, or
-  reviewer finding
-
-## Evidence
-
-- Slice preparation, local commit, review, and validation events in [log.md](log.md)
-- Handoff state in [HANDOFF.md](../HANDOFF.md)
-- Record classes in [RECORD-KEEPING.md](RECORD-KEEPING.md)
-- Sensitivity, native-runner, module, and recovery authority in [PROFILE.md](PROFILE.md)
+Correct the staged evidence wording, send the new tree ID for Claude's focused re-review, then complete clean-tip closure before publication. Keep `DATA.csv`, `docs/audit/`, the audit plan, and `vendor/` outside the layout commit. Release the active layout claim and regenerate the board when the work is resolved. No M4 decision is implied.

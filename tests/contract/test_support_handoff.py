@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -43,7 +44,8 @@ def tracked_digest(root: Path) -> str:
     for raw in sorted(item for item in names if item):
         relative = raw.decode("utf-8")
         digest.update(relative.encode("utf-8") + b"\0")
-        digest.update((root / relative).read_bytes())
+        path = root / relative
+        digest.update(path.read_bytes() if path.is_file() else b"<missing>")
     return digest.hexdigest()
 
 
@@ -51,6 +53,17 @@ class SupportHandoffTests(unittest.TestCase):
     def test_bootstrap_handoff_is_truthfully_not_configured(self):
         result = aggregate.check_handoff(ROOT)
         self.assertEqual(result.state, "not-configured")
+
+    def test_handoff_pointer_uses_coordination_records(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "HANDOFF.md").write_text(
+                "# Current handoff\n\n- Record: [sample](coordination/handoffs/sample.md)\n",
+                encoding="utf-8",
+            )
+            result = aggregate.check_handoff(root)
+        self.assertEqual(result.state, "failed")
+        self.assertEqual(result.detail, "missing record: coordination/handoffs/sample.md")
 
     def test_no_record_mode_changes_no_tracked_file(self):
         passed = [aggregate.CheckResult("probe", "passed", "injected")]

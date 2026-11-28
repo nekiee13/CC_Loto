@@ -3,7 +3,7 @@ name: CI
 # What: run the layered test suite + import smoke tests on every push/PR to main.
 # Why: no CI previously existed, and no test exercised the entrypoints — which is how a
 #      hard import break (orchestrator.py, stat_report.py) shipped undetected. This is the
-#      cheapest guard for everything that follows in the TDD plan (docs/TDD_PLAN.md, E3.2).
+#      cheapest guard for everything that follows in the TDD plan (docs/plans/TDD_PLAN.md, E3.2).
 
 on:
   push:

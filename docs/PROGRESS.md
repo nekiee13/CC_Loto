@@ -1,8 +1,8 @@
 # Progress Tracker
 
-Living status board for the work specified in [TDD_PLAN.md](TDD_PLAN.md). Update the **Status**
+Living status board for the work specified in [TDD_PLAN.md](plans/TDD_PLAN.md). Update the **Status**
 and **Notes** columns as tasks move; log notable changes in the Progress Log at the bottom.
-Full What/Why/TDD steps and acceptance criteria live in `TDD_PLAN.md` (this file is just the
+Full What/Why/TDD steps and acceptance criteria live in `plans/TDD_PLAN.md` (this file is just the
 scoreboard).
 
 **Status legend:** ⬜ Todo · 🟡 In progress · 🔵 In review · ✅ Done · ⏸️ Blocked · ❌ Dropped

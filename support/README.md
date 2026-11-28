@@ -2,7 +2,7 @@
 
 ## Authority
 
-- Product plan: `docs/CC_Loto_ENHANCED_UPGRADE_PLAN.md`
+- Product plan: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`
 - Product documentation: `README.md (root product overview; docs/README.md is absent)`
 - Support profile: `support/PROFILE.md`
 - Repository: `https://github.com/nekiee13/CC_Loto` (`main`)
@@ -23,13 +23,13 @@ The human project owner approves gates, authority changes, destructive recovery,
 - [Areas for improvement](AFI.md)
 - [Lessons learned](LESSONS-LEARNED.md)
 - [Good practices](GOOD-PRACTICES.md)
-- [Current handoff](../HANDOFF.md)
+- [Current handoff](../HANDOFF.md) and [immutable handoffs](../coordination/handoffs/README.md)
 - [Coordination board](../coordination/BOARD.md)
 
 ## Existing decision authorities
 
 - Product overview and native entry points: [root README](../README.md)
-- Enhanced product plan (owner-designated product authority; its document header remains `Proposed`): [enhanced upgrade plan](../docs/CC_Loto_ENHANCED_UPGRADE_PLAN.md)
+- Enhanced product plan (owner-designated product authority; its document header remains `Proposed`): [enhanced upgrade plan](../docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md)
 - Architecture and current-state authorities: [architecture](../docs/architecture.md), [AS-IS](../docs/AS-IS.md), and [architectural and functional analysis](../docs/architectural_and_functional_analysis.md)
 - Product progress and roadmap: [PROGRESS](../docs/PROGRESS.md) records the earlier TDD-plan scope and does not prove completion of the enhanced plan; [ROADMAP](../docs/ROADMAP.md) retains its own scope
 - Hosted governance: [existing CI](../.github/workflows/ci.yml) is **integrate-existing-CI-only**; this support slice performs no hosted mutation

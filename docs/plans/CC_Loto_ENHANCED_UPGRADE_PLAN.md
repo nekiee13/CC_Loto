@@ -1,7 +1,7 @@
 # CC_Loto Enhanced Upgrade Plan (v2)
 
 **Status:** Proposed · **Version:** 2.1
-**Supersedes:** `docs/CC_Loto_PROJECT_UPGRADE_PLAN.md` (the draft plan)
+**Supersedes:** `docs/plans/CC_Loto_PROJECT_UPGRADE_PLAN.md` (the draft plan)
 **Basis:** Draft plan cross-checked against the repository at commit `570d2c8` (code, tests, CI, packaging, docs) on 2026-07-04.
 **v2.1 additions:** second-pass big-picture critique (section 1.4) grounded in structural
 metrics (dead-code scan, dependency cycles, complexity hotspots) and a verified data-structure
@@ -1560,7 +1560,7 @@ into a number.
 ### EPIC U19 — Oversight Visualizations (lean) *(new in v2.3)*
 
 **Priority:** P1 · **Type:** analytics / UX · **Status:** Proposed · **Depends on:** per task — U19.2→U1, U19.3→U15, U19.4→U16; U19.5/.6 need only data that exists today
-**Companion doc:** [visualization_guide.md](visualization_guide.md) — plain-language
+**Companion doc:** [visualization_guide.md](../visualization_guide.md) — plain-language
 explanation of every chart, what it exposes, and how to read it.
 
 **What:** Exactly five charts, each admitted under one strict test: *it must expose

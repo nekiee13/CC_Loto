@@ -2,7 +2,7 @@
 # src/dynamix/webapp/__init__.py
 # ------------------------
 """
-Streamlit GUI for the DynaMix Lottery Forecasting System (see docs/GUI_PLAN.md).
+Streamlit GUI for the DynaMix Lottery Forecasting System (see docs/plans/GUI_PLAN.md).
 
 The GUI is a thin, beginner-first front end that mirrors the User manual workflow. It **wraps the
 existing CLIs** as subprocesses and streams their logs; it reimplements no pipeline logic, so

@@ -4,7 +4,7 @@
 
 These instructions govern Codex work in this repository. The human owner controls milestone
 decisions, authority changes, destructive recovery, hosted settings, tags, releases, and product
-scope. The owner-designated product authority is `docs/CC_Loto_ENHANCED_UPGRADE_PLAN.md`; the root
+scope. The owner-designated product authority is `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`; the root
 `README.md`, architecture/current-state documents, `PROGRESS.md`, `ROADMAP.md`, CI, and the native
 test runner retain their distinct scopes. Support records link those authorities and do not replace
 or silently reinterpret them.

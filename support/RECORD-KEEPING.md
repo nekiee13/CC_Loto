@@ -26,6 +26,7 @@
 | `support/LESSONS-LEARNED.md` | Curated ledger |
 | `support/GOOD-PRACTICES.md` | Curated ledger |
 | `HANDOFF.md` | Replaceable pointer to an immutable validated handoff |
+| `coordination/handoffs/<record-id>.md` | Immutable validated handoff record |
 | `coordination/BOARD.md` | Generated view; never authoritative history |
 
 The class map is target-local authority. A proposed ADR becomes immutable when accepted; acceptance

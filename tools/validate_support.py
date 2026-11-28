@@ -81,7 +81,7 @@ def check_handoff(root: Path) -> CheckResult:
     text = pointer.read_text(encoding="utf-8")
     if "Record: none published (bootstrap state)" in text:
         return CheckResult("handoff", "not-configured", "bootstrap pointer; no record published")
-    match = re.search(r"support/handoffs/[0-9A-Za-z_.-]+\.md", text)
+    match = re.search(r"coordination/handoffs/[0-9A-Za-z_.-]+\.md", text)
     if not match:
         return CheckResult("handoff", "failed", "pointer does not name an immutable record")
     record_path = root / match.group(0)

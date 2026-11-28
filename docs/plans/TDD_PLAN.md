@@ -1,13 +1,13 @@
 # TDD Implementation Plan
 
-A test-driven execution plan for the improvements in [ROADMAP.md](ROADMAP.md), expressed as
+A test-driven execution plan for the improvements in [ROADMAP.md](../ROADMAP.md), expressed as
 GitHub-style **epics → tasks → acceptance criteria**. Every epic and task carries a **What**
 (the change) and a **Why** (the justification), and each task is written as a
 **Red → Green → Refactor** cycle so work starts from a failing test.
 
 Grounded in the source as of 2026-06-29. Symbols referenced (e.g. `score_ticket_q`,
 `eval_summary`, `build_candidate_grid_rows`) exist today; see
-[architectural_and_functional_analysis.md](architectural_and_functional_analysis.md).
+[architectural_and_functional_analysis.md](../architectural_and_functional_analysis.md).
 
 ---
 
@@ -220,7 +220,7 @@ branch.
 
 **What.** Pin core deps with compatible floors; commit a lockfile (`requirements.lock` or
 `uv.lock`/`pip-tools`); document Python 3.11/3.12 as supported (3.14 lacks chaospy/torch
-wheels — see [AS-IS.md](AS-IS.md)).
+wheels — see [AS-IS.md](../AS-IS.md)).
 
 **Why.** Reproducible installs; avoids the "newest Python has no wheels" trap encountered in
 this environment.
@@ -363,7 +363,7 @@ on absent deps; add coverage measurement.
 
 **Why.** The math that decides every ticket is undertested relative to its importance, and one
 integration test *fails* (not skips) when model deps are absent — a false negative observed in
-[AS-IS.md](AS-IS.md). Coverage makes gaps visible.
+[AS-IS.md](../AS-IS.md). Coverage makes gaps visible.
 
 **Definition of done.** Engine math has direct tests; the model-pipeline test skips cleanly
 with no deps; `coverage` reported in CI.
