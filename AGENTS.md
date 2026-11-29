@@ -26,9 +26,23 @@ on copied status text.
 - When Codex changes its own side of a dual-agent contract, record Claude synchronization as
   pending; never claim both sides are synchronized without Claude's confirmation.
 
+## Session operating mode
+
+The project owner declares the operating mode at the beginning of each session. That declaration
+governs the session until the owner changes it. If no mode is declared, ask before mode-dependent
+work rather than inferring a mode from the task.
+
+- Single-agent mode is for production forecasting runs. Do not initiate dual-agent coordination,
+  delegation, claims, review requests, or synchronization work unless the owner changes the mode.
+- Dual Agent mode is for project development and maintenance, including modifications,
+  troubleshooting, and upgrades, using the Codex and Claude Code setup.
+
+Ownership and safety boundaries apply in both modes. Codex must not modify Claude Code-owned files
+or infrastructure in production mode.
+
 ## Session start and coordination
 
-For support-oriented work, read in order:
+For support-oriented work in Dual Agent mode, read in order:
 
 1. this `AGENTS.md` and any nearer nested Codex guidance;
 2. `support/README.md` and `support/PROFILE.md`;
@@ -38,15 +52,20 @@ For support-oriented work, read in order:
    `coordination/claims/`;
 6. live Git branch, HEAD/upstream/divergence, worktree state, and unfinished risky artifacts.
 
-Use `python tools/support/agent_coord.py .` for read-only coordination validation. Use the installed
-tool's claim, message, release, and status operations rather than hand-editing generated
-`coordination/BOARD.md`. Keep only unresolved communication active. Once resolution is confirmed,
-create an immutable resolution manifest and archive only Codex-owned `CX_` records; ask Claude Code
-to archive its own `CC_` records.
+In Single-agent mode, read task-required authorities and live evidence without initiating the
+dual-agent workflow. In Dual Agent mode, use `python tools/support/agent_coord.py .` for read-only
+coordination validation and `--write-board` to regenerate `coordination/BOARD.md`. Create validated
+immutable claim and message records; never hand-edit the generated board or a sent message. Reply to
+a Claude-owned `CC_` message with a new Codex-owned `CX_` message using `reply_to`. Keep only
+unresolved messages active. Once resolution and counterpart confirmation are evidenced, move every
+resolved Codex-owned `CX_` message intact to `coordination/archive/` with an immutable same-prefix
+resolution manifest; ask Claude Code to archive its own `CC_` records.
 
-When the owner asks to check messages, inspect and independently verify actionable Codex-addressed
-messages in the same turn. Never acknowledge acceptance without evidence. Preserve the complete
-immutable message lifecycle and regenerate/validate the board after coordination state changes.
+In Dual Agent mode, when the owner asks to check messages, inspect and independently verify
+actionable Codex-addressed review requests and respond in the same turn when evidence supports a
+response. If evidence is insufficient, report what is missing rather than acknowledging acceptance.
+Honor an explicit read-only request. Preserve the complete immutable message lifecycle and
+regenerate/validate the board after coordination state changes.
 
 ## Repository and product boundaries
 
@@ -60,8 +79,17 @@ immutable message lifecycle and regenerate/validate the board after coordination
 - Do not modify controlled product data, model/output artifacts, StatGrid, plots, caches, generated
   results, dependencies, hosted configuration, product plans, or architecture scope unless the
   owner explicitly places that change in the task.
-- Documentation/code indexes remain deferred. Do not create or refresh an external index/corpus
-  without a later owner-approved claim and exact exclusion review.
+- Repository-scoped code and documentation indexing is owner-approved for token-efficient work.
+  Before creating or refreshing an index, verify the repository identity, Git baseline, indexed
+  paths, parser scope, storage location, and exact exclusions. Index only files inside this
+  repository that the task may read; exclude `DATA.csv`, golden fixtures, secrets, machine-private
+  paths, model/output data, StatGrid, plots, caches, generated artifacts, and agent-owned
+  infrastructure outside the acting agent's ownership. Never index Claude Code-owned guidance or
+  indexes from Codex. In Dual Agent mode, an active INDEX-REFRESH claim and separate workspace are
+  required for a shared code/docs index refresh; Single-agent mode does not initiate claims.
+  Indexes are navigation aids tied to a Git baseline, not substitutes for current filesystem or
+  controlled-source evidence. Do not index outside this repository or broaden the indexed scope
+  without another exact exclusion review.
 
 ## Native commands and validation truth
 
@@ -100,6 +128,9 @@ when the owner requests one or an external constraint requires it. Cross-agent r
 immutable coordination messages and committed evidence. Before every reviewed slice, capture the
 exact parent, upstream, divergence, clean state, allowed paths, and rollback scope.
 
+In Dual Agent mode, default to one active writer in the shared tree. Owner-authorized concurrent
+writers use separate Git worktrees and non-overlapping claims.
+
 Do not discard local commits or working-tree changes as routine synchronization. On divergence or
 recovery work, stop writes and first capture:
 
@@ -132,6 +163,33 @@ recovery, rerun Git, support, and applicable native checks and record literal co
   closure. Recovery is revert-only unless the owner explicitly approves another named operation.
 - M4 cannot be inferred from completed slices. Aggregate validation, rollback evidence,
   independent review, and the owner's explicit decision remain separate gates.
+
+## Token efficiency
+
+Optimize token consumption without weakening processing quality, evidence integrity, validation
+rigor, controlled-document requirements, or human gates.
+
+- Check an index's repository identity, scope, exclusions, and freshness before broad exploration.
+  Prefer current indexed sections or symbols; use a stale index only for navigation and verify
+  every relied-on conclusion against the current filesystem. The indexing boundary above governs
+  creation and refresh.
+- Use narrow `rg` patterns, explicit paths, result limits, and only the context needed for the
+  decision. Read complete mandatory contracts, applicable controlled sources, high-risk review
+  records, and any file whose full context is needed for a safe decision.
+- Summarize routine validation output while preserving exact commands, integer exit codes, counts,
+  warnings, failures, and artifact paths. Preserve complete logs and inspect them when summaries
+  do not establish the result or diagnosis.
+- Run focused tests during iteration, then every mandatory aggregate and gate validation at the
+  required publication boundary. Focused tests do not replace required full validation.
+- Treat indexes as commit-scoped evidence. Prefer incremental changed-path refreshes
+  and one verified clean-tip reconciliation; use a full rebuild after unproven deletions or renames,
+  scope or parser changes, integrity failure, or unreconcilable Git history. Refresh still requires
+  the mode-appropriate claim and exact exclusion review stated above.
+- When an efficiency measure would constrain correct completion, use the broader read or validation
+  method and tell the owner which concrete quality or evidence constraint required it.
+
+This Codex-side guidance does not establish Claude-side synchronization; counterpart confirmation
+remains pending.
 
 ## Completion checklist
 
