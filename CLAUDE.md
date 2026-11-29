@@ -112,14 +112,24 @@ deliberately short; the controlling detail lives in [support/README.md](support/
   never edit, move, delete, archive, or re-index them; request changes through a coordination
   message. Coordination records without an agent prefix, schemas, templates, validators, the
   generated board, support records, and handoffs are shared-neutral: claim them before editing and
-  take independent review.
+  take independent review. Ownership and safety boundaries apply in either operating mode.
 
-- **Session start.** For support-oriented work read, in order: this file; `support/README.md` and
-  `support/PROFILE.md`; `HANDOFF.md` and its immutable record when one is published;
-  `support/current-status.md` and append-only `support/log.md`; `coordination/BOARD.md`, unresolved
-  `coordination/messages/`, and active `coordination/claims/`; then live Git state - branch, HEAD,
-  upstream, divergence, worktree, and any unfinished risky artifact. Verify that state against the
-  records rather than trusting the records.
+- **Operating mode.** The owner declares the mode at the start of each session, and it holds until
+  the owner changes it. If no mode is declared, ask before mode-dependent work rather than
+  inferring one from the task. **Single-agent mode** is for production forecasting runs: do not
+  start claims, review requests, delegation, or guidance-synchronization work. **Dual Agent mode**
+  is for development and maintenance (modifications, troubleshooting, upgrades) with Codex and
+  Claude Code; the owner assigns the implementer and reviewer roles. In Dual Agent mode, default
+  to one active writer in the shared tree; owner-authorized concurrent writers use separate Git
+  worktrees and non-overlapping claims.
+
+- **Session start.** For support-oriented work in Dual Agent mode read, in order: this file;
+  `support/README.md` and `support/PROFILE.md`; `HANDOFF.md` and its immutable record when one is
+  published; `support/current-status.md` and append-only `support/log.md`; `coordination/BOARD.md`,
+  unresolved `coordination/messages/`, and active `coordination/claims/`; then live Git state -
+  branch, HEAD, upstream, divergence, worktree, and any unfinished risky artifact. Verify that state
+  against the records rather than trusting the records. In Single-agent mode, read only the
+  task-required authorities and live evidence.
 
 - **Coordination lifecycle.** Messages are immutable: correct or answer with a new `reply_to`
   record, never by rewriting a sent one. Claims reserve anticipated paths and must not overlap.
@@ -128,7 +138,30 @@ deliberately short; the controlling detail lives in [support/README.md](support/
   `python tools/support/agent_coord.py .` to validate, and regenerate the board through the tool
   rather than hand-editing `coordination/BOARD.md`, which is generated state and never authority.
   When asked to check messages, inspect and independently verify actionable Claude-addressed
-  messages in the same turn; never acknowledge acceptance without evidence.
+  messages in the same turn; never acknowledge acceptance without evidence. If the evidence is
+  insufficient, report what is missing instead, and honor an explicit read-only request.
+
+- **Indexing and data exclusion.** The owner approved repository-scoped code and documentation
+  indexing for token efficiency; [support/PROFILE.md](support/PROFILE.md) holds the controlling
+  rules. Before creating or refreshing an index, verify repository identity, Git baseline, indexed
+  paths, parser scope, storage location, and exact exclusions. Index only files inside this
+  repository that the task may read; never index outside the repository or broaden the indexed
+  scope without another exact exclusion review. Never index `DATA.csv` with the data index
+  (jdatamunch) or any other indexer, and never put its rows, samples, or derived values into
+  support or coordination records; cite only its path and SHA-256 when identity evidence is
+  required. Also exclude golden fixtures, secrets, machine-private paths, model/output data,
+  StatGrid, plots, caches, generated artifacts, and Codex-owned guidance or indexes. In Dual Agent
+  mode a shared index refresh needs an active INDEX-REFRESH claim and a separate workspace. An
+  index is a navigation aid tied to a Git baseline: check its freshness before relying on it, and
+  verify every relied-on conclusion against the current filesystem. If an exclusion cannot be
+  guaranteed, leave that indexer unused for this repository.
+
+- **Token efficiency.** Save tokens without weakening evidence, validation rigor, or owner gates:
+  prefer fresh indexes and narrow searches, but read complete contracts and any file whose full
+  context a safe decision needs; summarize routine output while keeping exact commands, exit
+  codes, counts, and failures; run focused tests while iterating and every mandatory check at the
+  publication boundary. When an efficiency measure would compromise correct completion, use the
+  broader method and say why.
 
 - **Validation truth.** Run the support aggregate as
   `python tools/validate_support.py --root . --native-python <target-interpreter>` and native layers
