@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Each model family fails soft when absent (a missing dep disables that model, not the pipeline).
-milp = ["pulp>=2.7"]
+milp = ["pulp>=2.7,<4"]
 models = ["chaospy>=4.3", "torch>=2.2", "darts>=0.30"]
 gui = ["streamlit>=1.36"]  # Streamlit GUI (dynamix-gui). The legacy Tkinter GUI needs no pip dep
                            # (tkinter ships with CPython; on Linux install system python3-tk).
