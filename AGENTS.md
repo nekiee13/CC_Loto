@@ -47,7 +47,7 @@ For support-oriented work in Dual Agent mode, read in order:
 1. this `AGENTS.md` and any nearer nested Codex guidance;
 2. `support/README.md` and `support/PROFILE.md`;
 3. `HANDOFF.md` and its immutable record when one is published;
-4. `support/current-status.md` and the append-only `support/log.md`;
+4. maintained `docs/AS-IS.md` and the append-only `support/log.md`;
 5. `coordination/BOARD.md`, unresolved `coordination/messages/`, and active
    `coordination/claims/`;
 6. live Git branch, HEAD/upstream/divergence, worktree state, and unfinished risky artifacts.
