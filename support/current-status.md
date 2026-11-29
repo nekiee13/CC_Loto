@@ -1,26 +1,27 @@
 # CC_Loto current support status
 
-- Observed at UTC: `2026-11-28T17:22:47Z`
-- Branch and HEAD: `main` at `9576844cab614beb9e2d92dea12689390e36dcf1`.
-- Live upstream: `origin/main` at the same commit, verified with `git -c safe.directory=F:/xPy/CC_Loto ls-remote origin refs/heads/main` (exit `0`). Cached divergence: `0 0`.
-- Worktree: dirty with separate uncommitted Codex guidance/indexing changes, coordination records, audit and vendor material, and an owner-updated `DATA.csv`. The index is clear.
-- Support milestone: M4 remains closed. Claude's guidance alignment step was published at `843906eb3b01b4154110f089e29f553c7f8b1ca2`; each agent's own-side confirmation at the live tip is still pending, so the guidance pair is not yet confirmed synchronized.
-- Product authority: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`; its `Proposed` header remains unchanged.
+- Observed at UTC: `2026-11-29T08:35:29Z`.
+- Branch and HEAD: `main` at `8a5e0af7cd2c55f371705397a47912bf19c60c49`.
+- Live upstream: `origin/main` at the same commit; `git -c safe.directory=F:/xPy/CC_Loto ls-remote origin refs/heads/main` exited `0`. Cached divergence from `git rev-list --left-right --count HEAD...origin/main` was `0 0`; the Git index was clear before this H6 slice.
+- Worktree: dirty with separate Codex guidance/indexing edits, the owner-updated `DATA.csv`, live generated coordination state and untracked coordination records, audit material, and owner-cloned vendor repositories. This status refresh is a separate uncommitted candidate.
+- Support milestone: M4 remains closed. The guidance pair has not been confirmed synchronized at the live tip.
+- Product authority: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`, whose header remains `Proposed`.
 
-## Active work
+## Published work
 
-The owner-requested layout moved five named plans into `docs/plans/`, the bootstrap handoff directory into `coordination/handoffs/`, and seven shared schemas and templates into canonical `support/schemas/` and `support/templates/`. Commit `9576844` contains exactly the 29 reviewed path entries and tree `a8883c84170fda336c7202a803865c2819ef2764`. The owner directed its fast-forward push from `c9c7993`; the live remote is now at `9576844`. The layout-finalize claim is released. A separate `LOTO-LAYOUT-POSTPUSH-EVIDENCE-20261128` claim covers this status/log correction and coordination closure.
+The owner directed publication of five independently reviewed commits: F-010 pandas lockfile pin `c9c7993`, repository layout `9576844`, post-layout evidence `01c44e5`, bootstrap handoff contract fix `23b91dd`, and superseding handoff `8a5e0af`. The last commit contains `HANDOFF.md`, both immutable handoff records, the append-only log events, and a board rendered for exactly its committed coordination state. Its tree is `5403442bc1c52c4716511633fbb9e9439d32f148`. Claude independently reviewed the committed object before the owner-directed push and later confirmed the live remote and claim release. Both agents archived the resolved handoff messages with same-prefix resolution manifests.
 
-F1-F4 were dispositioned and independently accepted by Claude Code. F3's layout reference was committed separately from the still-uncommitted Codex guidance additions. The owner-supplied audit plan, `docs/audit/`, and owner-cloned `vendor/` were excluded from the layout commit. Claude independently confirmed the post-push remote, claim release, and coordination check, then archived its five resolved `CC_` layout messages. This post-push support-record update awaits independent review.
+The current handoff pointer names `coordination/handoffs/2026-11-28T175448Z-23b91dd.md`. That immutable record deliberately captures the pre-publication baseline `23b91dd`; `8a5e0af` is the expected commit that published it. The first local record, `2026-11-28T174254Z-01c44e5`, remains intact and is identified as superseded.
 
-The separate F-010 lockfile commit `c9c7993` was independently accepted and pushed before the layout commit. Its clean-commit and dirty-working-tree test counts are recorded in the immutable review exchange. The owner confirmed updating `DATA.csv`; it remains uncommitted and was excluded from both commits.
+H1-H5 were dispositioned during handoff review. H6 is this replaceable status refresh; its content still awaits independent Claude review. No active coordination items preceded the new H6 claim. The live board is a generated view of local untracked coordination records, separate from the board in the committed handoff tree.
 
 ## Validation state
 
-- `git -c safe.directory=F:/xPy/CC_Loto push origin 9576844cab614beb9e2d92dea12689390e36dcf1:refs/heads/main` exited `0` and reported `c9c7993..9576844`. Post-push `git -c safe.directory=F:/xPy/CC_Loto ls-remote origin refs/heads/main` exited `0` at `9576844`; cached divergence is `0 0`.
-- Claude's clean Git checkout of the exact committed tree passed coordination (exit `0`, 0 errors, 0 warnings) and `tools/validate_support.py --root . --native-python F:/vEnv/Loto/python.exe --no-record` (exit `0`: coordination and four schemas passed; handoff `not-configured`; focused support contract passed; optional and hosted CI `not-run`). Native core-unit, contract, and state-integrity exited `0`, `0`, and `0` with 42/42, 31/31, and 3/3 passing. The earlier archive-export contract run had 29 pass and 2 environment-induced skips because it was not a Git checkout.
-- `uv run --no-project --with PyYAML --with jsonschema python tools/support/agent_coord.py . --write-board` exited `0` with 0 errors and 0 warnings after the push and claim release. Hosted CI status has not been verified here; it is `unknown`, not passed.
+- Claude's clean checkout of the reviewed handoff tree ran `tools/support/agent_coord.py .` with exit `0`, 0 errors and 0 warnings. `tools/validate_support.py --root . --native-python F:/vEnv/Loto/python.exe --no-record` exited `0`: coordination passed, handoff passed with 0 validation errors, four support schemas parsed, and focused support contract passed; optional and hosted CI were `not-run`.
+- In that same clean checkout, `F:\vEnv\Loto\python.exe run_tests.py --layer core-unit --pattern test*.py --verbosity 1`, corresponding `contract`, and corresponding `state-integrity` commands exited `0`, `0`, and `0`: 42/42, 31/31, and 3/3 passed. These results validate the handoff commit, not the current H6 candidate.
+- The current handoff was validated after publication in the live tree: `uv run --no-project --with PyYAML --with jsonschema python tools/support/agent_coord.py . --write-board` exited `0` with 0 errors and 0 warnings; `uv run --no-project --with PyYAML --with jsonschema python tools/validate_support.py --root . --native-python F:\vEnv\Loto\python.exe --no-record` exited `0` with handoff passed, four schemas parsed, focused support contract passed, optional and hosted CI `not-run`.
+- Hosted CI result and code/document index freshness remain `unknown`. Neither is claimed passed.
 
-## Next action
+## Remaining work and next action
 
-Independently review this post-push status/log evidence slice and close its claim and message lifecycle. Keep the separate `DATA.csv`, audit, vendor, and Codex guidance/indexing work in their own scopes. No M4 decision or guidance-pair synchronization is implied.
+Complete exact-scope validation and independent review of this H6 status-only candidate, then follow the owner publication gate. Separately disposition the uncommitted Codex guidance/indexing edits in `AGENTS.md`, `support/PROFILE.md`, and `support/README.md`; the owner-updated `DATA.csv`; untracked `docs/audit/`, the owner-supplied audit plan, `vendor/`, and coordination records. The owner retains the M4 decision; each agent must confirm its own guidance side at the live tip before the pair is called synchronized.
