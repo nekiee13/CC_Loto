@@ -38,7 +38,7 @@ work rather than inferring a mode from the task.
   troubleshooting, and upgrades, using the Codex and Claude Code setup.
 
 Ownership and safety boundaries apply in both modes. Codex must not modify Claude Code-owned files
-or infrastructure in production mode.
+or infrastructure in either mode.
 
 ## Session start and coordination
 
