@@ -39,7 +39,10 @@ python orchestrator.py --action forecast --run-id latest   # next-step tickets
 
 The repo-root `*.py` files (`run_cli.py`, `stat.py`, `orchestrator.py`, `stat_report.py`,
 `gui.py`) are **thin shims**; the implementations live in `src/dynamix/stat.py` and
-`src/dynamix/entrypoints/`. The four `dynamix-*` console scripts are equivalent entry points.
+`src/dynamix/entrypoints/`. `pyproject.toml` defines five `dynamix-*` console scripts:
+`dynamix-cli`, `dynamix-stat`, `dynamix-opt`, and `dynamix-report` are equivalent to those shims,
+while `dynamix-gui` launches the Streamlit web GUI (`dynamix.webapp.launch`, needs the `[gui]`
+extra), not the Tkinter `gui.py`.
 
 ### Tests
 
@@ -125,7 +128,7 @@ deliberately short; the controlling detail lives in [support/README.md](support/
 
 - **Session start.** For support-oriented work in Dual Agent mode read, in order: this file;
   `support/README.md` and `support/PROFILE.md`; `HANDOFF.md` and its immutable record when one is
-  published; `support/current-status.md` and append-only `support/log.md`; `coordination/BOARD.md`,
+  published; maintained `docs/AS-IS.md` and append-only `support/log.md`; `coordination/BOARD.md`,
   unresolved `coordination/messages/`, and active `coordination/claims/`; then live Git state -
   branch, HEAD, upstream, divergence, worktree, and any unfinished risky artifact. Verify that state
   against the records rather than trusting the records. In Single-agent mode, read only the
