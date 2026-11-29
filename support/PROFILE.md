@@ -7,6 +7,8 @@
 - Accepted publication baseline: `b469afc6f7e5593c60d0e5bdcfc7dead4a6bc481`
 - Provenance: profile v1.0 approved by the human owner at M1; FIN accepted and Loto
   publication authorized at M3 on 2026-07-18, conditional on exact target-local review.
+- Indexing amendment: the owner subsequently confirmed repository-scoped code/document indexing;
+  the initial publication state in the module table remains historical.
 - Product authority: `docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md`.
 - This target-local profile governs support workflow only and never replaces product authority.
 ## Identity, roles, and authority
@@ -40,7 +42,7 @@ architecture correction in U7's scope.
 | Dual-agent ownership and immutable messaging | Enabled | Both agents are expected writers |
 | Multi-writer claims and generated board | Enabled | Prevent collisions |
 | Lightweight human milestone gates | Enabled | Owner control without product state duplication |
-| Documentation/code indexes | Deferred | Repository is small enough for native navigation initially |
+| Documentation/code indexes | Deferred at initial publication | Repository was small enough for native navigation initially; current owner authorization is stated below |
 | Hosted-governance adapter | Integrate existing CI only | No hosted mutation authorized |
 | Release adapter | Inventory only | No release configuration or tags |
 | Repo-local workflow skills | Disabled initially | Reuse shared schema and scripts first |
@@ -70,10 +72,18 @@ unless a changed integration explicitly requires them. It does not add pytest as
 
 ## Sensitivity and indexing
 
-`DATA.csv`, golden fixtures, model/output data, plots, caches, and machine-private DynaMix path
-values are excluded from support records and indexes. The current `DATA.csv` identity may be cited
-by path and SHA-256 only. Secrets never enter Git or immutable records. Because indexing is
-deferred, no external index or corpus refresh occurs during initial Loto publication.
+`DATA.csv`, golden fixtures, model/output data, StatGrid, plots, caches, generated artifacts,
+secrets, and machine-private DynaMix path values are excluded from support records and indexes.
+The current `DATA.csv` identity may be cited by path and SHA-256 only. No external index or
+corpus refresh occurred during initial Loto publication.
+
+The owner subsequently authorized repository-scoped code and documentation indexing for token
+efficiency. An index refresh requires a verified repository and Git identity, exact path scope and
+exclusions, and a clean-tip reconciliation before its contents support conclusions. Agent-owned
+guidance and indexes remain within their respective ownership boundaries. In Dual Agent mode,
+shared index refreshes require an active INDEX-REFRESH claim and separate workspace. In Single-agent
+mode, no dual-agent claim or coordination is initiated. Existing index content is never treated as
+current evidence without a freshness check against the live filesystem.
 
 ## Scale and performance
 
@@ -93,5 +103,7 @@ work and re-run preflight/native focused checks. Release creation remains out of
 - The owner accepted this version and exact baseline SHA at M1.
 - Publication was authorized at M3 subject to exact-render, dry-run, briefing, and review controls.
 - Native `run_tests.py` and optional-layer semantics remain mandatory.
-- U7 integration, data exclusions, and initially disabled modules remain accepted.
+- U7 integration and data exclusions remain accepted. The initial index deferral was superseded by
+  the owner's later repository-scoped indexing authorization; other initially disabled modules
+  remain disabled.
 - Claude-owned guidance corrections remain Claude work; Codex does not edit them.
