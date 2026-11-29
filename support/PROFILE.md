@@ -25,8 +25,9 @@ that the enhanced U0-U19 plan is complete because the earlier plan reports 21/21
 
 ## Core records and planned paths
 
-Loto uses the same portable paths and semantics as FIN: `support/README.md`, replaceable
-`support/current-status.md`, append-only `support/log.md`, `support/decisions/`, AFI/lessons/good
+Loto uses portable support paths: `support/README.md`, a maintained
+current-state view at `docs/AS-IS.md`, a compatibility pointer at `support/current-status.md`,
+append-only `support/log.md`, `support/decisions/`, AFI/lessons/good
 practices ledgers, clone-complete handoff schemas/templates/history, neutral `coordination/`, and
 root `HANDOFF.md`. Existing product plan and progress files remain product authorities.
 

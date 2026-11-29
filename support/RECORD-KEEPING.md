@@ -17,7 +17,8 @@
 | `support/README.md` (arrives with the index-closure slice) | Controlled |
 | `support/PROFILE.md` | Controlled |
 | `support/RECORD-KEEPING.md` | Controlled |
-| `support/current-status.md` | Replaceable |
+| `docs/AS-IS.md` | Replaceable current-state view; reconcile with operational handoffs |
+| `support/current-status.md` | Replaceable pointer to `docs/AS-IS.md`; no separate status facts |
 | `support/log.md` | Append-only |
 | `support/decisions/README.md` | Controlled register |
 | Proposed `support/decisions/ADR-SUP-NNNN-slug.md` | Controlled proposal |

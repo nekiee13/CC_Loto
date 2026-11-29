@@ -17,7 +17,7 @@ The human project owner approves gates, authority changes, destructive recovery,
 ## Current records
 
 - [Record classes](RECORD-KEEPING.md)
-- [Current status](current-status.md)
+- [Current as-is state](../docs/AS-IS.md) ([support compatibility pointer](current-status.md))
 - [Append-only event log](log.md)
 - [Support decisions](decisions/README.md)
 - [Areas for improvement](AFI.md)
@@ -30,12 +30,12 @@ The human project owner approves gates, authority changes, destructive recovery,
 
 - Product overview and native entry points: [root README](../README.md)
 - Enhanced product plan (owner-designated product authority; its document header remains `Proposed`): [enhanced upgrade plan](../docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md)
-- Architecture and current-state authorities: [architecture](../docs/architecture.md), [AS-IS](../docs/AS-IS.md), and [architectural and functional analysis](../docs/architectural_and_functional_analysis.md)
+- Architecture and current-state authorities: [architecture](../docs/architecture.md), maintained [AS-IS](../docs/AS-IS.md), and [architectural and functional analysis](../docs/architectural_and_functional_analysis.md)
 - Product progress and roadmap: [PROGRESS](../docs/PROGRESS.md) records the earlier TDD-plan scope and does not prove completion of the enhanced plan; [ROADMAP](../docs/ROADMAP.md) retains its own scope
 - Hosted governance: [existing CI](../.github/workflows/ci.yml) is **integrate-existing-CI-only**; this support slice performs no hosted mutation
 - Packaging authorities: [pyproject.toml](../pyproject.toml), [runtime requirements](../requirements.txt), and [locked requirements](../requirements.lock)
 - Repository-scoped code and documentation indexing is owner-approved for token efficiency, subject to the scope, exclusions, freshness, and ownership rules in [PROFILE.md](PROFILE.md), [AGENTS.md](../AGENTS.md), and [CLAUDE.md](../CLAUDE.md). This README is clone-local navigation and does not itself create or refresh an index.
-- Release/package status: release adapter is **inventory-only**. `git ls-remote --tags origin` exited `0` with no tag refs during packet preparation; GitHub release inventory was unavailable because the `gh` client is not installed, so this index makes no live-release-count claim. Creating a tag or release is outside this transfer.
+- Release/package status: release adapter is **inventory-only**. `git ls-remote --tags origin` exited `0` with no tag refs during packet preparation; release inventory was not rechecked for this status update, so this index makes no current release-count claim. Creating a tag or release remains an owner decision.
 
 ## Validation and exclusions
 

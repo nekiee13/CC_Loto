@@ -22,6 +22,9 @@ evidence. `passed` requires a command and exit code `0`; `failed` requires a non
 
 ## Git and index state
 
+Link the maintained `docs/AS-IS.md` snapshot and state the live Git comparison. Reconcile the
+snapshot before publication; `support/current-status.md` is only a pointer.
+
 ## Blockers and interrupted risk
 
 ## Artifacts
