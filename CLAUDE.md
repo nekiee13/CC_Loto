@@ -50,7 +50,7 @@ Tests use a custom layered `unittest` runner (not pytest). It puts both repo roo
 `src/` on `sys.path`, which is required for the `from dynamix import ...` imports to resolve.
 
 ```bash
-python run_tests.py                              # default layers (excludes optional)
+python run_tests.py                              # default layers (all except optional)
 python run_tests.py --include-optional           # add optional-dependency tests
 python run_tests.py --layer core-unit            # one layer
 python run_tests.py --layer core-unit --pattern test_constants.py   # single file
@@ -59,8 +59,10 @@ python run_tests.py --failfast
 
 Layers (dir → name): `tests/core_unit` (core-unit), `tests/contract` (contract),
 `tests/optimization` (optimization-core), `tests/state_integrity` (state-integrity),
-`tests/integration` (integration), `tests/optional` (optional). The `optional` layer covers
-heavy/optional deps (Darts, torch, the DynaMix HF model) and is skipped unless requested.
+`tests/integration` (integration), `tests/webapp` (webapp), `tests/optional` (optional). The
+default run covers every layer except `optional`. The `optional` layer covers heavy/optional
+deps (Darts, torch and the DynaMix HF model, chaospy for PCE-NARX) plus the plotting tests, and
+runs only when requested.
 
 Prefer `run_tests.py` over invoking `python -m unittest` directly — a bare unittest run from
 the repo root will fail to import `dynamix.*` because `src/` won't be on the path.
@@ -99,8 +101,9 @@ the repo root will fail to import `dynamix.*` because `src/` won't be on the pat
   (`opt_data.compute_grid_fingerprint`, `opt_state.validate_resume_or_fail`). Don't introduce
   EVAL data into fitting.
 
-- `Output/` is generated and gitignored. `DynaMix-python/` is an (empty) placeholder for the
-  external DynaMix repo.
+- `Output/` is generated and gitignored. `DynaMix-python/` at the repo root is where the
+  external DynaMix model repo is expected (`C.DYNAMIX_REPO_DIR`); it is not tracked, and the
+  DynaMix model family fails soft when it is absent.
 
 ## Support system and coordination
 
