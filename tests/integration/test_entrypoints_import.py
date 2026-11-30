@@ -101,7 +101,7 @@ class TestNoSysPathManipulation(unittest.TestCase):
         return [
             f
             for f in files
-            if f.is_file() and str(f.relative_to(REPO_ROOT)) not in self.EXCLUDE
+            if f.is_file() and f.relative_to(REPO_ROOT).as_posix() not in self.EXCLUDE
         ]
 
     def test_no_sys_path_insert_in_sources(self) -> None:
