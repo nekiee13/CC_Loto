@@ -131,11 +131,15 @@ def start_job(cmd: List[str], log_path: Path, *, cwd: Optional[Path] = None) -> 
 
 
 def is_running(job: Job) -> bool:
-    return job.proc.poll() is None
+    return returncode(job) is None
 
 
 def returncode(job: Job) -> Optional[int]:
-    return job.proc.poll()
+    code = job.proc.poll()
+    if code is not None and job._logfile is not None:
+        job._logfile.close()
+        job._logfile = None
+    return code
 
 
 def stop_job(job: Job) -> None:
