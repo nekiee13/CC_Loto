@@ -25,7 +25,6 @@ Public API:
 from __future__ import annotations
 
 import logging
-import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -207,43 +206,29 @@ def _import_dynamix() -> None:
     except Exception as e:  # pragma: no cover
         last_error = e
 
-    # 2) Local repo layout: add <repo>/src and/or <repo> to sys.path
+    # 2) Local upstream source shares our `dynamix` package name. Extend the
+    # already-imported namespace package instead of adding another package to
+    # sys.path, where the upstream regular package could shadow this project.
     if repo_dir.is_dir():
-        src_dir = repo_dir / "src"
-        if src_dir.is_dir() and str(src_dir) not in sys.path:
-            sys.path.insert(0, str(src_dir))
-            log.info("Added DynaMix repo src to sys.path: %s", src_dir)
-
-        if str(repo_dir) not in sys.path:
-            sys.path.insert(0, str(repo_dir))
-            log.info("Added DynaMix repo root to sys.path: %s", repo_dir)
-
-        # Try common local layouts
+        upstream_package = repo_dir / "src" / "dynamix"
         try:
-            from model.forecaster import DynaMixForecaster  # type: ignore
+            import dynamix
+
+            if upstream_package.is_dir() and str(upstream_package) not in dynamix.__path__:
+                dynamix.__path__.append(str(upstream_package))
+
+            from dynamix.model.forecaster import DynaMixForecaster  # type: ignore
+            from dynamix.utilities.utilities import load_hf_model  # type: ignore
+
             _DYNAMIX_ForecasterClass = DynaMixForecaster
-        except Exception as e1:  # pragma: no cover
-            last_error = e1
-            _DYNAMIX_ForecasterClass = None
-
-        try:
-            from utilities.utilities import load_hf_model  # type: ignore
             _DYNAMIX_load_hf_model = load_hf_model
-        except Exception as e2:  # pragma: no cover
-            last_error = e2
-            _DYNAMIX_load_hf_model = None
-            # fallback seen in some repo variants
-            try:
-                from src.utilities.utilities import load_hf_model  # type: ignore
-                _DYNAMIX_load_hf_model = load_hf_model
-            except Exception as e3:  # pragma: no cover
-                last_error = e3
-                _DYNAMIX_load_hf_model = None
-
-        if _DYNAMIX_ForecasterClass is not None and _DYNAMIX_load_hf_model is not None:
             _DYNAMIX_AVAILABLE = True
-            log.info("Successfully imported DynaMix from local repo: %s", repo_dir)
+            log.info("Imported DynaMix from local source: %s", upstream_package)
             return
+        except Exception as e:  # pragma: no cover
+            last_error = e
+            _DYNAMIX_ForecasterClass = None
+            _DYNAMIX_load_hf_model = None
 
     _DYNAMIX_AVAILABLE = False
     log.error("Failed to import DynaMix components. repo_dir=%s last_error=%r", repo_dir, last_error)
