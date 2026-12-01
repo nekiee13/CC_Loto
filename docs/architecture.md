@@ -3,11 +3,13 @@
 DynaMix Lottery Forecasting System: a three-stage pipeline that forecasts 7 positional
 lottery series (`TS_1`..`TS_7`) per draw, backtests those forecasts into a "candidate
 grid", then runs a portfolio optimizer over the grid to select up to 5 tickets per draw.
-Pure Python; no packaging (`pip install`), no `requirements.txt` — modules are run
-as an installable package (`pip install -e .`); the repo-root `*.py` entrypoints are thin
+The installable Python package is defined in `pyproject.toml`; runtime dependencies are
+declared there and in `requirements.txt`, with pinned versions in `requirements.lock`.
+Install with `python -m pip install -e .`. The repo-root `*.py` entrypoints are thin
 shims over implementations in `src/dynamix/` (see [AS-IS.md](AS-IS.md) / the progress notes).
 
-The single input is `DATA.csv` at the repo root: `Date,TS_1..TS_7`, one row per draw event.
+The default input is `DATA.csv` at the repo root (`Date,TS_1..TS_7`, one row per draw
+event). `DYNAMIX_DATA_FILE` can override that path.
 
 ## Stages
 
@@ -35,9 +37,9 @@ The single input is `DATA.csv` at the repo root: `Date,TS_1..TS_7`, one row per 
    greedy / MILP / bandit / evolutionary) to pick tickets maximizing expected payout.
    Writes diagnostics + calibration (`opt_diagnostics.py`, `opt_calibration.py`) and state
    (`opt_state.py`) under `Output/Reports/Optimization/`. The `--action forecast` path
-   skips backtesting and generates next-step tickets directly from current `DATA.csv`.
+   skips backtesting and generates next-step tickets from the configured data file.
 
 ## Data flow
 
-`DATA.csv` → `stat.py` → `StatGrid/<run_id>/` → `orchestrator.py` → tickets +
-`forecast.json` / diagnostics.
+Configured data file (default `DATA.csv`) → `stat.py` → `StatGrid/<run_id>/` →
+`orchestrator.py` → tickets + `forecast.json` / diagnostics.
