@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
@@ -171,6 +172,47 @@ class TestDataUtils(unittest.TestCase):
         """Test handling of missing file."""
         with self.assertRaises(FileNotFoundError):
             DU.load_lottery_data(csv_path="nonexistent_file.csv")  # type: ignore[attr-defined]
+
+    def test_missing_configured_data_file_does_not_fall_back(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "DATA.csv").write_text("synthetic only\n", encoding="utf-8")
+            missing = root / "missing-override.csv"
+            with patch.dict(os.environ, {"DYNAMIX_DATA_FILE": str(missing)}), patch.object(
+                DU, "_repo_root", return_value=root
+            ):
+                with self.assertRaisesRegex(FileNotFoundError, "DYNAMIX_DATA_FILE") as caught:
+                    DU._resolve_data_path(None)
+            self.assertIn(str(missing), str(caught.exception))
+
+    def test_explicit_data_path_precedes_missing_override(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            explicit = root / "explicit.csv"
+            explicit.write_text("synthetic only\n", encoding="utf-8")
+            with patch.dict(os.environ, {"DYNAMIX_DATA_FILE": str(root / "missing.csv")}):
+                self.assertEqual(DU._resolve_data_path(explicit), explicit)
+
+    def test_existing_configured_data_path_precedes_default(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            configured = root / "configured.csv"
+            configured.write_text("synthetic only\n", encoding="utf-8")
+            (root / "DATA.csv").write_text("synthetic only\n", encoding="utf-8")
+            with patch.dict(os.environ, {"DYNAMIX_DATA_FILE": str(configured)}), patch.object(
+                DU, "_repo_root", return_value=root
+            ):
+                self.assertEqual(DU._resolve_data_path(None), configured)
+
+    def test_unset_data_override_retains_default_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            default = root / "DATA.csv"
+            default.write_text("synthetic only\n", encoding="utf-8")
+            with patch.dict(os.environ, {"DYNAMIX_DATA_FILE": ""}), patch.object(
+                C, "DATA_FILE", root / "missing.csv"
+            ), patch.object(DU, "_repo_root", return_value=root):
+                self.assertEqual(DU._resolve_data_path(None), default)
 
     def test_load_lottery_data_column_validation(self) -> None:
         """Test validation of expected columns."""

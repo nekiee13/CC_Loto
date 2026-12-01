@@ -24,6 +24,7 @@ Primary public API:
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any, List, Optional, Sequence, Tuple, Union
 
@@ -117,15 +118,23 @@ def _resolve_data_path(csv_path: Optional[Union[str, Path]]) -> Path:
 
     Priority:
       1) explicit csv_path
-      2) C.DATA_FILE (if exists)
-      3) <repo_root>/DATA.csv
-      4) <cwd>/DATA.csv (last resort)
+      2) DYNAMIX_DATA_FILE (required when configured)
+      3) C.DATA_FILE (if exists)
+      4) <repo_root>/DATA.csv
+      5) <cwd>/DATA.csv (last resort)
     """
     if csv_path is not None:
         path = Path(csv_path)
         if path.is_file():
             return path
         raise FileNotFoundError(f"Lottery data file not found: {path}")
+
+    configured = os.environ.get("DYNAMIX_DATA_FILE", "").strip()
+    if configured:
+        path = Path(configured)
+        if path.is_file():
+            return path
+        raise FileNotFoundError(f"Configured DYNAMIX_DATA_FILE is not a file: {path}")
 
     # Try constants
     c_path = getattr(C, "DATA_FILE", None)
