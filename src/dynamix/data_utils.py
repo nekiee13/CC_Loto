@@ -11,7 +11,7 @@ Responsibilities:
 4. Align to daily frequency with forward-fill (ONLY when INDEX_MODE == "calendar").
 5. In event-based mode (INDEX_MODE == "event"), keep one row per event
    (e.g., lottery draw) without calendar expansion. Duplicate dates are allowed.
-   Missing values result in row drops, not imputation.
+   Invalid input values stop loading with a row/column error; no event is dropped.
 6. Confirm minimum data length.
 7. Return a clean multivariate time-series array and its DatetimeIndex.
 8. Provide CLI formatting utilities for Markdown tables.
@@ -178,14 +178,16 @@ def _parse_and_set_datetime_index(df: pd.DataFrame) -> pd.DataFrame:
         dt_idx = pd.to_datetime(df[date_col], errors="coerce")
 
     mask_valid = dt_idx.notna()
-    if not mask_valid.any():
+    if not mask_valid.all():
+        invalid_rows = np.flatnonzero(~mask_valid.to_numpy())
         raise ValueError(
-            f"Failed to parse any valid dates from column '{date_col}'. "
-            f"Check DATE_FORMAT={date_fmt} and the CSV content."
+            f"Invalid dates in column '{date_col}' at input row positions "
+            f"{invalid_rows[:5].tolist()} ({len(invalid_rows)} row(s)); "
+            f"check DATE_FORMAT={date_fmt}."
         )
 
-    out = df.loc[mask_valid].copy()
-    out.index = dt_idx.loc[mask_valid]
+    out = df.copy()
+    out.index = dt_idx
     out.drop(columns=[date_col], inplace=True, errors="ignore")
 
     try:
@@ -245,34 +247,28 @@ def _convert_to_numeric_and_align_frequency(ts_df: pd.DataFrame, freq: Optional[
     - calendar:
         * asfreq(freq)
         * forward-fill
-    - event:
-        * no expansion
-        * drop rows with any NaNs (integrity)
+    - event: no expansion or silent row removal
+    Invalid source values stop loading in either mode.
     """
     out = ts_df.apply(pd.to_numeric, errors="coerce")
-    out = out.dropna(how="all")
+    invalid = ~np.isfinite(out.to_numpy(dtype=float))
+    if invalid.any():
+        first_row, first_col = np.argwhere(invalid)[0]
+        raise ValueError(
+            f"Invalid TS input: {int(invalid.sum())} cell(s) in "
+            f"{int(invalid.any(axis=1).sum())} row(s), including "
+            f"{int(invalid.all(axis=1).sum())} all-invalid row(s); "
+            f"first at processed row position {int(first_row)}, "
+            f"column '{ts_df.columns[first_col]}'."
+        )
     if out.empty:
-        raise ValueError("All TS values are NaN after numeric conversion.")
+        raise ValueError("No TS rows to process.")
 
     index_mode = str(getattr(C, "INDEX_MODE", "calendar")).lower().strip()
 
     if index_mode == "calendar" and freq:
         out = out.asfreq(freq)
         out = out.ffill()
-        out = out.dropna(how="all")
-    else:
-        initial_len = len(out)
-        out = out.dropna(how="any")
-        dropped = initial_len - len(out)
-        if dropped > 0:
-            log.warning(
-                "Event mode: dropped %d rows containing NaNs/invalid TS values. "
-                "Forward-fill is disabled to preserve lottery integrity.",
-                dropped,
-            )
-
-    if out.empty:
-        raise ValueError("No valid TS data remain after processing.")
 
     return out.astype("float32")
 

@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from types import ModuleType
 from typing import Optional, Sequence, Tuple, Any
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -66,6 +67,39 @@ C = _import_first(("Constants", "constants", "dynamix.constants"))
 
 class TestDataUtils(unittest.TestCase):
     """Test suite for data utility functions."""
+
+    def test_invalid_date_stops_without_discarding_row(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "bad-date.csv"
+            path.write_text("Date,TS_1,TS_2\n01/01/2023,1,2\nbad-date,2,3\n", encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
+                DU.load_lottery_data(csv_path=path, expected_ts_cols=("TS_1", "TS_2"))
+        self.assertIn("input row positions [1]", str(caught.exception))
+
+    def test_all_invalid_event_row_stops_with_count(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "bad-series.csv"
+            path.write_text("Date,TS_1,TS_2\n01/01/2023,1,2\n02/01/2023,,\n", encoding="utf-8")
+            with patch.object(C, "INDEX_MODE", "event"):
+                with self.assertRaises(ValueError) as caught:
+                    DU.load_lottery_data(csv_path=path, expected_ts_cols=("TS_1", "TS_2"))
+        self.assertIn("1 all-invalid row(s)", str(caught.exception))
+        self.assertIn("processed row position 1", str(caught.exception))
+
+    def test_partial_invalid_event_row_stops(self) -> None:
+        rows = pd.DataFrame({"TS_1": [1, 2], "TS_2": [2, None]})
+        with patch.object(C, "INDEX_MODE", "event"):
+            with self.assertRaises(ValueError) as caught:
+                DU._convert_to_numeric_and_align_frequency(rows, None)
+        self.assertIn("column 'TS_2'", str(caught.exception))
+
+    def test_calendar_gap_still_forward_fills(self) -> None:
+        rows = pd.DataFrame(
+            {"TS_1": [1, 3]}, index=pd.to_datetime(["2023-01-01", "2023-01-03"])
+        )
+        with patch.object(C, "INDEX_MODE", "calendar"):
+            aligned = DU._convert_to_numeric_and_align_frequency(rows, "D")
+        self.assertEqual(aligned["TS_1"].tolist(), [1.0, 1.0, 3.0])
 
     def setUp(self) -> None:
         """Create temporary test data file."""
