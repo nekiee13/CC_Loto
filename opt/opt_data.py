@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+import numpy as np
 import pandas as pd
 
 from .opt_config import OptConfig
@@ -27,6 +28,7 @@ REQUIRED_COLS: Set[str] = {
     "pred",
     "abs_err",
 }
+INT_COLS = ("dataset_index", "rounding_id", "rounded", "true", "hit", "step_num", "window_rounds")
 
 
 def list_run_ids(cfg: OptConfig) -> List[str]:
@@ -98,15 +100,51 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
         else:
             raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
 
-    dfs: List[pd.DataFrame] = []
+    loaded_parts: List[Tuple[Path, pd.DataFrame]] = []
     for p in parts:
         if p.suffixes[-2:] == [".csv", ".gz"]:
             with gzip.open(p, "rt", encoding="utf-8") as f:
-                dfs.append(pd.read_csv(f))
+                loaded_parts.append((p, pd.read_csv(f)))
         else:
-            dfs.append(pd.read_csv(p))
+            loaded_parts.append((p, pd.read_csv(p)))
 
-    grid = pd.concat(dfs, axis=0, ignore_index=True)
+    present_int_cols = [c for c in INT_COLS if any(c in df.columns for _, df in loaded_parts)]
+    for path, part in loaded_parts:
+        for column in present_int_cols:
+            if column not in part.columns:
+                raise ValueError(
+                    f"Malformed integer StatGrid field: file={path}, row=header, "
+                    f"column={column}, value=<missing column>"
+                )
+            numeric = pd.to_numeric(part[column], errors="coerce")
+            values = numeric.to_numpy(dtype=float)
+            valid = np.isfinite(values) & (values == np.trunc(values)) & (
+                values >= -(2**63)
+            ) & (values < 2**63)
+            bad_rows = np.flatnonzero(~valid)
+            if len(bad_rows):
+                row = int(bad_rows[0])
+                raw_value = part.iloc[row][column]
+                if isinstance(raw_value, np.generic):
+                    raw_value = raw_value.item()
+                raise ValueError(
+                    f"Malformed integer StatGrid field: file={path}, row={row + 2}, "
+                    f"column={column}, value={raw_value!r}"
+                )
+            part[column] = numeric.astype("int64")
+        if "rounding_ids" in part.columns:
+            valid_ids = part["rounding_ids"].astype(str).str.fullmatch(
+                r"\s*[+-]?\d+(?:\s*,\s*[+-]?\d+)*\s*"
+            )
+            bad_rows = np.flatnonzero(~valid_ids.to_numpy())
+            if len(bad_rows):
+                row = int(bad_rows[0])
+                raise ValueError(
+                    f"Malformed integer StatGrid field: file={path}, row={row + 2}, "
+                    f"column=rounding_ids, value={part.iloc[row]['rounding_ids']!r}"
+                )
+
+    grid = pd.concat([df for _, df in loaded_parts], axis=0, ignore_index=True)
     grid = expand_deduped_grid(grid)
     if grid.empty:
         raise ValueError(f"Loaded grid is empty for run_id={run_id} under {run_dir}")
@@ -115,11 +153,10 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Grid missing required columns: {missing}")
 
-    # --- Type coercions (robust; tolerate presence/absence) ---
-    int_cols = ["dataset_index", "rounding_id", "rounded", "true", "hit", "step_num", "window_rounds"]
-    for c in int_cols:
+    # --- Validated type conversions (no malformed value becomes zero) ---
+    for c in INT_COLS:
         if c in grid.columns:
-            grid[c] = pd.to_numeric(grid[c], errors="coerce").fillna(0).astype(int)
+            grid[c] = pd.to_numeric(grid[c], errors="raise").astype(int)
 
     float_cols = ["pred", "abs_err"]
     for c in float_cols:
