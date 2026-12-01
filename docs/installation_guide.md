@@ -8,10 +8,9 @@ does, see [architecture.md](architecture.md); for the dependency surface, [SRS.m
 
 ## 1. Prerequisites
 
-- **Python 3.11 or 3.12** (recommended/tested). `requires-python` is `>=3.11`; the package
-  *core* also runs on 3.13/3.14, but the optional model extras (`chaospy`, `torch`, `darts`)
-  do not yet publish wheels for 3.14 — see [§6](#6-optional-model-dependencies) and
-  [§9 Troubleshooting](#9-troubleshooting).
+- **Python 3.11 or 3.12** for the hosted CI matrix; the owner-designated Windows 11 model
+  runtime was verified on Python 3.13 on 2026-12-01. `requires-python` is `>=3.11`.
+  Check binary-wheel availability before selecting another Python version.
 - **pip** and **venv**. On some minimal Linux images these are separate OS packages
   (`python3-venv`, `python3-pip`); install them first (see Troubleshooting).
 - A **C compiler** is only needed if you install `chaospy` on a Python/OS without a prebuilt
@@ -49,9 +48,8 @@ python -c "import dynamix.constants, dynamix.stat, opt.opt_config; print('instal
 Use this if you prefer **conda** and want the environment in a **known folder** you can locate
 and delete easily, and/or you want a **CUDA GPU** build of PyTorch. A *prefix* env
 (`conda create -p <path>`) lives entirely under a directory you choose — unlike a *named* env
-buried in conda's central store. Python **3.11** is used deliberately: every optional model
-extra (`chaospy`, `torch`, `darts`) publishes prebuilt wheels for it, so nothing builds from
-source.
+buried in conda's central store. This generic recipe uses Python **3.11**. The project owner's
+Windows runtime uses Python 3.13; its verified package versions are listed below.
 
 **1. Create the environment (Python 3.11) at a path you choose**
 
@@ -94,16 +92,44 @@ pulls a CPU-only `torch`. Match the CUDA tag (`cu121`, `cu124`, …) to your dri
 command from <https://pytorch.org/get-started/locally/>.
 
 ```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu124   # example: CUDA 12.4
-pip install darts chaospy                                              # Darts + PCE-NARX, reusing the CUDA torch
+pip install torch --index-url https://download.pytorch.org/whl/cu130   # example only; choose for your driver
+pip install 'darts[torch]' chaospy                                      # Darts neural models + PCE-NARX
 ```
 
-- **Darts** pulls `pytorch-lightning`; installing it *after* the CUDA `torch` keeps the GPU build
-  (a fresh `pip install darts` on its own can pull a CPU `torch`).
-- **DynaMix** additionally needs the external DynaMix HuggingFace model package in the sibling
-  `DynaMix-python/` directory — see [§6](#6-optional-model-dependencies).
-- **Conda-native alternative** for PyTorch (run *before* `pip install darts`):
-  `conda install pytorch pytorch-cuda=12.4 -c pytorch -c nvidia`.
+- **Darts** uses its `torch` extra for the six neural models. Installing it *after* the CUDA
+  `torch` preserves the chosen GPU build. The bare `darts` package does not promise that backend.
+- **DynaMix** additionally needs the external source under this repository's ignored
+  `DynaMix-python/` directory and its model files from Hugging Face — see
+  [§6](#6-optional-model-dependencies).
+
+For the owner's Windows 11 / Python 3.13 Conda runtime, these exact versions were installed
+and checked on 2026-12-01. Run from the repository root in PowerShell, replacing the prefix
+with the chosen Conda environment path. Skip `conda create` if that prefix already exists:
+
+```powershell
+conda create -p '<conda-prefix>' python=3.13 -y
+$lotoPython = '<conda-prefix>\python.exe'
+& $lotoPython -m pip install -r requirements.lock
+& $lotoPython -m pip install setuptools==78.1.0 wheel==0.48.0
+& $lotoPython -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+& $lotoPython -m pip install 'darts[torch]==0.48.1' 'chaospy==4.3.21' 'streamlit==1.68.0'
+& $lotoPython -m pip install --no-build-isolation --no-deps -e .
+git clone https://github.com/DurstewitzLab/DynaMix-python.git DynaMix-python
+git -C DynaMix-python checkout 39cc55514a4c5a0c50534c092fd9c3d40abdabc8
+& $lotoPython -m pip check
+& $lotoPython -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+The upstream clone is source-only: do not install it as a second top-level `dynamix` package.
+The first DynaMix forecast loads `config_3d-alrnn-v1.0.json` and
+`dynamix-3d-alrnn-v1.0.safetensors` from `DurstewitzLab/dynamix` on Hugging Face into the
+configured Hugging Face cache. An offline run requires both files already cached. This setup
+produced one-step synthetic forecasts for DynaMix, PCE, GRU, LSTM, TCN, NBEATS, Transformer,
+and TFT; it does not certify forecast quality or the complete production workflow.
+Check [PyTorch's official wheel commands](https://pytorch.org/get-started/previous-versions/)
+and [Darts package extras](https://pypi.org/project/darts/0.48.1/) before using these pins on
+another machine. `requirements.lock` pins the core/MILP tier; the model dependency tree is not
+fully locked, so capture an environment export when reproducing an exact run.
 
 **5. Verify the installation (including GPU)**
 
@@ -132,11 +158,12 @@ missing, that model is disabled with a warning and the pipeline still runs.
 |-----------------|------|---------|
 | `pip install -e .` | core | data layer, backtest, optimizer (greedy) |
 | `pip install -e .[milp]` | `pulp` | MILP ticket selection (else greedy fallback) |
-| `pip install -e .[models]` | `chaospy`, `torch`, `darts` | PCE-NARX, DynaMix, Darts model families |
+| `pip install -e '.[models]' 'darts[torch]'` | `chaospy`, `torch`, Darts neural backend | PCE-NARX, DynaMix, Darts model families; DynaMix also needs its external source and model files |
 | `pip install -e .[dev]` | `coverage` | test-coverage tooling |
 | combine: `pip install -e .[milp,dev]` | both | — |
 
-GUI needs **tkinter**, which is not a pip package — see [§7](#7-gui-tkinter).
+The legacy Tkinter GUI needs **tkinter**, which is not a pip package — see
+[§7](#7-gui-tkinter). The Streamlit GUI needs the `gui` extra.
 
 ---
 
@@ -163,8 +190,8 @@ pip freeze | grep -viE '^-e |dynamix-lottery|^coverage==|^pip==|^setuptools==|^w
 
 ## 5. Console scripts vs. shims
 
-After `pip install -e .` four console scripts are available, equivalent to running the
-repo-root shim scripts:
+After `pip install -e .` five console scripts are available. Four map to repo-root
+shims; `dynamix-gui` launches the Streamlit app:
 
 | Console script | Shim | Purpose |
 |----------------|------|---------|
@@ -172,6 +199,7 @@ repo-root shim scripts:
 | `dynamix-stat`   | `python stat.py`         | Stage 2 — backtest + StatGrid export |
 | `dynamix-opt`    | `python orchestrator.py` | Stage 3 — optimize / forecast |
 | `dynamix-report` | `python stat_report.py`  | Print a report from a checkpoint |
+| `dynamix-gui`    | — | Launch the Streamlit GUI (requires the `gui` extra) |
 
 (`python -m dynamix.stat`, `python -m dynamix.entrypoints.run_cli`, … also work.) The repo-root
 `*.py` files are thin shims that require the package to be importable (`pip install -e .` first).
@@ -182,16 +210,17 @@ repo-root shim scripts:
 
 These are heavy and/or platform-sensitive; install only if you need that model family.
 
-- **`chaospy`** (PCE-NARX) — pulls `numpoly`, which builds from C source unless a wheel exists
-  for your Python/OS. On Python 3.11/3.12 + Linux/macOS/Windows wheels generally exist; on
-  3.14, or if no wheel is found, install a compiler first (`build-essential` / Xcode CLT / MSVC).
-- **`torch`** (DynaMix) — large; also requires the external DynaMix HuggingFace model package
-  (`dynamix.model.*`), loaded from a sibling `DynaMix-python/` repo if present (the empty
-  `DynaMix-python/` placeholder marks where it is expected).
-- **`darts`** (Darts deep models) — pulls `torch`/`pytorch-lightning`.
+- **`chaospy`** (PCE-NARX) — pulls `numpoly`; use a binary wheel for your Python/OS or
+  provide a compiler when a source build is needed.
+- **`torch`** (DynaMix) — large; also requires the external DynaMix source
+  (`dynamix.model.*`) under the repository root's ignored `DynaMix-python/` path and
+  the model/config files from Hugging Face. The adapter extends the project's namespace
+  package to load that source; do not install the upstream project over this package.
+- **`darts[torch]`** (Darts deep models) — includes the neural backend and
+  `pytorch-lightning`.
 
 ```bash
-pip install -e .[models]          # all three; expect a long download/build
+pip install -e '.[models]' 'darts[torch]'  # all model dependencies; then clone DynaMix source
 # or pick one:
 pip install -e . chaospy
 ```
@@ -253,10 +282,10 @@ Other tunables live in `src/dynamix/constants.py` (forecasting/stats) and `opt/o
 | `No module named 'pip'` / `ensurepip` in a new venv | OS image lacks `python3-venv`/`python3-pip` | `sudo apt install python3-venv python3-pip`, recreate the venv; or bootstrap pip: `curl -sS https://bootstrap.pypa.io/get-pip.py \| .venv/bin/python` |
 | `Failed building wheel for numpoly` … `gcc: not found` | `chaospy` building from source without a compiler | `sudo apt install build-essential` (Linux), or use Python 3.11/3.12 where wheels exist |
 | `ModuleNotFoundError: No module named 'dynamix'` | package not installed | `pip install -e .` (the root `*.py` shims require it) |
-| `pip install` picks no wheels / build errors on Python 3.14 | model extras lack 3.14 wheels | use Python **3.11/3.12** |
+| `pip install` picks no wheel for a chosen Python version | one or more model dependencies lack a compatible binary | use a verified Python/version combination such as the Windows 3.13 setup above, or check each dependency's wheel list |
 | `ModuleNotFoundError: No module named 'tkinter'` | Tkinter not installed | `sudo apt install python3-tk` (GUI only) |
 | `PyTorch is not installed. DynaMix forecasting is disabled.` | informational | install `.[models]` only if you want DynaMix |
-| `torch.cuda.is_available()` is `False` on a GPU machine | a CPU-only `torch` wheel got installed (e.g. pulled in by `darts`) | reinstall the CUDA build first: `pip install torch --index-url https://download.pytorch.org/whl/cu124` ([§2b](#2b-alternative-install-conda-path-based-env-with-cuda-gpu)), then reinstall `darts` |
+| `torch.cuda.is_available()` is `False` on a GPU machine | driver or selected Torch wheel does not provide a usable CUDA runtime | choose the CUDA wheel for the driver from the [official PyTorch selector](https://pytorch.org/get-started/locally/), then verify the device before installing `darts[torch]` |
 
 ---
 

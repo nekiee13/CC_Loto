@@ -25,9 +25,11 @@ pip install -e .            # core; or: pip install -e .[milp]   (adds pulp MILP
 Dependency surface:
 
 - **Core:** `pandas`, `numpy`, `scipy`, `scikit-learn`, `plotly`
-- **Optional extras (fail-soft, disables a feature if missing):** `models` = `torch` + the
-  DynaMix HuggingFace model + `darts` + `chaospy` (PCE); `milp` = `pulp`; GUI needs `tkinter`
-  (system `python3-tk` on Linux).
+- **Optional extras (fail-soft, disables a feature if missing):** `models` adds `torch`,
+  `darts`, and `chaospy` (PCE). The six Darts neural models also need `darts[torch]`;
+  DynaMix needs its external source and Hugging Face model files. `milp` adds `pulp`.
+  The Tkinter GUI needs `tkinter` (system `python3-tk` on Linux); the Streamlit GUI
+  needs the `gui` extra. See the [installation guide](docs/installation_guide.md).
 
 ## Input data
 
@@ -126,8 +128,9 @@ so `dynamix`/`opt` resolve without `sys.path` hacks). The backtest module is `dy
 (renamed out of the repo root so a plain `import stat` no longer collides with the standard
 library).
 
-**`DynaMix-python/` placeholder:** this directory holds the *external* DynaMix HuggingFace model
-repo, which `src/dynamix/dynamix_core.py` adds to `sys.path` at runtime. It is not tracked in git
-(gitignored) — clone or place the external repo there yourself if you want the DynaMix model
-family. When absent, that model family fails soft (disabled with a warning); the rest of the
-pipeline runs normally.
+**`DynaMix-python/` runtime source:** clone the external DynaMix source into this ignored
+repository-root path to enable that family. It is not tracked in git.
+`src/dynamix/dynamix_core.py` extends this project's
+`dynamix` namespace to load the upstream subpackages without replacing the installed package.
+The model files are loaded separately from Hugging Face. When the source or model is absent,
+that family fails soft and the rest of the pipeline runs normally.
