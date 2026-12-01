@@ -33,8 +33,8 @@ if SRC_DIR.exists() and str(SRC_DIR) not in sys.path:
 # ----------------------------------------------------------------------
 DynaMix_Core: Optional[Any]
 try:
-    import DynaMix_Core as DynaMix_Core  # type: ignore[import]
-    HAS_DYNAMIX = True
+    from dynamix import dynamix_core as DynaMix_Core
+    HAS_DYNAMIX = DynaMix_Core.HAS_TORCH and DynaMix_Core._resolve_dynamix_repo_dir().is_dir()
 except Exception:
     DynaMix_Core = None
     HAS_DYNAMIX = False
@@ -95,14 +95,12 @@ class TestDynaMixCore(unittest.TestCase):
         self.assertIsNone(result, "Should return None for invalid column")
 
     def test_validation_invalid_horizon(self) -> None:
-        """Validation: horizon <= 0 should return None (or raise ValueError)."""
+        """The wrapper clamps a nonpositive horizon to one step."""
         for h in (0, -5):
             with self.subTest(horizon=h):
-                try:
-                    result = _call_run_dynamix_forecast_safe(ts_df=self.df, target_col="TS_1", forecast_horizon=h)
-                except ValueError:
-                    continue
-                self.assertIsNone(result, "Should return None for non-positive horizon")
+                result = _call_run_dynamix_forecast_safe(ts_df=self.df, target_col="TS_1", forecast_horizon=h)
+                self.assertIsNotNone(result)
+                self.assertEqual(len(result["forecast_df"]), 1)
 
     def test_successful_forecast(self) -> None:
         """Basic successful forecast contract."""
@@ -119,7 +117,8 @@ class TestDynaMixCore(unittest.TestCase):
         self.assertIsInstance(forecast_df, pd.DataFrame, "forecast_df should be DataFrame")
         self.assertFalse(forecast_df.empty, "Forecast should not be empty")
         self.assertEqual(len(forecast_df), 2, "Forecast should have 2 steps")
-        self.assertIsInstance(forecast_df.index, pd.DatetimeIndex, "Forecast index should be DatetimeIndex")
+        self.assertIsInstance(forecast_df.index, pd.RangeIndex)
+        self.assertEqual(forecast_df.index.name, "ForecastStep")
 
         # Multivariate output expectation: wrapper may return only target column; accept both.
         for col in self.df.columns:

@@ -33,7 +33,7 @@ if SRC_DIR.exists() and str(SRC_DIR) not in sys.path:
 # Imports from project (now resolvable once sys.path is correct)
 # ----------------------------------------------------------------------
 try:
-    import constants as C  # type: ignore
+    from dynamix import constants as C
 except Exception:
     C = None  # type: ignore[assignment]
 
@@ -42,8 +42,8 @@ except Exception:
 # ----------------------------------------------------------------------
 Darts_Core: Optional[Any]
 try:
-    import darts_core as Darts_Core  # type: ignore[import]
-    HAS_DARTS_CORE = True
+    from dynamix import darts_core as Darts_Core
+    HAS_DARTS_CORE = Darts_Core.HAS_DARTS
 except Exception:
     Darts_Core = None
     HAS_DARTS_CORE = False
@@ -179,29 +179,50 @@ class TestDartsCore(unittest.TestCase):
         self.assertEqual(len(result["forecast_df"]), 3)
         self.assertIn("TS_2", result["forecast_df"].columns)
 
+    def test_remaining_required_darts_models(self) -> None:
+        """Run each required Darts family absent from the older optional tests."""
+        for model_type in ("TCN", "Transformer", "TFT"):
+            with self.subTest(model_type=model_type):
+                result = _call_run_darts_forecast_safe(
+                    ts_df=self.test_df,
+                    target_col="TS_1",
+                    forecast_horizon=1,
+                    model_type=model_type,
+                )
+                self.assertIsNone(result["error"], result["error"])
+                forecast_df = result["forecast_df"]
+                self.assertIsInstance(forecast_df, pd.DataFrame)
+                self.assertEqual(len(forecast_df), 1)
+                self.assertIn("TS_1", forecast_df.columns)
+
     def test_invalid_target_column(self) -> None:
-        """Test error handling for missing columns."""
-        with self.assertRaises(ValueError):
-            _call_run_darts_forecast_safe(
-                ts_df=self.test_df,
-                target_col="TS_999",
-                forecast_horizon=1,
-                model_type="NBEATS",
-            )
+        """Missing target returns a structured error without a forecast."""
+        result = _call_run_darts_forecast_safe(
+            ts_df=self.test_df,
+            target_col="TS_999",
+            forecast_horizon=1,
+            model_type="NBEATS",
+        )
+        self.assertIsNone(result["forecast_df"])
+        self.assertIn("TS_999", result["error"])
 
     def test_invalid_forecast_horizon(self) -> None:
-        """Test error handling for invalid forecast horizon."""
-        with self.assertRaises(ValueError):
-            _call_run_darts_forecast_safe(
-                ts_df=self.test_df,
-                target_col="TS_1",
-                forecast_horizon=0,
-                model_type="NBEATS",
-            )
+        """The wrapper clamps a nonpositive horizon to one step."""
+        result = _call_run_darts_forecast_safe(
+            ts_df=self.test_df,
+            target_col="TS_1",
+            forecast_horizon=0,
+            model_type="NBEATS",
+        )
+        self.assertIsNone(result["error"])
+        self.assertEqual(len(result["forecast_df"]), 1)
 
     def test_caching_mechanism(self) -> None:
         """Test that models are cached correctly (if wrapper exposes cache)."""
         assert Darts_Core is not None
+        cache = getattr(Darts_Core, "_MODEL_CACHE", None)
+        if cache is None:
+            self.skipTest("_MODEL_CACHE not exposed by darts_core")
 
         _ = _call_run_darts_forecast_safe(
             ts_df=self.test_df,
@@ -211,9 +232,6 @@ class TestDartsCore(unittest.TestCase):
             use_cache=True,
         )
 
-        cache = getattr(Darts_Core, "_MODEL_CACHE", None)
-        if cache is None:
-            self.skipTest("_MODEL_CACHE not exposed by darts_core")
         self.assertTrue(isinstance(cache, dict))
         self.assertGreater(len(cache), 0, "Cache should not be empty after first cached call")
 
@@ -240,11 +258,12 @@ class TestDartsCore(unittest.TestCase):
 
         try:
             sig = inspect.signature(fn)
-            if "progress_callback" not in sig.parameters:
-                self.skipTest("progress_callback not supported by darts_core.run_darts_forecast")
-        except Exception:
+        except (TypeError, ValueError):
             # If introspection fails, attempt call; if it TypeErrors, skip.
             pass
+        else:
+            if "progress_callback" not in sig.parameters:
+                self.skipTest("progress_callback not supported by darts_core.run_darts_forecast")
 
         try:
             _ = _call_run_darts_forecast_safe(

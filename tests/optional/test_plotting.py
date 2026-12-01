@@ -28,27 +28,19 @@ if SRC_DIR.exists() and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 # ----------------------------------------------------------------------
-# Conditional imports:
-# - config module: prefer `constants`, fallback to legacy `Constants`
-# - plotting module: prefer `plotting`, fallback to legacy `Plotting`
+# Conditional imports from the installed project package.
 # ----------------------------------------------------------------------
 C: Optional[Any]
 try:
-    import constants as C  # type: ignore[import]
+    from dynamix import constants as C
 except Exception:
-    try:
-        import Constants as C  # type: ignore[import]
-    except Exception:
-        C = None
+    C = None
 
 PlotMod: Optional[Any]
 try:
-    import plotting as PlotMod  # type: ignore[import]
+    from dynamix import plotting as PlotMod
 except Exception:
-    try:
-        import Plotting as PlotMod  # type: ignore[import]
-    except Exception:
-        PlotMod = None
+    PlotMod = None
 
 
 def _resolve_graphs_dir() -> Optional[Path]:

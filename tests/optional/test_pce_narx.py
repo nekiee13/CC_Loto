@@ -29,27 +29,19 @@ if SRC_DIR.exists() and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 # ----------------------------------------------------------------------
-# Conditional imports:
-# - config module: prefer `constants`, fallback to legacy `Constants`
-# - forecaster module: prefer `pce_narx`, fallback to legacy `PCE_NARX`
+# Conditional imports from the installed project package.
 # ----------------------------------------------------------------------
 C: Optional[Any]
 try:
-    import constants as C  # type: ignore[import]
+    from dynamix import constants as C
 except Exception:
-    try:
-        import Constants as C  # type: ignore[import]
-    except Exception:
-        C = None
+    C = None
 
 PCE_MOD: Optional[Any]
 try:
-    import pce_narx as PCE_MOD  # type: ignore[import]
+    from dynamix import pce_narx as PCE_MOD
 except Exception:
-    try:
-        import PCE_NARX as PCE_MOD  # type: ignore[import]
-    except Exception:
-        PCE_MOD = None
+    PCE_MOD = None
 
 
 def _pce_enabled() -> bool:
@@ -75,12 +67,12 @@ def _call_predict_safe(fn: Callable[..., Any], **kwargs: Any) -> Any:
     """
     try:
         sig = inspect.signature(fn)
-        allowed = set(sig.parameters.keys())
-        filtered = {k: v for k, v in kwargs.items() if k in allowed}
-        return fn(**filtered)
-    except Exception:
+    except (TypeError, ValueError):
         # Fallback: try calling with the original kwargs (may raise; test will surface it).
         return fn(**kwargs)
+    allowed = set(sig.parameters.keys())
+    filtered = {k: v for k, v in kwargs.items() if k in allowed}
+    return fn(**filtered)
 
 
 @unittest.skipIf(PCE_MOD is None, "PCE forecaster module not available (pce_narx/PCE_NARX import failed)")
@@ -123,7 +115,8 @@ class TestPCENARX(unittest.TestCase):
         self.assertIsInstance(result, pd.DataFrame, "Result should be a DataFrame")
         self.assertIn("PCE_Pred", result.columns, "Should have PCE_Pred column")
         self.assertEqual(len(result), 3, "Should have 3 forecast steps")
-        self.assertIsInstance(result.index, pd.DatetimeIndex, "Index should be DatetimeIndex")
+        self.assertIsInstance(result.index, pd.RangeIndex)
+        self.assertEqual(result.index.name, "ForecastStep")
 
         # Optional intervals
         if "PCE_Lower" in result.columns and "PCE_Upper" in result.columns:
@@ -183,11 +176,12 @@ class TestPCENARX(unittest.TestCase):
         # Skip if signature does not accept progress_callback
         try:
             sig = inspect.signature(fn)
-            if "progress_callback" not in sig.parameters:
-                self.skipTest("progress_callback not supported by predict_pce_narx signature")
-        except Exception:
+        except (TypeError, ValueError):
             # If we cannot introspect, we still try; if it fails we skip.
             pass
+        else:
+            if "progress_callback" not in sig.parameters:
+                self.skipTest("progress_callback not supported by predict_pce_narx signature")
 
         progress_calls = []
 
