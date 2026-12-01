@@ -102,6 +102,11 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
         else:
             raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
 
+    schema_path = run_dir / "schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8")) if schema_path.exists() else None
+    if schema is not None and "dedupe" in schema and not isinstance(schema["dedupe"], bool):
+        raise ValueError(f"Invalid StatGrid dedupe flag in {schema_path}: {schema['dedupe']!r}")
+
     loaded_parts: List[Tuple[Path, pd.DataFrame]] = []
     for p in parts:
         if p.suffixes[-2:] == [".csv", ".gz"]:
@@ -109,6 +114,23 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
                 loaded_parts.append((p, pd.read_csv(f)))
         else:
             loaded_parts.append((p, pd.read_csv(p)))
+
+    if schema is not None and "dedupe" in schema:
+        expected_ids = schema["dedupe"]
+        if ("rounding_ids" in schema.get("columns", [])) is not expected_ids:
+            raise ValueError(f"StatGrid schema dedupe/columns mismatch: {schema_path}")
+        for path, part in loaded_parts:
+            if ("rounding_ids" in part.columns) is not expected_ids:
+                raise ValueError(
+                    f"StatGrid shard does not match schema dedupe mode: file={path}, "
+                    "column=rounding_ids"
+                )
+    elif any("rounding_ids" in part.columns for _, part in loaded_parts):
+        for path, part in loaded_parts:
+            if "rounding_ids" not in part.columns:
+                raise ValueError(
+                    f"Mixed StatGrid shard headers: file={path}, column=rounding_ids missing"
+                )
 
     present_int_cols = [c for c in INT_COLS if any(c in df.columns for _, df in loaded_parts)]
     for path, part in loaded_parts:
@@ -163,6 +185,23 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
                 )
 
     grid = pd.concat([df for _, df in loaded_parts], axis=0, ignore_index=True)
+    if (
+        schema is not None
+        and schema.get("schema_version") == "1.1"
+        and "dedupe" not in schema
+        and "rounding_ids" not in grid.columns
+        and {"dataset_index", "ts", "model", "rounding_id"}.issubset(grid.columns)
+    ):
+        # Older v1.1 writers silently dropped rounding_ids in dedupe mode. An ordinary
+        # export emits all seven rounding modes for every present (step, ts, model) cell.
+        # If any cell is incomplete, its lost ids cannot be reconstructed safely.
+        for _, cell in grid.groupby(["dataset_index", "ts", "model"], sort=False):
+            if set(cell["rounding_id"].tolist()) != set(range(1, 8)) or len(cell) != 7:
+                raise ValueError(
+                    f"Ambiguous legacy StatGrid export at {run_dir}: schema 1.1 has no "
+                    "dedupe flag or rounding_ids, and a cell lacks seven rounding modes; "
+                    "re-export this run"
+                )
     grid = expand_deduped_grid(grid)
     if grid.empty:
         raise ValueError(f"Loaded grid is empty for run_id={run_id} under {run_dir}")

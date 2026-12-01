@@ -18,6 +18,7 @@ collide, (3) re-expansion reproduces the legacy grid byte-for-byte (=> identical
 from __future__ import annotations
 
 import unittest
+import json
 from typing import Any, Dict, List
 
 import pandas as pd
@@ -28,6 +29,11 @@ from dynamix.candidate_grid import (
     TS_LIST,
 )
 from opt.opt_data import expand_deduped_grid
+from opt.opt_data import load_statgrid_run
+from dynamix.stat import CandidateGridExporter
+from tests._cfg import TestOptConfig
+from tests._typing import as_opt_config
+from tests._util import TempOutputRoot
 
 CMP_COLS = ["dataset_index", "ts", "model", "rounding_id", "rounded", "true", "hit", "pred", "abs_err"]
 
@@ -87,6 +93,57 @@ class TestGridDedupe(unittest.TestCase):
         legacy_df = pd.DataFrame(legacy)
         out = expand_deduped_grid(legacy_df)
         self.assertEqual(_as_tuples(out), _as_tuples(legacy_df))
+
+    def test_deduped_writer_loader_round_trip(self) -> None:
+        legacy, deduped = _legacy_rows()
+        with TempOutputRoot() as root:
+            exports = root / "StatGrid"
+            writer = CandidateGridExporter(exports, "deduped", 1, dedupe=True)
+            writer.add_rows(deduped)
+            writer.step_completed()
+
+            schema = json.loads(writer.schema_path.read_text(encoding="utf-8"))
+            self.assertTrue(schema["dedupe"])
+            self.assertIn("rounding_ids", schema["columns"])
+            shard = writer.export_dir / "grid_part_000001.csv.gz"
+            raw = pd.read_csv(shard)
+            self.assertIn("rounding_ids", raw.columns)
+            self.assertEqual(len(raw), len(deduped))
+
+            cfg = as_opt_config(TestOptConfig(exports_dir=str(exports), ts_list=list(TS_LIST)))
+            loaded = load_statgrid_run(cfg, "deduped")
+            self.assertEqual(_as_tuples(loaded), _as_tuples(pd.DataFrame(legacy)))
+
+    def test_old_ambiguous_deduped_export_stops(self) -> None:
+        _, deduped = _legacy_rows()
+        with TempOutputRoot() as root:
+            exports = root / "StatGrid"
+            writer = CandidateGridExporter(exports, "old_deduped", 1)
+            schema = json.loads(writer.schema_path.read_text(encoding="utf-8"))
+            del schema["dedupe"]
+            writer.schema_path.write_text(json.dumps(schema), encoding="utf-8")
+            pd.DataFrame(deduped).drop(columns=["rounding_ids"]).to_csv(
+                writer.export_dir / "grid_part_000001.csv.gz", index=False, compression="gzip"
+            )
+
+            cfg = as_opt_config(TestOptConfig(exports_dir=str(exports), ts_list=list(TS_LIST)))
+            with self.assertRaisesRegex(ValueError, "Ambiguous legacy StatGrid export.*re-export"):
+                load_statgrid_run(cfg, "old_deduped")
+
+    def test_old_complete_plain_export_remains_loadable(self) -> None:
+        legacy, _ = _legacy_rows()
+        with TempOutputRoot() as root:
+            exports = root / "StatGrid"
+            writer = CandidateGridExporter(exports, "old_plain", 1)
+            writer.add_rows(legacy)
+            writer.step_completed()
+            schema = json.loads(writer.schema_path.read_text(encoding="utf-8"))
+            del schema["dedupe"]
+            writer.schema_path.write_text(json.dumps(schema), encoding="utf-8")
+
+            cfg = as_opt_config(TestOptConfig(exports_dir=str(exports), ts_list=list(TS_LIST)))
+            loaded = load_statgrid_run(cfg, "old_plain")
+            self.assertEqual(_as_tuples(loaded), _as_tuples(pd.DataFrame(legacy)))
 
 
 if __name__ == "__main__":

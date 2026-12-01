@@ -351,9 +351,16 @@ class CandidateGridExporter:
     """
 
     SCHEMA_VERSION = "1.1"
+    COLUMNS = (
+        "run_id", "dataset_index", "step_num", "step_label", "step_date", "ts",
+        "model", "rounding_id", "pred", "rounded", "true", "hit", "abs_err",
+        "window_rounds", "index_mode", "export_mode",
+    )
 
-    def __init__(self, root_dir: Path, run_id: str, flush_every_steps: int) -> None:
+    def __init__(self, root_dir: Path, run_id: str, flush_every_steps: int, *, dedupe: bool = False) -> None:
         self.run_id = str(run_id)
+        self.dedupe = bool(dedupe)
+        self.columns = list(self.COLUMNS) + (["rounding_ids"] if self.dedupe else [])
         self.flush_every_steps = max(1, int(flush_every_steps))
         self.base_dir = Path(root_dir) / self.run_id
         self.base_dir.mkdir(parents=True, exist_ok=True)
@@ -373,35 +380,37 @@ class CandidateGridExporter:
 
     def _write_schema_once(self) -> None:
         if self.schema_path.exists():
+            existing = json.loads(self.schema_path.read_text(encoding="utf-8"))
+            if existing.get("dedupe") is not self.dedupe or existing.get("columns") != self.columns:
+                raise ValueError(f"StatGrid schema conflicts with exporter mode: {self.schema_path}")
             return
 
         schema = {
             "schema_version": self.SCHEMA_VERSION,
+            "dedupe": self.dedupe,
             "created_at": datetime.now().isoformat(timespec="seconds"),
-            "columns": [
-                "run_id",
-                "dataset_index",
-                "step_num",
-                "step_label",
-                "step_date",
-                "ts",
-                "model",
-                "rounding_id",
-                "pred",
-                "rounded",
-                "true",
-                "hit",
-                "abs_err",
-                "window_rounds",
-                "index_mode",
-                "export_mode",
-            ],
-            "notes": "Candidate grid for optimization; one row per (step, ts, model, rounding).",
+            "columns": self.columns,
+            "notes": (
+                "Candidate grid for optimization; one row per distinct candidate value, "
+                "with rounding_ids for lossless expansion."
+                if self.dedupe else
+                "Candidate grid for optimization; one row per (step, ts, model, rounding)."
+            ),
         }
         self.schema_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
 
     def add_rows(self, rows: Iterable[ExportRow]) -> None:
-        self._buffer.extend(list(rows))
+        incoming = list(rows)
+        allowed = set(self.columns)
+        for row in incoming:
+            if ("rounding_ids" in row) is not self.dedupe:
+                raise ValueError(
+                    f"StatGrid row does not match exporter dedupe mode: run_id={self.run_id}"
+                )
+            extra = set(row) - allowed
+            if extra:
+                raise ValueError(f"Unexpected StatGrid columns for run_id={self.run_id}: {sorted(extra)}")
+        self._buffer.extend(incoming)
 
     def step_completed(self) -> None:
         self._steps_since_flush += 1
@@ -417,27 +426,8 @@ class CandidateGridExporter:
         part_name = f"grid_part_{self._part_idx:06d}.csv.gz"
         part_path = self.base_dir / part_name
 
-        cols = [
-            "run_id",
-            "dataset_index",
-            "step_num",
-            "step_label",
-            "step_date",
-            "ts",
-            "model",
-            "rounding_id",
-            "pred",
-            "rounded",
-            "true",
-            "hit",
-            "abs_err",
-            "window_rounds",
-            "index_mode",
-            "export_mode",
-        ]
-
         with gzip.open(part_path, "wt", encoding="utf-8", newline="") as gz:
-            writer = csv.DictWriter(gz, fieldnames=cols, extrasaction="ignore")
+            writer = csv.DictWriter(gz, fieldnames=self.columns, extrasaction="raise")
             writer.writeheader()
             for r in self._buffer:
                 writer.writerow(r)
@@ -1035,7 +1025,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     exporter: Optional[CandidateGridExporter] = None
     if export_enabled:
         try:
-            exporter = CandidateGridExporter(EXPORT_ROOT_DIR, export_run_id, STATS_EXPORT_FLUSH_EVERY_STEPS)
+            exporter = CandidateGridExporter(
+                EXPORT_ROOT_DIR, export_run_id, STATS_EXPORT_FLUSH_EVERY_STEPS, dedupe=dedupe
+            )
             log.info(
                 "[STAT-EXPORT] Enabled. mode=%s run_id=%s export_dir=%s",
                 export_mode,
