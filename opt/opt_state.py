@@ -28,6 +28,8 @@ def _atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
 
 
 def _state_paths(cfg: OptConfig, opt_run_id: str) -> Tuple[Path, Path]:
+    if not opt_run_id or Path(opt_run_id).name != opt_run_id or opt_run_id in {".", ".."}:
+        raise ValueError(f"Optimization run id must be a local directory name: {opt_run_id!r}")
     d = cfg.state_dir / opt_run_id
     d.mkdir(parents=True, exist_ok=True)
     return d / "state.pkl.gz", d / "state.json"
@@ -63,8 +65,18 @@ def save_state(cfg: OptConfig, opt_run_id: str, state: Dict[str, Any]) -> None:
 
 
 def _load_state_from_path(p: Path) -> Dict[str, Any]:
+    """Deserialize only a path validated against the configured local state directory."""
     with gzip.open(p, "rb") as f:
         return pickle.loads(f.read())
+
+
+def _trusted_state_path(cfg: OptConfig, path: Path) -> Path:
+    """Restrict resume to a direct run directory under cfg.state_dir."""
+    root = Path(cfg.state_dir).resolve()
+    candidate = Path(path).resolve(strict=True)
+    if candidate.name != "state.pkl.gz" or candidate.parent.parent != root or not candidate.is_file():
+        raise ValueError(f"Resume state must be a local state.pkl.gz under {root}: {path}")
+    return candidate
 
 
 def _try_parse_opt_timestamp(name: str) -> Optional[datetime]:
@@ -146,7 +158,7 @@ def load_state_or_init(
         p = d / "state.pkl.gz"
         if not p.exists():
             raise FileNotFoundError(f"Missing state.pkl.gz in: {d}")
-        state = _load_state_from_path(p)
+        state = _load_state_from_path(_trusted_state_path(cfg, p))
         state["resuming"] = True
         opt_run_id = d.name
     else:
@@ -155,11 +167,11 @@ def load_state_or_init(
             p = rp / "state.pkl.gz"
             if not p.exists():
                 raise FileNotFoundError(f"Resume dir missing state.pkl.gz: {p}")
-            state = _load_state_from_path(p)
+            state = _load_state_from_path(_trusted_state_path(cfg, p))
             state["resuming"] = True
             opt_run_id = rp.name
         elif rp.is_file() and rp.name.endswith(".pkl.gz"):
-            state = _load_state_from_path(rp)
+            state = _load_state_from_path(_trusted_state_path(cfg, rp))
             state["resuming"] = True
             opt_run_id = rp.parent.name
         else:

@@ -102,13 +102,16 @@ on the intended Windows runtime; portable to Linux/macOS subject to dependency a
 ### 3.2 Command-line interfaces
 - **EIR-5** `run_cli.py` shall accept `--target`, `--horizon`, `--window`, `--no-window`.
 - **EIR-6** `stat.py` shall accept `--resume [latest|path|step]` and
-  `--statgrid-export {none|incremental|full}`.
+  `--statgrid-export {none|incremental|full}`. A checkpoint path must resolve to a
+  numbered file directly under the configured local `Output/Stats/` directory.
 - **EIR-7** `orchestrator.py` shall accept `--action {optimize|forecast}`, `--run-id`,
   `--optimizer {all|greedy|milp|bandit|evo}`, slicing flags (`--slice-mode`, `--train-frac`,
   `--train-end-step`, `--eval-start-step`, `--eval-end-step`), policy/search flags
   (`--max-tickets`, `--max-overlap-k`, `--shortlist-m`, `--beam`, `--hit-threshold`),
-  `--resume`, and reporting flags.
-- **EIR-8** `stat_report.py` shall print a report from a checkpoint (`--checkpoint latest|path|step`).
+  `--resume`, and reporting flags. Resume paths must resolve to `state.pkl.gz` in a
+  direct run directory under the configured local optimizer state directory.
+- **EIR-8** `stat_report.py` shall print a report from a checkpoint
+  (`--checkpoint latest|path|step`), subject to the same local checkpoint path rule as EIR-6.
 
 ### 3.3 Environment overrides
 - **EIR-9** The system shall honor `DYNAMIX_DATA_FILE`, `DYNAMIX_OUTPUT_DIR`, and

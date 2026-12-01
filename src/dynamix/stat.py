@@ -637,6 +637,26 @@ def checkpoint_path(stats_dir: Path, step: int) -> Path:
     return Path(stats_dir) / f"{CHECKPOINT_PREFIX}{step}{CHECKPOINT_SUFFIX}"
 
 
+def validate_local_checkpoint_path(cp_path: Path, stats_dir: Path) -> Path:
+    """Allow only numbered checkpoint files in the configured local Stats directory."""
+    source = Path(cp_path)
+    root = Path(stats_dir).resolve()
+    candidate = source.resolve(strict=True)
+    name = candidate.name
+    index = name[len(CHECKPOINT_PREFIX) : -len(CHECKPOINT_SUFFIX)]
+    if (
+        candidate.parent != root
+        or not candidate.is_file()
+        or not name.startswith(CHECKPOINT_PREFIX)
+        or not name.endswith(CHECKPOINT_SUFFIX)
+        or not index.isdigit()
+    ):
+        raise ValueError(
+            f"Checkpoint must be a numbered program checkpoint directly under {root}: {source}"
+        )
+    return candidate
+
+
 def save_checkpoint(stats_dir: Path, step: int, payload: dict) -> None:
     try:
         Path(stats_dir).mkdir(parents=True, exist_ok=True)
@@ -658,6 +678,7 @@ class _StatUnpickler(pickle.Unpickler):
 
 
 def load_checkpoint(cp_path: Path) -> dict:
+    """Load a pickle only after the caller has established local-file trust."""
     with open(cp_path, "rb") as f:
         return _StatUnpickler(f).load()
 
@@ -1104,8 +1125,11 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             cp_path = Path(resume_arg)
         elif resume_arg.isdigit():
             cp_path = checkpoint_path(stats_dir, int(resume_arg))
+        else:
+            raise FileNotFoundError(f"Checkpoint spec not found: {resume_arg}")
 
         if cp_path is not None:
+            cp_path = validate_local_checkpoint_path(cp_path, stats_dir)
             log.info("Resuming from checkpoint: %s", cp_path)
             saved = load_checkpoint(cp_path)
             if isinstance(saved, dict):

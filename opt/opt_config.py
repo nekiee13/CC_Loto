@@ -266,7 +266,11 @@ def parse_args() -> argparse.Namespace:
     )
 
     # resume / run folder control
-    p.add_argument("--resume", type=str, default="none", help="none|latest|<path-to-state.pkl.gz>|<state-dir>")
+    p.add_argument(
+        "--resume", type=str, default="none",
+        help="none|latest|<local state.pkl.gz>|<local run dir> under the configured "
+             "state directory; trust only program-created state",
+    )
     p.add_argument("--opt-run-id", type=str, default="", help="Optional optimization run id for new runs.")
 
     # slicing

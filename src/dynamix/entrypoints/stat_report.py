@@ -127,7 +127,7 @@ def _resolve_checkpoint_path(arg: str) -> Path:
     """
     Accepts:
       - 'latest'
-      - file path to a checkpoint .pkl
+      - file path to a numbered checkpoint .pkl under the configured local Stats directory
       - integer index (e.g., '558') meaning stats_checkpoint_step_558.pkl in DEFAULT_STATS_DIR
     """
     stats_dir = _default_stats_dir()
@@ -136,17 +136,17 @@ def _resolve_checkpoint_path(arg: str) -> Path:
         cp = _find_latest_checkpoint(stats_dir)
         if cp is None:
             raise FileNotFoundError(f"No checkpoints found in stats directory: {stats_dir}")
-        return cp
+        return Stat.validate_local_checkpoint_path(cp, stats_dir)
 
     candidate = Path(arg)
     if candidate.is_file():
-        return candidate
+        return Stat.validate_local_checkpoint_path(candidate, stats_dir)
 
     if arg.isdigit():
         idx = int(arg)
         cp = _checkpoint_path(stats_dir, idx)
         if cp.is_file():
-            return cp
+            return Stat.validate_local_checkpoint_path(cp, stats_dir)
         raise FileNotFoundError(f"Checkpoint for index {idx} not found at: {cp}")
 
     raise FileNotFoundError(
@@ -279,7 +279,7 @@ def main() -> None:
         "--checkpoint",
         type=str,
         required=True,
-        help="Checkpoint spec: 'latest', a file path, or a numeric index.",
+        help="Checkpoint spec: 'latest', a numeric index, or a numbered file in the configured local Stats directory. Trust only program-created local checkpoints.",
     )
     parser.add_argument(
         "--show-multihit",
@@ -303,9 +303,8 @@ def main() -> None:
     # 1) Resolve checkpoint path
     try:
         cp_path = _resolve_checkpoint_path(args.checkpoint)
-    except FileNotFoundError as e:
-        print(f"Error: {e}")
-        return
+    except (FileNotFoundError, ValueError) as e:
+        parser.error(str(e))
 
     # 2) Resolve report destination
     reports_dir = _resolve_reports_dir()
