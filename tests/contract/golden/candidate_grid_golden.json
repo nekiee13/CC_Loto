@@ -252,7 +252,7 @@
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -265,15 +265,15 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
-    "hit": 1,
+    "hit": 0,
     "index_mode": "event",
     "model": "DynaMix",
     "pred": -1.5,
@@ -283,15 +283,15 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
-    "hit": 1,
+    "hit": 0,
     "index_mode": "event",
     "model": "DynaMix",
     "pred": -1.5,
@@ -301,12 +301,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -319,15 +319,15 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
-    "hit": 1,
+    "hit": 0,
     "index_mode": "event",
     "model": "DynaMix",
     "pred": -1.5,
@@ -337,12 +337,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -355,15 +355,15 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 0.5,
+    "abs_err": 3.5,
     "dataset_index": 42,
     "export_mode": "full",
-    "hit": 1,
+    "hit": 0,
     "index_mode": "event",
     "model": "DynaMix",
     "pred": -1.5,
@@ -373,12 +373,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -391,12 +391,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -409,12 +409,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -427,12 +427,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -445,12 +445,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -463,12 +463,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -481,12 +481,12 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   },
   {
-    "abs_err": 5.5,
+    "abs_err": 1.5,
     "dataset_index": 42,
     "export_mode": "full",
     "hit": 0,
@@ -499,7 +499,7 @@
     "step_date": "2026-01-01",
     "step_label": "EventIndex=42 (Date=2026-01-01)",
     "step_num": 7,
-    "true": -2,
+    "true": 2,
     "ts": "TS_2",
     "window_rounds": 100
   }

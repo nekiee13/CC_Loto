@@ -147,7 +147,11 @@ class ConditionalProbEngine:
         # Ensure hit is present and numeric
         if "hit" not in df.columns:
             raise ValueError("TRAIN dataframe missing 'hit' column required to fit model.")
-        df["hit"] = pd.to_numeric(df["hit"], errors="coerce").fillna(0).astype(int)
+        hit_numeric = pd.to_numeric(df["hit"], errors="coerce")
+        hit_values = hit_numeric.to_numpy(dtype=float)
+        if not np.isfinite(hit_values).all() or not np.isin(hit_values, (0, 1)).all():
+            raise ValueError("TRAIN dataframe contains an invalid hit value")
+        df["hit"] = hit_numeric.astype(int)
         y = df["hit"].astype(int).to_numpy()
 
         # Feature columns (deterministic order)
@@ -292,7 +296,10 @@ class ConditionalProbEngine:
 
             # Pylance-safe: never call fillna on a scalar; always operate on Series
             if "abs_err" in sub.columns:
-                sub["abs_err"] = pd.to_numeric(sub["abs_err"], errors="coerce").fillna(0.0).astype(float)
+                abs_err_numeric = pd.to_numeric(sub["abs_err"], errors="coerce")
+                if not np.isfinite(abs_err_numeric.to_numpy(dtype=float)).all():
+                    raise ValueError(f"Candidate shortlist contains a non-finite abs_err for {ts}")
+                sub["abs_err"] = abs_err_numeric.astype(float)
             else:
                 sub["abs_err"] = 0.0
 

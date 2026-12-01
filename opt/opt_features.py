@@ -163,8 +163,11 @@ def compute_candidate_features_for_step(
     _ensure_col(df, "ts", "")
 
     # Basic numeric hygiene (operate on Series only)
-    df["abs_err"] = pd.to_numeric(df["abs_err"], errors="coerce").fillna(0.0).astype(float)
-    df["pred"] = pd.to_numeric(df["pred"], errors="coerce").fillna(0.0).astype(float)
+    for column in ("abs_err", "pred"):
+        numeric = pd.to_numeric(df[column], errors="coerce")
+        if not np.isfinite(numeric.to_numpy(dtype=float)).all():
+            raise ValueError(f"Candidate features contain a non-finite {column} value")
+        df[column] = numeric.astype(float)
     df["rounded"] = pd.to_numeric(df["rounded"], errors="coerce").fillna(0).astype(int)
     df["hit"] = pd.to_numeric(df["hit"], errors="coerce").fillna(0).astype(int)
     df["ts"] = df["ts"].astype(str)

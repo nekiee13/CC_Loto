@@ -113,9 +113,10 @@ class TestDataUtils(unittest.TestCase):
 
         for i, d in enumerate(dates):
             date_str = d.strftime("%d/%m/%Y")
-            # Generate values roughly in a lottery-like range; keep deterministic
-            base = 10 + 5 * np.sin(i / 10.0)
-            values = [str(int(base + float(rng.random()) * 5.0)) for _ in range(7)]
+            # Generate ordered, in-domain synthetic draws; keep deterministic.
+            main = sorted(int(x) for x in rng.choice(np.arange(1, 51), size=5, replace=False))
+            bonus = sorted(int(x) for x in rng.choice(np.arange(1, 13), size=2, replace=False))
+            values = [str(x) for x in main + bonus]
             row = [date_str] + values
             self.csv_content += ",".join(row) + "\n"
 

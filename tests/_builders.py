@@ -21,7 +21,11 @@ class SyntheticGridSpec:
 
 def _truth_value(step: int, ts: str) -> int:
     ts_num = int(ts.split("_")[1])
-    return (step * 3 + ts_num * 2) % 10
+    if 1 <= ts_num <= 5:
+        return 1 + (step * 3) % 46 + (ts_num - 1)
+    if 6 <= ts_num <= 7:
+        return 1 + (step * 2) % 11 + (ts_num - 6)
+    raise ValueError(f"Unsupported synthetic TS column: {ts}")
 
 
 def _pred_value(step: int, ts: str, model: str, rounding_id: int) -> float:

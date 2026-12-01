@@ -282,7 +282,12 @@ def _build_next_step_candidate_grid_via_stat(
 
     if worker_errors:
         # Keep it explicit but non-fatal; forecast is best-effort.
-        log.info(f"[OPT][forecast] WARNING: worker_errors={len(worker_errors)} (some models may have failed).")
+        non_finite = sum(e.get("kind") == "non_finite_prediction" for e in worker_errors)
+        log.warning(
+            "[OPT][forecast] worker_errors=%d non_finite_predictions=%d; affected candidates skipped",
+            len(worker_errors),
+            non_finite,
+        )
 
     # Dummy "true" row (unknown for next step). Must provide TS keys.
     true_row = pd.Series({ts: 0 for ts in cfg.ts_list})

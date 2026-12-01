@@ -125,7 +125,9 @@ on the intended Windows runtime; portable to Linux/macOS subject to dependency a
 - **FR-1** Load, validate, and normalize `DATA.csv`, selecting `TS_1..TS_7`.
 - **FR-2** Support `INDEX_MODE` `"event"` (row-order identity, duplicate dates allowed) and
   `"calendar"` (daily frequency); event mode is the default.
-- **FR-3** Validate/coerce TS values to integers under configurable tolerance.
+- **FR-3** Stop and report non-integer or out-of-domain historical truth values before
+  float32 conversion. The ordered positions `TS_1..TS_7` have inclusive bounds
+  `1..46`, `2..47`, `3..48`, `4..49`, `5..50`, `1..11`, and `2..12`; zero is invalid.
 - **FR-4** Enforce a minimum history length and report a clear error otherwise.
 
 ### 4.2 Forecasting (Stage 1)
@@ -146,7 +148,8 @@ on the intended Windows runtime; portable to Linux/macOS subject to dependency a
 - **FR-12** Export the candidate grid under modes `none`, `incremental`, or `full`
   (full = recompute+export checkpoint-covered steps, then continue).
 - **FR-13** Parallelize per-series forecasting across worker processes, capturing structured
-  per-worker errors without aborting the run.
+  per-worker errors without aborting the run. Skip a non-finite model prediction for that
+  series and step, count and report it in run diagnostics, and continue other models.
 - **FR-14** Persist resumable checkpoints periodically and continue from `latest`/path/step.
 - **FR-15** Record auxiliary diagnostics (hit distribution, multi-hit counts, overlay
   witnesses).

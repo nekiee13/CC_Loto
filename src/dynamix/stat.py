@@ -73,6 +73,7 @@ import pandas as pd
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
+from dynamix.lottery_rules import validate_truth_value  # noqa: E402
 
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
 # Re-imported here so dynamix.stat keeps exposing these names for backward compatibility.
@@ -496,13 +497,17 @@ def build_overlay_witness_for_step(
             continue
 
         for ts_name in TS_LIST:
-            if ts_name not in true_row.index or ts_name not in forecast_map:
+            if ts_name not in forecast_map:
                 continue
-
+            if ts_name not in true_row.index:
+                raise ValueError(f"Invalid truth: missing column '{ts_name}'")
+            true_val = validate_truth_value(true_row[ts_name], ts_name)
             try:
-                true_val = int(true_row[ts_name])
                 pred_val = float(forecast_map[ts_name])
             except Exception:  # noqa: BLE001
+                continue
+            if not math.isfinite(pred_val):
+                log.warning("Skipping non-finite overlay prediction ts=%s model=%s", ts_name, model_name)
                 continue
 
             for mode in RoundingMode:
@@ -566,13 +571,17 @@ def update_stats_for_step(
         matches_for_rounding: Dict[RoundingMode, int] = {m: 0 for m in RoundingMode}
 
         for ts_name in TS_LIST:
-            if ts_name not in true_row.index or ts_name not in forecast_map:
+            if ts_name not in forecast_map:
                 continue
-
+            if ts_name not in true_row.index:
+                raise ValueError(f"Invalid truth: missing column '{ts_name}'")
+            true_val = validate_truth_value(true_row[ts_name], ts_name)
             try:
-                true_val = int(true_row[ts_name])
                 pred_val = float(forecast_map[ts_name])
             except Exception:  # noqa: BLE001
+                continue
+            if not math.isfinite(pred_val):
+                log.warning("Skipping non-finite stats prediction ts=%s model=%s", ts_name, model_name)
                 continue
 
             for mode in RoundingMode:
@@ -892,6 +901,8 @@ def _log_worker_errors(
         ec = state.setdefault("error_counts", init_error_counts())
         ec["total"] = int(ec.get("total", 0)) + 1
         ec[model] = int(ec.get(model, 0)) + 1
+        if e.get("kind") == "non_finite_prediction":
+            ec["non_finite_predictions"] = int(ec.get("non_finite_predictions", 0)) + 1
 
         if STATS_STORE_RECENT_ERRORS:
             recent = state.setdefault("recent_errors", [])
@@ -950,6 +961,7 @@ def rebuild_full_export_from_checkpoint_coverage(
 
     fh = int(getattr(C, "FH", 1))
     t0 = time.time()
+    rebuild_error_state: Dict[str, Any] = {"error_counts": init_error_counts(), "recent_errors": []}
 
     for n, i in enumerate(range(MIN_STAT_HISTORY, export_end_index_inclusive + 1), start=1):
         history_df = _slice_history(ts_df, end_idx=i, window_rounds=effective_window)
@@ -965,8 +977,7 @@ def rebuild_full_export_from_checkpoint_coverage(
             forecast_horizon=fh,
         )
         if worker_errors:
-            _dummy_state: Dict[str, Any] = {"error_counts": init_error_counts(), "recent_errors": []}
-            _log_worker_errors(worker_errors, state=_dummy_state, dataset_index=i, step_num=n)
+            _log_worker_errors(worker_errors, state=rebuild_error_state, dataset_index=i, step_num=n)
 
         rows = _build(
             run_id=export_run_id,
@@ -987,6 +998,12 @@ def rebuild_full_export_from_checkpoint_coverage(
             log.info(f"[STAT] Full export rebuild progress: {n}/{total} ({pct:5.1f}%) | Elapsed: {elapsed:7.1f}s")
 
     exporter.flush()
+    rebuild_counts = rebuild_error_state["error_counts"]
+    log.info(
+        "[STAT-EXPORT] FULL rebuild diagnostics: worker_errors=%d non_finite_predictions=%d",
+        int(rebuild_counts.get("total", 0)),
+        int(rebuild_counts.get("non_finite_predictions", 0)),
+    )
     log.info("[STAT-EXPORT] FULL rebuild export completed. export_dir=%s", exporter.export_dir)
     log.info("[STAT] StatGrid FULL export rebuild: DONE.")
 

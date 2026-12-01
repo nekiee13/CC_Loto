@@ -32,6 +32,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore
 from dynamix import dynamix_core as DCore  # type: ignore
 from dynamix import pce_narx  # type: ignore
+from dynamix.lottery_rules import validate_truth_value
 
 log = logging.getLogger(__name__)
 
@@ -138,7 +139,7 @@ def rounding_mode_id(mode: RoundingMode) -> int:
 
 def apply_round(value: float, mode: RoundingMode) -> int:
     if math.isnan(value) or math.isinf(value):
-        return 0
+        raise ValueError(f"Non-finite model prediction cannot be rounded: {value!r}")
 
     if mode == RoundingMode.TRUNCATE:
         return int(value)
@@ -262,7 +263,22 @@ def collect_model_forecasts_for_step(
 
         for model_name, value in ts_forecasts.items():
             if model_name in forecasts:
-                forecasts[model_name][ts_name] = value
+                try:
+                    numeric = float(value)
+                except (TypeError, ValueError, OverflowError):
+                    numeric = math.nan
+                if not math.isfinite(numeric):
+                    all_errors.append(
+                        {
+                            "ts": ts_name,
+                            "model": model_name,
+                            "error": f"Non-finite model prediction: {value!r}",
+                            "kind": "non_finite_prediction",
+                            "history_len": int(history_df.shape[0]),
+                        }
+                    )
+                    continue
+                forecasts[model_name][ts_name] = numeric
 
     return forecasts, all_errors
 
@@ -290,12 +306,17 @@ def build_candidate_grid_rows(
         step_date_str = str(step_date)
 
     index_mode = "event" if _is_event_mode() else "calendar"
+    unknown_truth = str(export_mode) == "forecast"
 
     for ts in TS_LIST:
-        try:
-            true_val = int(true_row[ts])
-        except Exception:
+        if unknown_truth:
             true_val = 0
+        else:
+            if ts not in true_row.index:
+                raise ValueError(f"Invalid truth at dataset_index={dataset_index}: missing column '{ts}'")
+            true_val = validate_truth_value(
+                true_row[ts], ts, context=f"dataset_index={dataset_index}"
+            )
 
         for model_name in MODEL_NAMES:
             forecast_map = model_forecasts.get(model_name, {})
@@ -308,12 +329,21 @@ def build_candidate_grid_rows(
                 pred = float(forecast_map[ts])
             except Exception:
                 continue
+            if not math.isfinite(pred):
+                log.warning(
+                    "Skipping non-finite candidate prediction at index=%s ts=%s model=%s value=%r",
+                    dataset_index,
+                    ts,
+                    model_name,
+                    forecast_map[ts],
+                )
+                continue
 
             for mode in RoundingMode:
                 rid = rounding_mode_id(mode)
                 rounded = apply_round(pred, mode)
-                hit = 1 if int(rounded) == int(true_val) else 0
-                abs_err = float(abs(pred - float(true_val)))
+                hit = 0 if unknown_truth else (1 if int(rounded) == int(true_val) else 0)
+                abs_err = 0.0 if unknown_truth else float(abs(pred - float(true_val)))
 
                 rows.append(
                     {

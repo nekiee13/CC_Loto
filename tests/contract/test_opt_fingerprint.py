@@ -49,7 +49,7 @@ class TestOptFingerprint(unittest.TestCase):
         mask = (df2["dataset_index"] == 1) & (df2["ts"] == "TS_1")
         bad = df2[mask].iloc[:1].copy()
         if not bad.empty:
-            bad.loc[:, "true"] = int(bad["true"].iloc[0]) + 999
+            bad.loc[:, "true"] = int(bad["true"].iloc[0]) + 1
             df2 = pd.concat([df2, bad], axis=0, ignore_index=True)
 
         with TempOutputRoot() as root:

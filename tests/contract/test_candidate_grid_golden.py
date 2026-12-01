@@ -36,9 +36,9 @@ def _fixture_inputs():
         "DynaMix": {ts0: 2.5, ts1: -1.5},
         "PCE": {ts0: 4.49, ts1: 3.5},
     }
-    true_row = pd.Series({ts: 0 for ts in TS_LIST})
+    true_row = pd.Series(dict(zip(TS_LIST, (1, 2, 3, 4, 5, 1, 2))))
     true_row[ts0] = 3
-    true_row[ts1] = -2
+    true_row[ts1] = 2
     return model_forecasts, true_row
 
 

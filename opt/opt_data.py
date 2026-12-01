@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import numpy as np
 import pandas as pd
 
+from dynamix.lottery_rules import validate_truth_value
+
 from .opt_config import OptConfig
 
 # Columns required by the optimizer pipeline
@@ -132,6 +134,22 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
                     f"column={column}, value={raw_value!r}"
                 )
             part[column] = numeric.astype("int64")
+        if "ts" in part.columns and "true" in part.columns:
+            for row, (ts, value) in enumerate(zip(part["ts"], part["true"])):
+                validate_truth_value(value, str(ts), context=f"file={path}, row={row + 2}, column=true")
+        for column in ("pred", "abs_err"):
+            if column not in part.columns:
+                continue
+            numeric = pd.to_numeric(part[column], errors="coerce")
+            values = numeric.to_numpy(dtype=float)
+            bad_rows = np.flatnonzero(~np.isfinite(values))
+            if len(bad_rows):
+                row = int(bad_rows[0])
+                raise ValueError(
+                    f"Invalid StatGrid float: file={path}, row={row + 2}, "
+                    f"column={column}, value={part.iloc[row][column]!r}"
+                )
+            part[column] = numeric.astype(float)
         if "rounding_ids" in part.columns:
             valid_ids = part["rounding_ids"].astype(str).str.fullmatch(
                 r"\s*[+-]?\d+(?:\s*,\s*[+-]?\d+)*\s*"
@@ -161,7 +179,7 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
     float_cols = ["pred", "abs_err"]
     for c in float_cols:
         if c in grid.columns:
-            grid[c] = pd.to_numeric(grid[c], errors="coerce").astype(float)
+            grid[c] = pd.to_numeric(grid[c], errors="raise").astype(float)
 
     str_cols = ["ts", "model", "step_label", "step_date", "run_id", "index_mode", "export_mode"]
     for c in str_cols:
@@ -216,9 +234,12 @@ def compute_grid_fingerprint(grid: pd.DataFrame, ts_list: List[str], sample_step
     sample_indices = sorted(set(sample_indices))
 
     g = grid[grid["dataset_index"].isin(sample_indices)][["dataset_index", "ts", "true"]].copy()
-    g["dataset_index"] = pd.to_numeric(g["dataset_index"], errors="coerce").fillna(0).astype(int)
+    g["dataset_index"] = pd.to_numeric(g["dataset_index"], errors="raise").astype(int)
     g["ts"] = g["ts"].astype(str)
-    g["true"] = pd.to_numeric(g["true"], errors="coerce").fillna(0).astype(int)
+    g["true"] = [
+        validate_truth_value(value, ts, context=f"dataset_index={index}")
+        for index, ts, value in g.itertuples(index=False, name=None)
+    ]
 
     # Detect inconsistent truths within a (dataset_index, ts)
     truth_nunique = g.groupby(["dataset_index", "ts"], dropna=False)["true"].nunique()

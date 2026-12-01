@@ -38,9 +38,9 @@ def _legacy_rows() -> List[Dict[str, Any]]:
         "DynaMix": {ts0: 2.5, ts1: -1.5},
         "PCE": {ts0: 4.49, ts1: 3.5},
     }
-    true_row = pd.Series({ts: 0 for ts in TS_LIST})
+    true_row = pd.Series(dict(zip(TS_LIST, (1, 2, 3, 4, 5, 1, 2))))
     true_row[ts0] = 3
-    true_row[ts1] = -2
+    true_row[ts1] = 2
     kw = dict(
         run_id="r", export_mode="full", model_forecasts=model_forecasts, true_row=true_row,
         dataset_index=42, step_num=7, step_date="2026-01-01", effective_window=100,

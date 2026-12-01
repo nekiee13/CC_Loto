@@ -276,9 +276,9 @@ class TestStatLogic(unittest.TestCase):
         self.assertEqual(apply_round(2.5, RoundingMode.HALF_AWAY_FROM_ZERO), 3)
 
     def test_rounding_special_values(self) -> None:
-        self.assertEqual(apply_round(float("nan"), RoundingMode.TRUNCATE), 0)
-        self.assertEqual(apply_round(float("inf"), RoundingMode.TRUNCATE), 0)
-        self.assertEqual(apply_round(float("-inf"), RoundingMode.TRUNCATE), 0)
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                apply_round(value, RoundingMode.TRUNCATE)
 
     def test_stat_initialization(self) -> None:
         if not _is_callable(_init_stats_obj):
@@ -374,7 +374,7 @@ class TestStatLogic(unittest.TestCase):
         hit_dist = init_hit_dist()
         overlay = init_overlay()
 
-        true_data = {f"TS_{i}": i * 10 for i in range(1, 8)}
+        true_data = dict(zip((f"TS_{i}" for i in range(1, 8)), (10, 20, 30, 40, 50, 6, 7)))
         true_row = pd.Series(true_data)
 
         model_forecasts = {

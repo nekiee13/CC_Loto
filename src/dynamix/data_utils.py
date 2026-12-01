@@ -31,6 +31,11 @@ from typing import Any, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+try:
+    from .lottery_rules import TRUTH_BOUNDS
+except ImportError:  # pragma: no cover - flat-module compatibility
+    from lottery_rules import TRUTH_BOUNDS
+
 # ----------------------------------------------------------------------
 # Robust import for configuration constants after repo refactor
 # - Preferred: package import (src/dynamix/constants.py)
@@ -270,6 +275,21 @@ def _convert_to_numeric_and_align_frequency(ts_df: pd.DataFrame, freq: Optional[
             f"first at processed row position {int(first_row)}, "
             f"column '{ts_df.columns[first_col]}'."
         )
+    for column in out.columns:
+        bounds = TRUTH_BOUNDS.get(str(column))
+        if bounds is None:
+            raise ValueError(f"Invalid TS input: unknown truth column {column!r}.")
+        values = out[column].to_numpy(dtype=float)
+        low, high = bounds
+        bad = (values != np.trunc(values)) | (values < low) | (values > high)
+        if bad.any():
+            first_row = int(np.flatnonzero(bad)[0])
+            raw_value = ts_df.iloc[first_row][column]
+            raise ValueError(
+                f"Invalid TS truth: {int(bad.sum())} value(s) in column '{column}'; "
+                f"first at processed row position {first_row}, value={raw_value!r}; "
+                f"expected integer {low}..{high}."
+            )
     if out.empty:
         raise ValueError("No TS rows to process.")
 
