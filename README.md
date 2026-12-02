@@ -26,8 +26,9 @@ Dependency surface:
 
 - **Core:** `pandas`, `numpy`, `scipy`, `scikit-learn`, `plotly`
 - **Optional extras (fail-soft, disables a feature if missing):** `models` adds `torch`,
-  `darts`, and `chaospy` (PCE). The six Darts neural models also need `darts[torch]`;
-  DynaMix needs its external source and Hugging Face model files. `milp` adds `pulp`.
+  `darts[torch]` for the six Darts neural models, `chaospy` (PCE), and the Python
+  libraries needed by DynaMix. DynaMix also needs its external source and Hugging Face
+  model files. `milp` adds `pulp`.
   The Tkinter GUI needs `tkinter` (system `python3-tk` on Linux); the Streamlit GUI
   needs the `gui` extra. See the [installation guide](docs/installation_guide.md).
 

@@ -158,7 +158,7 @@ missing, that model is disabled with a warning and the pipeline still runs.
 |-----------------|------|---------|
 | `pip install -e .` | core | data layer, backtest, optimizer (greedy) |
 | `pip install -e .[milp]` | `pulp` | MILP ticket selection (else greedy fallback) |
-| `pip install -e '.[models]' 'darts[torch]'` | `chaospy`, `torch`, Darts neural backend | PCE-NARX, DynaMix, Darts model families; DynaMix also needs its external source and model files |
+| `pip install -e '.[models]'` | `chaospy`, `torch`, Darts neural backend, DynaMix Python libraries | PCE-NARX, DynaMix, Darts model families; DynaMix also needs its external source and model files |
 | `pip install -e .[dev]` | `coverage` | test-coverage tooling |
 | combine: `pip install -e .[milp,dev]` | both | — |
 
@@ -220,7 +220,7 @@ These are heavy and/or platform-sensitive; install only if you need that model f
   `pytorch-lightning`.
 
 ```bash
-pip install -e '.[models]' 'darts[torch]'  # all model dependencies; then clone DynaMix source
+pip install -e '.[models]'  # model Python dependencies; then clone DynaMix source
 # or pick one:
 pip install -e . chaospy
 ```
