@@ -62,6 +62,13 @@ class TestPackaging(unittest.TestCase):
         models = " ".join(extras["models"]).lower()
         for pkg in ("chaospy", "torch", "darts"):
             self.assertIn(pkg, models, f"models extra must include {pkg}")
+        # A plain Darts install need not include the six neural backends.
+        self.assertTrue(
+            any(dep.lower().startswith("darts[torch]") for dep in extras["models"]),
+            "models extra must request the Darts neural backend",
+        )
+        for pkg in ("huggingface-hub", "safetensors", "statsmodels"):
+            self.assertIn(pkg, models, f"models extra must include DynaMix dependency {pkg}")
 
     def test_declares_console_scripts(self) -> None:
         scripts = _load()["project"].get("scripts", {})

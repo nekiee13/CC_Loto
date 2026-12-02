@@ -25,12 +25,17 @@ pulp>=2.7,<4
 # chaospy>=4.3
 
 # DynaMix zero-shot models (src/dynamix/dynamix_core.py).
-# Requires PyTorch plus the external DynaMix HuggingFace model package.
+# Requires PyTorch, these import-time libraries, the external source checkout in
+# DynaMix-python/, and the Hugging Face model files. Do not pip-install the
+# upstream source as a second top-level `dynamix` package.
 # torch>=2.2
+# huggingface-hub>=0.19.0
+# safetensors>=0.4.0
+# statsmodels>=0.14.4
 
 # Darts deep models: GRU/LSTM/TCN/NBEATS/Transformer/TFT (src/dynamix/darts_core.py).
-# Pulls in torch / pytorch-lightning.
-# darts>=0.30
+# The torch extra pulls the neural backend, including pytorch-lightning.
+# darts[torch]>=0.30
 
 # ----------------------------------------------------------------------
 # GUI (gui.py) uses tkinter, which ships with CPython but on Linux may need
