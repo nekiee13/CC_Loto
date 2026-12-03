@@ -1,0 +1,11 @@
+# E6 repeated helper review — B-20261115-1345
+
+Static comparison of same-name helpers in the live source. This is an analysis of duplication, not a product change. Exact or equivalent behavior in these small helpers does not by itself warrant refactoring; cross-module import costs and optional dependency boundaries matter.
+
+| Group | Locations and callers | Comparison | Status |
+|---|---|---|---|
+| `_is_event_mode` | `plotting.py:56-60`; `pce_narx.py:61-65`; `data_utils.py:65-69`; `candidate_grid.py:84-88`; `darts_core.py:83-87`; `entrypoints/run_cli.py:72-76`; `dynamix_core.py:125-129`; `entrypoints/gui.py:125-129`. Each local module calls its own helper for event/calendar labeling or indexing. | All eight use the same `getattr(C, 'INDEX_MODE', 'calendar')`, lowercase/strip comparison to `event`, and broad-exception fallback `False`. Line-by-line behavior is identical in current source. | Confirmed exact duplicate group, low-severity maintainability candidate. A shared function may create optional/import coupling; no fix proposed by audit. |
+| `_apply_training_window` | `darts_core.py:525-533`; `entrypoints/run_cli.py:153-159`; `entrypoints/gui.py:240-249`. | Same input checks and result: for `None`/empty or `w<=0` or `len<=w`, return original frame; otherwise return `tail(w).copy()`. Darts and GUI split the conditions; CLI combines them. Behavior appears equivalent for ordinary pandas DataFrames; unusual objects or conversion failures are not tested. | Confirmed near duplicate, equivalent common-case behavior; edge equivalence unverified. |
+| `_repo_root` | `data_utils.py:54-62`; `dynamix_core.py:80-88`; `webapp/runner.py:34-36`. | First two are identical in logic: resolve the module file, use `parents[2]`, catch errors and fall back to cwd. Webapp runner uses `parents[3]` due a deeper path and has no fallback. | Same name but **not equivalent**; rejected as exact-duplicate candidate. |
+
+Evidence method: current-source line comparison plus AST/name search; not runtime equivalence testing. No other same-name group has been adjudicated. `main`, `_fmt_hms`, `_ts_columns`, and test-local factory names remain in the broad same-name inventory but are not assumed duplicates. Full near-copy and same-job-different-name search remains partial.

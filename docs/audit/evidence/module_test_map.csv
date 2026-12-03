@@ -1,0 +1,31 @@
+module,file,identified_test_files,status
+opt.opt_calibration,opt/opt_calibration.py,tests/optimization/test_qany_calibration.py,direct/static mapping
+opt.opt_config,opt/opt_config.py,tests/contract/test_optimizer_choices.py; tests/optimization/test_baseline.py; tests/optimization/test_candidate_value_clamp.py; tests/optimization/test_engine_scoring.py,direct/static mapping
+opt.opt_data,opt/opt_data.py,tests/contract/test_candidate_grid_golden.py; tests/contract/test_grid_dedupe.py; tests/contract/test_opt_data_contract.py; tests/contract/test_opt_fingerprint.py; tests/contract/test_opt_slicing.py; tests/integration/test_integration_opt_end_to_end.py; tests/integration/test_optimizer_determinism.py; tests/optimization/test_evolutionary.py,direct/static mapping
+opt.opt_diagnostics,opt/opt_diagnostics.py,tests/contract/test_final_summary_scoreboard.py; tests/optional/test_opt_diagnostics_reliability_plot_optional.py; tests/state_integrity/test_opt_diagnostics_outputs.py,direct/static mapping
+opt.opt_engine,opt/opt_engine.py,tests/core_unit/test_opt_engine_math.py; tests/core_unit/test_poisson_binomial.py; tests/integration/test_integration_opt_end_to_end.py; tests/integration/test_optimizer_determinism.py; tests/optimization/test_candidate_value_clamp.py; tests/optimization/test_engine_scoring.py; tests/optimization/test_evolutionary.py; tests/optimization/test_opt_engine_fit_and_fallback.py; tests/optimization/test_opt_strategies_invariants.py,direct/static mapping
+opt.opt_features,opt/opt_features.py,tests/integration/test_integration_opt_end_to_end.py; tests/integration/test_optimizer_determinism.py; tests/optimization/test_candidate_value_clamp.py; tests/optimization/test_engine_scoring.py; tests/optimization/test_evolutionary.py; tests/optimization/test_opt_engine_fit_and_fallback.py; tests/optimization/test_opt_strategies_invariants.py,direct/static mapping
+opt.opt_state,opt/opt_state.py,tests/core_unit/test_opt_state_timestamp_parse.py; tests/state_integrity/test_opt_state_monotonicity.py,direct/static mapping
+opt.opt_strategies,opt/opt_strategies.py,tests/core_unit/test_opt_strategies_formatting.py; tests/integration/test_integration_opt_end_to_end.py; tests/integration/test_optimizer_determinism.py; tests/optimization/test_baseline.py; tests/optimization/test_economics.py; tests/optimization/test_evolutionary.py; tests/optimization/test_opt_strategies_invariants.py,direct/static mapping
+dynamix.candidate_grid,src/dynamix/candidate_grid.py,tests/contract/test_candidate_grid_golden.py; tests/contract/test_grid_dedupe.py; tests/integration/test_orchestrator_uses_module.py,direct/static mapping
+dynamix.constants,src/dynamix/constants.py,tests/contract/test_no_dead_config_aliases.py; tests/core_unit/test_constants.py; tests/core_unit/test_forecast_display.py; tests/core_unit/test_gui_forecast_display.py,direct/static mapping
+dynamix.darts_core,src/dynamix/darts_core.py,tests/optional/test_darts_core.py,direct/static mapping
+dynamix.data_utils,src/dynamix/data_utils.py,tests/core_unit/test_data_utils.py,direct/static mapping
+dynamix.device,src/dynamix/device.py,tests/core_unit/test_device.py,direct/static mapping
+dynamix.dynamix_core,src/dynamix/dynamix_core.py,tests/optional/test_dynamix_core.py,direct/static mapping
+dynamix.entrypoints.gui,src/dynamix/entrypoints/gui.py,tests/core_unit/test_gui_forecast_display.py; tests/integration/test_gui_packaging.py; tests/webapp/test_gui_smoke.py,direct/static mapping
+dynamix.entrypoints.orchestrator,src/dynamix/entrypoints/orchestrator.py,tests/integration/test_orchestrator_uses_module.py,direct/static mapping
+dynamix.entrypoints.run_cli,src/dynamix/entrypoints/run_cli.py,tests/core_unit/test_forecast_display.py,direct/static mapping
+dynamix.entrypoints.stat_report,src/dynamix/entrypoints/stat_report.py,,no direct test mapping identified; review dynamic/workflow tests
+dynamix.pce_narx,src/dynamix/pce_narx.py,tests/optional/test_pce_narx.py,direct/static mapping
+dynamix.plotting,src/dynamix/plotting.py,tests/optional/test_plotting.py,direct/static mapping
+dynamix.stat,src/dynamix/stat.py,tests/contract/test_candidate_grid_golden.py; tests/core_unit/test_opt_state_timestamp_parse.py; tests/integration/test_orchestrator_uses_module.py; tests/integration/test_stat_logic.py; tests/state_integrity/test_opt_state_monotonicity.py; tests/webapp/test_state.py,direct/static mapping
+dynamix.webapp.app,src/dynamix/webapp/app.py,,no direct test mapping identified; review dynamic/workflow tests
+dynamix.webapp.charts_data,src/dynamix/webapp/charts_data.py,tests/webapp/test_charts_data.py,direct/static mapping
+dynamix.webapp.data_io,src/dynamix/webapp/data_io.py,tests/webapp/test_data_io.py; tests/webapp/test_gui_smoke.py,direct/static mapping
+dynamix.webapp.launch,src/dynamix/webapp/launch.py,tests/integration/test_gui_packaging.py; tests/webapp/test_gui_smoke.py,direct/static mapping
+dynamix.webapp.optimize_results,src/dynamix/webapp/optimize_results.py,tests/webapp/test_optimize_results.py,direct/static mapping
+dynamix.webapp.report_io,src/dynamix/webapp/report_io.py,tests/webapp/test_report_io.py,direct/static mapping
+dynamix.webapp.results,src/dynamix/webapp/results.py,tests/webapp/test_gui_smoke.py; tests/webapp/test_optimize_results.py; tests/webapp/test_results.py,direct/static mapping
+dynamix.webapp.runner,src/dynamix/webapp/runner.py,tests/webapp/test_gui_smoke.py; tests/webapp/test_progress_parsing.py; tests/webapp/test_runner.py,direct/static mapping
+dynamix.webapp.state,src/dynamix/webapp/state.py,tests/core_unit/test_opt_state_timestamp_parse.py; tests/state_integrity/test_opt_state_monotonicity.py; tests/webapp/test_gui_smoke.py; tests/webapp/test_state.py,direct/static mapping

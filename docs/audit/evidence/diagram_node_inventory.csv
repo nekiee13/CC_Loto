@@ -1,0 +1,39 @@
+diagram,node,label,inventory_path,source_ref,kind
+D-03,U,User,README.md,README.md:3-10 @ B-20261115-1345,external actor described by product overview
+D-03,S,CC_Loto application,pyproject.toml,pyproject.toml:5-10 @ B-20261115-1345,system
+D-03,I,Historical draw CSV,src/dynamix/data_utils.py,src/dynamix/data_utils.py:300-333 @ B-20261115-1345,input interface
+D-03,O,Output directory,src/dynamix/constants.py,src/dynamix/constants.py:49-59 @ B-20261115-1345,output interface
+D-03,M,External model source,src/dynamix/dynamix_core.py,src/dynamix/dynamix_core.py:223-237 @ B-20261115-1345,optional dependency interface
+D-03,G,CUDA-capable GPU,src/dynamix/device.py,src/dynamix/device.py:25-32 @ B-20261115-1345,optional device interface
+D-03,B,Local Streamlit server and browser,src/dynamix/webapp/launch.py,src/dynamix/webapp/launch.py:20-37 @ B-20261115-1345,UI interface
+D-07,CSV,CSV input,src/dynamix/data_utils.py,src/dynamix/data_utils.py:300-333 @ B-20261115-1345,input artifact
+D-07,Parse,Date parse and sort,src/dynamix/data_utils.py,src/dynamix/data_utils.py:169-188 @ B-20261115-1345,transformation
+D-07,Select,TS column selection,src/dynamix/data_utils.py,src/dynamix/data_utils.py:200-245 @ B-20261115-1345,transformation
+D-07,Numeric,Numeric coercion and row drops,src/dynamix/data_utils.py,src/dynamix/data_utils.py:252-271 @ B-20261115-1345,transformation
+D-07,Model,Forecast models,src/dynamix/entrypoints/run_cli.py,src/dynamix/entrypoints/run_cli.py:191-342 @ B-20261115-1345,workflow stage
+D-07,Stat,Stat backtest,src/dynamix/stat.py,src/dynamix/stat.py:976-1350 @ B-20261115-1345,workflow stage
+D-07,Candidate,Candidate rounding and hits,src/dynamix/candidate_grid.py,src/dynamix/candidate_grid.py:273-339 @ B-20261115-1345,transformation
+D-07,Grid,StatGrid parts,src/dynamix/stat.py,src/dynamix/stat.py:335-464 @ B-20261115-1345,persisted artifact
+D-07,Load,Grid load and integer coercion,opt/opt_data.py,opt/opt_data.py:76-143 @ B-20261115-1345,transformation
+D-07,Slice,Training and evaluation slices,opt/opt_data.py,opt/opt_data.py:219-375 @ B-20261115-1345,transformation
+D-07,Opt,Optimization report and state,src/dynamix/entrypoints/orchestrator.py,src/dynamix/entrypoints/orchestrator.py:398-569 @ B-20261115-1345,output artifact
+D-07,Ticket,Ticket forecast JSON,src/dynamix/entrypoints/orchestrator.py,src/dynamix/entrypoints/orchestrator.py:570-691 @ B-20261115-1345,output artifact
+D-07,CP,Pickle checkpoint,src/dynamix/stat.py,src/dynamix/stat.py:636-662 @ B-20261115-1345,persisted artifact
+D-07,Report,Text report,src/dynamix/entrypoints/stat_report.py,src/dynamix/entrypoints/stat_report.py:276-351 @ B-20261115-1345,output artifact
+D-09,CLI,dynamix-cli,src/dynamix/entrypoints/run_cli.py,pyproject.toml:32-39 @ B-20261115-1345,console entry
+D-09,RC,dynamix.entrypoints.run_cli,src/dynamix/entrypoints/run_cli.py,src/dynamix/entrypoints/run_cli.py:348-374 @ B-20261115-1345,module
+D-09,DU,dynamix.data_utils,src/dynamix/data_utils.py,src/dynamix/data_utils.py:300-333 @ B-20261115-1345,module
+D-09,Models,forecast model modules,src/dynamix/dynamix_core.py,src/dynamix/entrypoints/run_cli.py:191-342 @ B-20261115-1345,module group
+D-09,STAT,dynamix-stat,src/dynamix/stat.py,pyproject.toml:32-39 @ B-20261115-1345,console entry
+D-09,S,dynamix.stat,src/dynamix/stat.py,src/dynamix/stat.py:1354-1379 @ B-20261115-1345,module
+D-09,CG,dynamix.candidate_grid,src/dynamix/candidate_grid.py,src/dynamix/candidate_grid.py:273-339 @ B-20261115-1345,module
+D-09,OPT,dynamix-opt,src/dynamix/entrypoints/orchestrator.py,pyproject.toml:32-39 @ B-20261115-1345,console entry
+D-09,O,dynamix.entrypoints.orchestrator,src/dynamix/entrypoints/orchestrator.py,src/dynamix/entrypoints/orchestrator.py:693-707 @ B-20261115-1345,module
+D-09,OD,opt.opt_data,opt/opt_data.py,opt/opt_data.py:76-143 @ B-20261115-1345,module
+D-09,OS,opt.opt_state,opt/opt_state.py,opt/opt_state.py:21-67 @ B-20261115-1345,module
+D-09,REPORT,dynamix-report,src/dynamix/entrypoints/stat_report.py,pyproject.toml:32-39 @ B-20261115-1345,console entry
+D-09,SR,dynamix.entrypoints.stat_report,src/dynamix/entrypoints/stat_report.py,src/dynamix/entrypoints/stat_report.py:276-351 @ B-20261115-1345,module
+D-09,GUI,dynamix-gui,src/dynamix/webapp/launch.py,pyproject.toml:32-39 @ B-20261115-1345,console entry
+D-09,WL,dynamix.webapp.launch,src/dynamix/webapp/launch.py,src/dynamix/webapp/launch.py:20-37 @ B-20261115-1345,module
+D-09,WA,dynamix.webapp.app,src/dynamix/webapp/app.py,src/dynamix/webapp/app.py:478-499 @ B-20261115-1345,module
+D-09,WR,dynamix.webapp.runner,src/dynamix/webapp/runner.py,src/dynamix/webapp/runner.py:96-130 @ B-20261115-1345,module

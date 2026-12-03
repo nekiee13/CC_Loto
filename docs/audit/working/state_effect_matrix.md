@@ -1,0 +1,19 @@
+# E4 shared state and persistent effects — B-20261115-1345
+
+This is a static source trace, not an exhaustive runtime file monitor. `evidence/effect_sites.csv` screens 60 potential effect calls and includes DataFrame/string false positives; rows below were checked in current source. Read/write order matters where constants are captured at import or a workflow needs a prior artifact.
+
+| State or artifact | Definition / initial value | Writer | Reader / order dependency | Workflow |
+|---|---|---|---|---|
+| `C.DATA_FILE` | `constants.py:48` root `DATA.csv`; optional env override at `:73-75` | Environment before constants import | `data_utils.py:114-152` chooses explicit path, constant, then fallbacks; `webapp/app.py:78-82` displays constant | W01–W04, W06 |
+| `C.OUTPUT_DIR` and derived directories | `constants.py:52-56`; env override at `:77-83` | Environment before constants import | `data_utils.py:83-112` and `:323`; `stat.py:106`, `:978-989`; opening loader can create dirs before CSV validity | W01–W04 |
+| `C.MODEL_CACHE_DIR` | `constants.py:59`; env override at `:85-87` | Environment before constants import; Tk clear callback removes contents at `entrypoints/gui.py:620-643` after user confirmation | Model modules and GUI use the path; any cache clear affects later runs | W01/W02/W07 |
+| `C.TRAINING_WINDOW_ROUNDS` | `constants.py:334` = 235 | CLI `_set_runtime_window` mutates module attribute (`entrypoints/run_cli.py:180-185`) | `dynamix_core.py:306`, `darts_core.py:545` read dynamically; `stat.py:119` copies it at import and `:295` reads the copy. In a shared process, import order can matter; separate CLI processes do not share module state | W01/W02 |
+| Stat checkpoint pickle | Path from `stat.py:636-645`, loaded at `:660-662` | `save_checkpoint` writes; save exceptions are logged and swallowed at `:647-648` | `stat_report.py:303-350` requires existing checkpoint; `stat.run_statistics` resume path requires prior state | W02/W05 |
+| StatGrid parts/schema | `stat.CandidateGridExporter` at `stat.py:335-464` | W02 exporter writes schema and compressed parts | `opt_data.load_statgrid_run` (`opt/opt_data.py:76-143`) requires a prior run and nonempty required-column grid | W02 before W03/W04 |
+| Optimizer state gzip pickle and JSON metadata | `opt_state.py:21-67` | `save_state` uses temp files and atomic replacement; initial save at `:113-139` | Resume reads latest or explicit state at `:141-180`; timestamp-based selection can choose a different prior run when multiple exist | W03/W04 |
+| Forecast JSON | `entrypoints/orchestrator.py:382-395` | W04 ticket forecast | Web results page reads latest artifact; output order and timestamps matter | W04/W06 |
+| Web job `Popen` and `_logfile` handle | `webapp/runner.py:105-130` | `start_job` starts subprocess and opens log | `is_running` and `returncode` poll (`:133-138`); `stop_job` closes log (`:141-158`). Normal completion does not close it in these functions, consistent with E7 Windows cleanup error F-012 | W06 |
+| Tk model cache | `entrypoints/gui.py:620-643` | User-confirmed `shutil.rmtree` followed by `mkdir` | Later model runs use the recreated cache path | W07 |
+| Web data CSV | `webapp/data_io.py:133-151` | Atomic replacement after append; temp file unlinked on failure | Later data reads and forecasts see updated CSV. Audit never invokes this path on `DATA.csv` | W06 |
+
+Deletion inventory from these reviewed paths: Tk cache clear removes a cache tree only after GUI confirmation; web data input removes its failed temporary file; optimizer atomically replaces temp state files. Other libraries may create/delete cache or model artifacts during runtime. The approved E7 script ran CLI help and tests with output paths outside the repository; it did not run full user workflows. `DATA.csv` contents were not inspected for this matrix.

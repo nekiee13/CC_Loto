@@ -1,0 +1,172 @@
+name,defined_at,read_at,default,effect,status
+OptConfig.output_dir,opt/opt_config.py:71,no static attribute read found,Path('Output'),Controls output dir; no static reader identified,inferred; verify in E4
+OptConfig.reports_dir,opt/opt_config.py:72,no static attribute read found,Path('Output') / 'Reports',Controls reports dir; no static reader identified,inferred; verify in E4
+OptConfig.exports_dir,opt/opt_config.py:73,opt/opt_data.py:36; opt/opt_data.py:88; src/dynamix/entrypoints/orchestrator.py:199; src/dynamix/entrypoints/orchestrator.py:410; src/dynamix/entrypoints/orchestrator.py:590,Path('Output') / 'Reports' / 'Exports' / 'StatGrid',"Controls exports dir in opt/opt_data.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.opt_dir,opt/opt_config.py:74,opt/opt_diagnostics.py:79; opt/opt_diagnostics.py:193; opt/opt_diagnostics.py:196; tests/contract/test_final_summary_scoreboard.py:120; tests/state_integrity/test_opt_diagnostics_outputs.py:140; tests/state_integrity/test_opt_diagnostics_outputs.py:136,Path('Output') / 'Reports' / 'Optimization',"Controls opt dir in opt/opt_diagnostics.py, tests/contract/test_final_summary_scoreboard.py, tests/state_integrity/test_opt_diagnostics_outputs.py",inferred; verify in E4
+OptConfig.state_dir,opt/opt_config.py:75,opt/opt_diagnostics.py:79; opt/opt_state.py:85; opt/opt_state.py:31; opt/opt_state.py:145; src/dynamix/entrypoints/orchestrator.py:391; tests/state_integrity/test_opt_state_monotonicity.py:69; tests/state_integrity/test_opt_state_monotonicity.py:70,Path('Output') / 'Reports' / 'Optimization' / 'State',"Controls state dir in opt/opt_diagnostics.py, opt/opt_state.py, src/dynamix/entrypoints/orchestrator.py, ...",inferred; verify in E4
+OptConfig.diag_dir,opt/opt_config.py:76,opt/opt_diagnostics.py:79; opt/opt_diagnostics.py:95; opt/opt_diagnostics.py:119; opt/opt_diagnostics.py:184; opt/opt_diagnostics.py:185; tests/optional/test_opt_diagnostics_reliability_plot_optional.py:116; tests/optional/test_opt_diagnostics_reliability_plot_optional.py:117; tests/state_integrity/test_opt_diagnostics_outputs.py:134; tests/state_integrity/test_opt_diagnostics_outputs.py:135,Path('Output') / 'Reports' / 'Optimization' / 'Diagnostics',"Controls diag dir in opt/opt_diagnostics.py, tests/optional/test_opt_diagnostics_reliability_plot_optional.py, tests/state_integrity/test_opt_diagnostics_outputs.py",inferred; verify in E4
+OptConfig.diag_history_dir,opt/opt_config.py:77,opt/opt_diagnostics.py:79; opt/opt_diagnostics.py:99; opt/opt_diagnostics.py:122; tests/state_integrity/test_opt_diagnostics_outputs.py:138; tests/state_integrity/test_opt_diagnostics_outputs.py:139,Path('Output') / 'Reports' / 'Optimization' / 'Diagnostics' / 'history',"Controls diag history dir in opt/opt_diagnostics.py, tests/state_integrity/test_opt_diagnostics_outputs.py",inferred; verify in E4
+OptConfig.graphs_dir,opt/opt_config.py:78,opt/opt_diagnostics.py:79; opt/opt_diagnostics.py:128; opt/opt_diagnostics.py:186; tests/optional/test_opt_diagnostics_reliability_plot_optional.py:113,Path('Output') / 'Reports' / 'Optimization' / 'Graphs',"Controls graphs dir in opt/opt_diagnostics.py, tests/optional/test_opt_diagnostics_reliability_plot_optional.py",inferred; verify in E4
+OptConfig.action,opt/opt_config.py:81,no static attribute read found,'optimize',Controls action; no static reader identified,inferred; verify in E4
+OptConfig.grid_run_id,opt/opt_config.py:84,src/dynamix/entrypoints/orchestrator.py:193; src/dynamix/entrypoints/orchestrator.py:86; src/dynamix/webapp/app.py:263; src/dynamix/webapp/app.py:329; tests/webapp/test_optimize_results.py:52; tests/webapp/test_results.py:49,'latest',"Controls grid run id in src/dynamix/entrypoints/orchestrator.py, src/dynamix/webapp/app.py, tests/webapp/test_optimize_results.py, ...",inferred; verify in E4
+OptConfig.slice_mode,opt/opt_config.py:87,opt/opt_config.py:214; src/dynamix/entrypoints/orchestrator.py:88,'pos',"Controls slice mode in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.train_frac,opt/opt_config.py:88,opt/opt_config.py:350; opt/opt_config.py:350; src/dynamix/entrypoints/orchestrator.py:429; src/dynamix/entrypoints/orchestrator.py:608,0.8,"Controls train frac in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.train_end_step,opt/opt_config.py:89,opt/opt_config.py:351; src/dynamix/entrypoints/orchestrator.py:430; src/dynamix/entrypoints/orchestrator.py:609; src/dynamix/entrypoints/orchestrator.py:166; src/dynamix/entrypoints/orchestrator.py:166,None,"Controls train end step in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.eval_start_step,opt/opt_config.py:90,opt/opt_config.py:352; src/dynamix/entrypoints/orchestrator.py:431; src/dynamix/entrypoints/orchestrator.py:610; src/dynamix/entrypoints/orchestrator.py:173; src/dynamix/entrypoints/orchestrator.py:173,None,"Controls eval start step in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.eval_end_step,opt/opt_config.py:91,opt/opt_config.py:353; src/dynamix/entrypoints/orchestrator.py:432; src/dynamix/entrypoints/orchestrator.py:611; src/dynamix/entrypoints/orchestrator.py:180; src/dynamix/entrypoints/orchestrator.py:180,None,"Controls eval end step in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.ts_list,opt/opt_config.py:94,opt/opt_config.py:189; opt/opt_config.py:159; opt/opt_data.py:135; opt/opt_data.py:136; opt/opt_engine.py:268; opt/opt_engine.py:337; opt/opt_engine.py:427; opt/opt_engine.py:236; opt/opt_engine.py:407; opt/opt_engine.py:233; ...,field(default_factory=_default_ts_list),"Controls ts list in opt/opt_config.py, opt/opt_data.py, opt/opt_engine.py, ...",inferred; verify in E4
+OptConfig.ts_value_domains,opt/opt_config.py:96,opt/opt_config.py:167,field(default_factory=_default_ts_value_domains),Controls ts value domains in opt/opt_config.py,inferred; verify in E4
+OptConfig.ticket_cost_eur,opt/opt_config.py:99,opt/opt_config.py:190; opt/opt_strategies.py:203; opt/opt_strategies.py:390; opt/opt_strategies.py:494; opt/opt_strategies.py:613; opt/opt_strategies.py:739; opt/opt_strategies.py:233,2.0,"Controls ticket cost eur in opt/opt_config.py, opt/opt_strategies.py",inferred; verify in E4
+OptConfig.payout_by_hits,opt/opt_config.py:100,opt/opt_config.py:191; opt/opt_strategies.py:202; opt/opt_strategies.py:389; opt/opt_strategies.py:493; opt/opt_strategies.py:612; opt/opt_strategies.py:739,field(default_factory=_default_payouts),"Controls payout by hits in opt/opt_config.py, opt/opt_strategies.py",inferred; verify in E4
+OptConfig.max_tickets_per_draw,opt/opt_config.py:103,opt/opt_config.py:192; opt/opt_strategies.py:381; opt/opt_strategies.py:485; opt/opt_strategies.py:604; opt/opt_strategies.py:736; src/dynamix/entrypoints/orchestrator.py:549; tests/_cfg.py:93; tests/optimization/test_opt_strategies_invariants.py:57,5,"Controls max tickets per draw in opt/opt_config.py, opt/opt_strategies.py, src/dynamix/entrypoints/orchestrator.py, ...",inferred; verify in E4
+OptConfig.enforce_exact_k_tickets,opt/opt_config.py:104,opt/opt_config.py:193; opt/opt_engine.py:476; tests/_cfg.py:94,True,"Controls enforce exact k tickets in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.max_overlap_k,opt/opt_config.py:105,opt/opt_config.py:221; opt/opt_config.py:358,3,Controls max overlap k in opt/opt_config.py,inferred; verify in E4
+OptConfig.shortlist_m,opt/opt_config.py:108,opt/opt_config.py:219; opt/opt_config.py:359,10,Controls shortlist m in opt/opt_config.py,inferred; verify in E4
+OptConfig.beam,opt/opt_config.py:109,opt/opt_config.py:220; opt/opt_config.py:360,200,Controls beam in opt/opt_config.py,inferred; verify in E4
+OptConfig.hit_threshold,opt/opt_config.py:112,opt/opt_config.py:222; opt/opt_config.py:361,3,Controls hit threshold in opt/opt_config.py,inferred; verify in E4
+OptConfig.model_type,opt/opt_config.py:115,opt/opt_config.py:195; src/dynamix/darts_core.py:664,'logreg_calibrated',"Controls model type in opt/opt_config.py, src/dynamix/darts_core.py",inferred; verify in E4
+OptConfig.abs_err_bins,opt/opt_config.py:116,opt/opt_config.py:364; opt/opt_config.py:196; opt/opt_engine.py:257; opt/opt_engine.py:135; tests/_cfg.py:87,10,"Controls abs err bins in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.rank_bins,opt/opt_config.py:117,opt/opt_config.py:365; opt/opt_config.py:197; opt/opt_engine.py:258; opt/opt_engine.py:136; tests/_cfg.py:88,10,"Controls rank bins in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.freq_bins,opt/opt_config.py:118,opt/opt_config.py:366; opt/opt_config.py:198; opt/opt_engine.py:259; opt/opt_engine.py:137; tests/_cfg.py:89,10,"Controls freq bins in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.gap_bins,opt/opt_config.py:119,opt/opt_config.py:367; opt/opt_config.py:199; opt/opt_engine.py:260; opt/opt_engine.py:138; tests/_cfg.py:90,10,"Controls gap bins in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.use_pair_triple_compat,opt/opt_config.py:122,opt/opt_config.py:202; opt/opt_engine.py:424; tests/_cfg.py:97,True,"Controls use pair triple compat in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.pair_weight,opt/opt_config.py:123,opt/opt_config.py:371; opt/opt_config.py:203; opt/opt_engine.py:434; tests/_cfg.py:98,0.05,"Controls pair weight in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.triple_weight,opt/opt_config.py:124,opt/opt_config.py:372; opt/opt_config.py:204; opt/opt_engine.py:445; tests/_cfg.py:99,0.02,"Controls triple weight in opt/opt_config.py, opt/opt_engine.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.calibration_bins,opt/opt_config.py:127,opt/opt_config.py:206; opt/opt_diagnostics.py:151; opt/opt_diagnostics.py:115; opt/opt_diagnostics.py:162; opt/opt_diagnostics.py:168; tests/_cfg.py:101,10,"Controls calibration bins in opt/opt_config.py, opt/opt_diagnostics.py, tests/_cfg.py",inferred; verify in E4
+OptConfig.reliability_plot_title,opt/opt_config.py:128,opt/opt_diagnostics.py:131,'Reliability Plot (q_any vs empirical success)',Controls reliability plot title in opt/opt_diagnostics.py,inferred; verify in E4
+OptConfig.resume,opt/opt_config.py:131,opt/opt_config.py:345; opt/opt_state.py:119; opt/opt_state.py:166; src/dynamix/entrypoints/orchestrator.py:86; src/dynamix/stat.py:1375,'none',"Controls resume in opt/opt_config.py, opt/opt_state.py, src/dynamix/entrypoints/orchestrator.py, ...",inferred; verify in E4
+OptConfig.opt_run_id,opt/opt_config.py:132,opt/opt_config.py:346; opt/opt_state.py:123; tests/webapp/test_results.py:50,'',"Controls opt run id in opt/opt_config.py, opt/opt_state.py, tests/webapp/test_results.py",inferred; verify in E4
+OptConfig.seed,opt/opt_config.py:133,opt/opt_config.py:379; opt/opt_state.py:133; opt/opt_strategies.py:563; opt/opt_strategies.py:797; src/dynamix/entrypoints/orchestrator.py:548; tests/_cfg.py:84; tests/_util.py:16; tests/_util.py:20; tests/optional/test_dynamix_core.py:69; tests/optional/test_pce_narx.py:92; ...,123,"Controls seed in opt/opt_config.py, opt/opt_state.py, opt/opt_strategies.py, ...",inferred; verify in E4
+OptConfig.optimizer,opt/opt_config.py:136,opt/opt_config.py:342; opt/opt_config.py:226; src/dynamix/entrypoints/orchestrator.py:86,'all',"Controls optimizer in opt/opt_config.py, src/dynamix/entrypoints/orchestrator.py",inferred; verify in E4
+OptConfig.milp_max_pool,opt/opt_config.py:139,opt/opt_config.py:207; opt/opt_strategies.py:307,500,"Controls milp max pool in opt/opt_config.py, opt/opt_strategies.py",inferred; verify in E4
+OptConfig.bandit_arms,opt/opt_config.py:142,opt/opt_config.py:208; opt/opt_strategies.py:564,field(default_factory=_default_bandit_arms),"Controls bandit arms in opt/opt_config.py, opt/opt_strategies.py",inferred; verify in E4
+OptConfig.evo_generations,opt/opt_config.py:145,opt/opt_config.py:375; opt/opt_config.py:210,25,Controls evo generations in opt/opt_config.py,inferred; verify in E4
+OptConfig.evo_pop_size,opt/opt_config.py:146,opt/opt_config.py:376; opt/opt_config.py:211,22,Controls evo pop size in opt/opt_config.py,inferred; verify in E4
+OptConfig.evo_fitness_sample_max_steps,opt/opt_config.py:147,opt/opt_config.py:212,120,Controls evo fitness sample max steps in opt/opt_config.py,inferred; verify in E4
+OptConfig.progress_every,opt/opt_config.py:150,opt/opt_config.py:382,25,Controls progress every in opt/opt_config.py,inferred; verify in E4
+OptConfig.progress_show_eta,opt/opt_config.py:151,no static attribute read found,True,Controls progress show eta; no static reader identified,inferred; verify in E4
+OptConfig.quiet,opt/opt_config.py:152,opt/opt_config.py:384,False,Controls quiet in opt/opt_config.py,inferred; verify in E4
+OptConfig.code_version,opt/opt_config.py:155,opt/opt_config.py:188; opt/opt_diagnostics.py:176; tests/_cfg.py:83,'2026-01-01_action_forecast_v2',"Controls code version in opt/opt_config.py, opt/opt_diagnostics.py, tests/_cfg.py",inferred; verify in E4
+MODULE_DIR,src/dynamix/constants.py:38,no static attribute read found,Path(__file__).resolve().parent,Controls module dir; no static reader identified,inferred; verify in E4
+SRC_DIR,src/dynamix/constants.py:39,no static attribute read found,MODULE_DIR.parent,Controls src dir; no static reader identified,inferred; verify in E4
+REPO_ROOT,src/dynamix/constants.py:40,no static attribute read found,SRC_DIR.parent,Controls repo root; no static reader identified,inferred; verify in E4
+DATA_FILE,src/dynamix/constants.py:48,src/dynamix/webapp/app.py:81; src/dynamix/webapp/state.py:133,REPO_ROOT / 'DATA.csv',"Controls data file in src/dynamix/webapp/app.py, src/dynamix/webapp/state.py",inferred; verify in E4
+DYNAMIX_REPO_DIR,src/dynamix/constants.py:49,no static attribute read found,REPO_ROOT / 'DynaMix-python',Controls dynamix repo dir; no static reader identified,inferred; verify in E4
+OUTPUT_DIR,src/dynamix/constants.py:52,no static attribute read found,REPO_ROOT / 'Output',Controls output dir; no static reader identified,inferred; verify in E4
+OUTPUT_REPORTS_DIR,src/dynamix/constants.py:53,src/dynamix/webapp/charts_data.py:26; src/dynamix/webapp/optimize_results.py:96; src/dynamix/webapp/report_io.py:21; src/dynamix/webapp/state.py:131,OUTPUT_DIR / 'Reports',"Controls output reports dir in src/dynamix/webapp/charts_data.py, src/dynamix/webapp/optimize_results.py, src/dynamix/webapp/report_io.py, ...",inferred; verify in E4
+OUTPUT_GRAPHS_DIR,src/dynamix/constants.py:54,no static attribute read found,OUTPUT_REPORTS_DIR / 'Graphs',Controls output graphs dir; no static reader identified,inferred; verify in E4
+OUTPUT_LOGS_DIR,src/dynamix/constants.py:55,src/dynamix/webapp/app.py:130,OUTPUT_DIR / 'Logs',Controls output logs dir in src/dynamix/webapp/app.py,inferred; verify in E4
+OUTPUT_STATS_DIR,src/dynamix/constants.py:56,no static attribute read found,OUTPUT_DIR / 'Stats',Controls output stats dir; no static reader identified,inferred; verify in E4
+MODEL_CACHE_DIR,src/dynamix/constants.py:59,no static attribute read found,REPO_ROOT / 'model_cache',Controls model cache dir; no static reader identified,inferred; verify in E4
+MODEL_CACHE_ENABLED,src/dynamix/constants.py:60,no static attribute read found,True,Controls model cache enabled; no static reader identified,inferred; verify in E4
+STATS_MAX_WORKERS,src/dynamix/constants.py:63,no static attribute read found,7,Controls stats max workers; no static reader identified,inferred; verify in E4
+DATE_COL,src/dynamix/constants.py:94,no static attribute read found,'Date',Controls date col; no static reader identified,inferred; verify in E4
+DATE_FORMAT,src/dynamix/constants.py:95,no static attribute read found,'%d/%m/%Y',Controls date format; no static reader identified,inferred; verify in E4
+TS_COLUMNS,src/dynamix/constants.py:97,no static attribute read found,"[f'TS_{i}' for i in range(1, 8)]",Controls ts columns; no static reader identified,inferred; verify in E4
+EXPECTED_NUM_SERIES,src/dynamix/constants.py:98,no static attribute read found,7,Controls expected num series; no static reader identified,inferred; verify in E4
+TS_VALUE_DOMAINS,src/dynamix/constants.py:106,tests/core_unit/test_forecast_display.py:38; tests/core_unit/test_gui_forecast_display.py:47,"{'TS_1': (1, 50), 'TS_2': (1, 50), 'TS_3': (1, 50), 'TS_4': (1, 50), 'TS_5': (1, 50), 'TS_6': (1, 12), 'TS_7': (1, 12)}","Controls ts value domains in tests/core_unit/test_forecast_display.py, tests/core_unit/test_gui_forecast_display.py",inferred; verify in E4
+INDEX_MODE,src/dynamix/constants.py:118,no static attribute read found,'event',Controls index mode; no static reader identified,inferred; verify in E4
+EVENT_ID_COL,src/dynamix/constants.py:126,no static attribute read found,'EventID',Controls event id col; no static reader identified,inferred; verify in E4
+EVENT_INDEX_NAME,src/dynamix/constants.py:127,no static attribute read found,'EventID',Controls event index name; no static reader identified,inferred; verify in E4
+EVENT_DATE_COL,src/dynamix/constants.py:128,no static attribute read found,DATE_COL,Controls event date col; no static reader identified,inferred; verify in E4
+EVENT_PRESERVE_FILE_ORDER,src/dynamix/constants.py:131,no static attribute read found,True,Controls event preserve file order; no static reader identified,inferred; verify in E4
+EVENT_SORT_BY_DATE_IF_NO_EVENT_ID,src/dynamix/constants.py:132,no static attribute read found,False,Controls event sort by date if no event id; no static reader identified,inferred; verify in E4
+FORECAST_STEP_INDEX_NAME,src/dynamix/constants.py:135,no static attribute read found,'ForecastStep',Controls forecast step index name; no static reader identified,inferred; verify in E4
+EVENT_FORECAST_ANCHOR_TO_LAST_EVENT_ID,src/dynamix/constants.py:136,no static attribute read found,True,Controls event forecast anchor to last event id; no static reader identified,inferred; verify in E4
+FREQ,src/dynamix/constants.py:139,no static attribute read found,'D',Controls freq; no static reader identified,inferred; verify in E4
+ALLOW_MISSING_DAYS,src/dynamix/constants.py:140,no static attribute read found,True,Controls allow missing days; no static reader identified,inferred; verify in E4
+MIN_HISTORY_LENGTH,src/dynamix/constants.py:143,no static attribute read found,200,Controls min history length; no static reader identified,inferred; verify in E4
+TS_REQUIRE_INTEGERS,src/dynamix/constants.py:149,no static attribute read found,True,Controls ts require integers; no static reader identified,inferred; verify in E4
+TS_INTEGER_TOL,src/dynamix/constants.py:150,no static attribute read found,1e-06,Controls ts integer tol; no static reader identified,inferred; verify in E4
+TS_COERCE_FLOATS_TO_INT,src/dynamix/constants.py:151,no static attribute read found,True,Controls ts coerce floats to int; no static reader identified,inferred; verify in E4
+FH,src/dynamix/constants.py:157,no static attribute read found,1,Controls fh; no static reader identified,inferred; verify in E4
+FH_MAX,src/dynamix/constants.py:158,no static attribute read found,30,Controls fh max; no static reader identified,inferred; verify in E4
+MAX_FORECAST_TIME_SECONDS,src/dynamix/constants.py:159,no static attribute read found,20,Controls max forecast time seconds; no static reader identified,inferred; verify in E4
+CONTEXT_MAX_STEPS,src/dynamix/constants.py:172,no static attribute read found,2048,Controls context max steps; no static reader identified,inferred; verify in E4
+DYNAMIX_STANDARDIZE,src/dynamix/constants.py:173,no static attribute read found,False,Controls dynamix standardize; no static reader identified,inferred; verify in E4
+DYNAMIX_PREPROCESSING_METHOD,src/dynamix/constants.py:174,no static attribute read found,'pos_embedding',Controls dynamix preprocessing method; no static reader identified,inferred; verify in E4
+DYNAMIX_FIT_NONSTATIONARY,src/dynamix/constants.py:175,no static attribute read found,False,Controls dynamix fit nonstationary; no static reader identified,inferred; verify in E4
+DYNAMIX_HF_MODEL_NAME,src/dynamix/constants.py:178,no static attribute read found,'dynamix-3d-alrnn-v1.0',Controls dynamix hf model name; no static reader identified,inferred; verify in E4
+MODEL_NAME_ALRNN,src/dynamix/constants.py:180,no static attribute read found,'ALRNN',Controls model name alrnn; no static reader identified,inferred; verify in E4
+MODEL_NAME_LSTM,src/dynamix/constants.py:181,no static attribute read found,'LSTM',Controls model name lstm; no static reader identified,inferred; verify in E4
+MODEL_NAME_GRU,src/dynamix/constants.py:182,no static attribute read found,'GRU',Controls model name gru; no static reader identified,inferred; verify in E4
+ALRNN_MAX_DIMS,src/dynamix/constants.py:185,no static attribute read found,1,Controls alrnn max dims; no static reader identified,inferred; verify in E4
+LSTM_MAX_DIMS,src/dynamix/constants.py:186,no static attribute read found,3,Controls lstm max dims; no static reader identified,inferred; verify in E4
+GRU_MAX_DIMS,src/dynamix/constants.py:187,no static attribute read found,100,Controls gru max dims; no static reader identified,inferred; verify in E4
+DYNAMIX_MODEL_FAMILY,src/dynamix/constants.py:189,no static attribute read found,'dynamix_zero_shot',Controls dynamix model family; no static reader identified,inferred; verify in E4
+PCE_ENABLED,src/dynamix/constants.py:195,no static attribute read found,True,Controls pce enabled; no static reader identified,inferred; verify in E4
+PCE_TARGET_COL,src/dynamix/constants.py:196,no static attribute read found,'TS_1',Controls pce target col; no static reader identified,inferred; verify in E4
+PCE_FREQ,src/dynamix/constants.py:197,no static attribute read found,FREQ,Controls pce freq; no static reader identified,inferred; verify in E4
+PCE_LAGS,src/dynamix/constants.py:198,no static attribute read found,5,Controls pce lags; no static reader identified,inferred; verify in E4
+PCE_MIN_SAMPLES,src/dynamix/constants.py:199,no static attribute read found,50,Controls pce min samples; no static reader identified,inferred; verify in E4
+PCE_POLY_DEGREE,src/dynamix/constants.py:200,no static attribute read found,2,Controls pce poly degree; no static reader identified,inferred; verify in E4
+PCE_LASSO_ALPHAS,src/dynamix/constants.py:201,no static attribute read found,"[0.0001, 0.001, 0.01]",Controls pce lasso alphas; no static reader identified,inferred; verify in E4
+PCE_LASSO_CV_FOLDS,src/dynamix/constants.py:202,no static attribute read found,3,Controls pce lasso cv folds; no static reader identified,inferred; verify in E4
+PCE_FH,src/dynamix/constants.py:203,no static attribute read found,FH,Controls pce fh; no static reader identified,inferred; verify in E4
+PCE_Z_SCORE,src/dynamix/constants.py:204,no static attribute read found,1.645,Controls pce z score; no static reader identified,inferred; verify in E4
+PCE_RANDOM_STATE,src/dynamix/constants.py:205,no static attribute read found,42,Controls pce random state; no static reader identified,inferred; verify in E4
+PCE_USE_OTHER_TS_AS_EXOG,src/dynamix/constants.py:208,no static attribute read found,False,Controls pce use other ts as exog; no static reader identified,inferred; verify in E4
+PCE_STRICT_ROW_INDEX,src/dynamix/constants.py:211,no static attribute read found,True,Controls pce strict row index; no static reader identified,inferred; verify in E4
+DARTS_ENABLED,src/dynamix/constants.py:217,no static attribute read found,True,Controls darts enabled; no static reader identified,inferred; verify in E4
+DARTS_MODEL_TYPE,src/dynamix/constants.py:218,no static attribute read found,'NBEATS',Controls darts model type; no static reader identified,inferred; verify in E4
+DARTS_INPUT_CHUNK_LENGTH,src/dynamix/constants.py:219,no static attribute read found,12,Controls darts input chunk length; no static reader identified,inferred; verify in E4
+DARTS_OUTPUT_CHUNK_LENGTH,src/dynamix/constants.py:220,no static attribute read found,FH,Controls darts output chunk length; no static reader identified,inferred; verify in E4
+DARTS_N_EPOCHS,src/dynamix/constants.py:223,no static attribute read found,150,Controls darts n epochs; no static reader identified,inferred; verify in E4
+DARTS_DEVICE,src/dynamix/constants.py:225,no static attribute read found,DYNAMIX_DEVICE,Controls darts device; no static reader identified,inferred; verify in E4
+DARTS_USE_MULTIVARIATE,src/dynamix/constants.py:228,no static attribute read found,False,Controls darts use multivariate; no static reader identified,inferred; verify in E4
+DARTS_STRICT_ROW_INDEX,src/dynamix/constants.py:231,no static attribute read found,True,Controls darts strict row index; no static reader identified,inferred; verify in E4
+PLOTLY_TEMPLATE,src/dynamix/constants.py:237,no static attribute read found,'plotly_white',Controls plotly template; no static reader identified,inferred; verify in E4
+PLOTLY_SHOW_LEGEND,src/dynamix/constants.py:238,no static attribute read found,True,Controls plotly show legend; no static reader identified,inferred; verify in E4
+PLOTLY_WIDTH,src/dynamix/constants.py:239,no static attribute read found,1200,Controls plotly width; no static reader identified,inferred; verify in E4
+PLOTLY_HEIGHT,src/dynamix/constants.py:240,no static attribute read found,600,Controls plotly height; no static reader identified,inferred; verify in E4
+CSV_DECIMAL,src/dynamix/constants.py:243,no static attribute read found,'.',Controls csv decimal; no static reader identified,inferred; verify in E4
+CSV_SEPARATOR,src/dynamix/constants.py:244,no static attribute read found,"','",Controls csv separator; no static reader identified,inferred; verify in E4
+CSV_ENCODING,src/dynamix/constants.py:245,no static attribute read found,'utf-8-sig',Controls csv encoding; no static reader identified,inferred; verify in E4
+HTML_FILENAME_PATTERN,src/dynamix/constants.py:247,no static attribute read found,'{series}_dynamix_forecast_{timestamp}.html',Controls html filename pattern; no static reader identified,inferred; verify in E4
+CSV_FILENAME_PATTERN,src/dynamix/constants.py:248,no static attribute read found,'{series}_forecast_{timestamp}.csv',Controls csv filename pattern; no static reader identified,inferred; verify in E4
+EXPORT_ENABLED,src/dynamix/constants.py:251,no static attribute read found,False,Controls export enabled; no static reader identified,inferred; verify in E4
+APP_NAME,src/dynamix/constants.py:257,no static attribute read found,'DynaMix Lottery Forecasting System',Controls app name; no static reader identified,inferred; verify in E4
+GUI_TITLE,src/dynamix/constants.py:258,no static attribute read found,APP_NAME,Controls gui title; no static reader identified,inferred; verify in E4
+GUI_MIN_WIDTH,src/dynamix/constants.py:259,no static attribute read found,900,Controls gui min width; no static reader identified,inferred; verify in E4
+GUI_MIN_HEIGHT,src/dynamix/constants.py:260,no static attribute read found,600,Controls gui min height; no static reader identified,inferred; verify in E4
+GUI_FONT_FAMILY,src/dynamix/constants.py:261,no static attribute read found,'Segoe UI',Controls gui font family; no static reader identified,inferred; verify in E4
+GUI_FONT_SIZE,src/dynamix/constants.py:262,no static attribute read found,10,Controls gui font size; no static reader identified,inferred; verify in E4
+GUI_DEFAULT_FONT,src/dynamix/constants.py:263,no static attribute read found,"(GUI_FONT_FAMILY, GUI_FONT_SIZE)",Controls gui default font; no static reader identified,inferred; verify in E4
+GUI_BG_COLOR,src/dynamix/constants.py:264,no static attribute read found,'#f0f0f0',Controls gui bg color; no static reader identified,inferred; verify in E4
+GUI_FG_COLOR,src/dynamix/constants.py:265,no static attribute read found,'#000000',Controls gui fg color; no static reader identified,inferred; verify in E4
+GUI_BUTTON_BG,src/dynamix/constants.py:266,no static attribute read found,'#e0e0e0',Controls gui button bg; no static reader identified,inferred; verify in E4
+GUI_BUTTON_FG,src/dynamix/constants.py:267,no static attribute read found,'#000000',Controls gui button fg; no static reader identified,inferred; verify in E4
+GUI_STATUS_BAR_HEIGHT,src/dynamix/constants.py:268,no static attribute read found,22,Controls gui status bar height; no static reader identified,inferred; verify in E4
+GUI_PROGRESS_UPDATE_INTERVAL_MS,src/dynamix/constants.py:269,no static attribute read found,50,Controls gui progress update interval ms; no static reader identified,inferred; verify in E4
+GUI_DEFAULT_FORECAST_HORIZON,src/dynamix/constants.py:270,no static attribute read found,FH,Controls gui default forecast horizon; no static reader identified,inferred; verify in E4
+GUI_MAX_FORECAST_HORIZON,src/dynamix/constants.py:271,no static attribute read found,FH_MAX,Controls gui max forecast horizon; no static reader identified,inferred; verify in E4
+GUI_SERIES_DISPLAY_NAMES,src/dynamix/constants.py:272,no static attribute read found,TS_COLUMNS,Controls gui series display names; no static reader identified,inferred; verify in E4
+LOG_FILE,src/dynamix/constants.py:278,no static attribute read found,OUTPUT_LOGS_DIR / 'dynamix_app.log',Controls log file; no static reader identified,inferred; verify in E4
+LOG_LEVEL,src/dynamix/constants.py:279,no static attribute read found,logging.INFO,Controls log level; no static reader identified,inferred; verify in E4
+LOG_FORMAT,src/dynamix/constants.py:280,no static attribute read found,'%(asctime)s [%(levelname)s] %(name)s: %(message)s',Controls log format; no static reader identified,inferred; verify in E4
+LOG_DATE_FORMAT,src/dynamix/constants.py:281,no static attribute read found,'%Y-%m-%d %H:%M:%S',Controls log date format; no static reader identified,inferred; verify in E4
+LOG_TO_CONSOLE,src/dynamix/constants.py:282,no static attribute read found,True,Controls log to console; no static reader identified,inferred; verify in E4
+DEBUG_MODE,src/dynamix/constants.py:283,no static attribute read found,False,Controls debug mode; no static reader identified,inferred; verify in E4
+STRICT_VALIDATION,src/dynamix/constants.py:284,no static attribute read found,True,Controls strict validation; no static reader identified,inferred; verify in E4
+STATS_MIN_HISTORY,src/dynamix/constants.py:291,no static attribute read found,50,Controls stats min history; no static reader identified,inferred; verify in E4
+STATS_PROGRESS_EVERY_STEPS,src/dynamix/constants.py:292,no static attribute read found,1,Controls stats progress every steps; no static reader identified,inferred; verify in E4
+STATS_CHECKPOINT_EVERY_STEPS,src/dynamix/constants.py:293,no static attribute read found,10,Controls stats checkpoint every steps; no static reader identified,inferred; verify in E4
+STATS_ENABLE_DYNAMIX,src/dynamix/constants.py:296,no static attribute read found,True,Controls stats enable dynamix; no static reader identified,inferred; verify in E4
+STATS_ENABLE_PCE,src/dynamix/constants.py:297,no static attribute read found,True,Controls stats enable pce; no static reader identified,inferred; verify in E4
+STATS_ENABLE_DARTS,src/dynamix/constants.py:298,no static attribute read found,True,Controls stats enable darts; no static reader identified,inferred; verify in E4
+STATS_MULTI_HIT_THRESHOLD,src/dynamix/constants.py:301,no static attribute read found,3,Controls stats multi hit threshold; no static reader identified,inferred; verify in E4
+STATS_RECORD_OVERLAY_WITNESSES,src/dynamix/constants.py:303,no static attribute read found,True,Controls stats record overlay witnesses; no static reader identified,inferred; verify in E4
+STATS_OVERLAY_MIN_HITS_TO_RECORD,src/dynamix/constants.py:304,no static attribute read found,4,Controls stats overlay min hits to record; no static reader identified,inferred; verify in E4
+STATS_OVERLAY_STORE_ALL_HITS,src/dynamix/constants.py:305,no static attribute read found,True,Controls stats overlay store all hits; no static reader identified,inferred; verify in E4
+STATS_OVERLAY_MAX_CANDIDATES_PER_TS,src/dynamix/constants.py:306,no static attribute read found,20,Controls stats overlay max candidates per ts; no static reader identified,inferred; verify in E4
+STATS_STORE_RECENT_ERRORS,src/dynamix/constants.py:309,no static attribute read found,True,Controls stats store recent errors; no static reader identified,inferred; verify in E4
+STATS_RECENT_ERRORS_CAP,src/dynamix/constants.py:310,no static attribute read found,200,Controls stats recent errors cap; no static reader identified,inferred; verify in E4
+STATS_EXPORT_GRID,src/dynamix/constants.py:313,no static attribute read found,True,Controls stats export grid; no static reader identified,inferred; verify in E4
+STATS_EXPORT_FLUSH_EVERY_STEPS,src/dynamix/constants.py:314,no static attribute read found,STATS_CHECKPOINT_EVERY_STEPS,Controls stats export flush every steps; no static reader identified,inferred; verify in E4
+STATS_EXPORT_RUN_ID,src/dynamix/constants.py:316,no static attribute read found,None,Controls stats export run id; no static reader identified,inferred; verify in E4
+TRAINING_WINDOW_ROUNDS,src/dynamix/constants.py:334,no static attribute read found,235,Controls training window rounds; no static reader identified,inferred; verify in E4
+TRAINING_WINDOW_ENFORCE_MIN,src/dynamix/constants.py:335,no static attribute read found,True,Controls training window enforce min; no static reader identified,inferred; verify in E4
+TRAINING_WINDOW_MAX_ROUNDS,src/dynamix/constants.py:336,no static attribute read found,0,Controls training window max rounds; no static reader identified,inferred; verify in E4
+DYNAMIX_DATA_FILE,src/dynamix/constants.py:73,src/dynamix/constants.py:73,Empty -> repo-root DATA.csv,Selects the input data file,observed
+DYNAMIX_OUTPUT_DIR,src/dynamix/constants.py:77,src/dynamix/constants.py:77,Empty -> repo-root Output,Selects output/report/log/stat directories,observed
+DYNAMIX_MODEL_CACHE_DIR,src/dynamix/constants.py:85,src/dynamix/constants.py:85,Empty -> repo-root model_cache,Selects model cache directory,observed

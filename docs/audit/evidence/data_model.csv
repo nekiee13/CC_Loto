@@ -1,0 +1,22 @@
+class,file,line,fields,dataclass,baseline
+CalibrationMetrics,opt/opt_calibration.py,16,brier: float; ece: float,True,B-20261115-1345
+OptConfig,opt/opt_config.py,69,"output_dir: Path; reports_dir: Path; exports_dir: Path; opt_dir: Path; state_dir: Path; diag_dir: Path; diag_history_dir: Path; graphs_dir: Path; action: str; grid_run_id: str; slice_mode: str; train_frac: Optional[float]; train_end_step: Optional[int]; eval_start_step: Optional[int]; eval_end_step: Optional[int]; ts_list: List[str]; ts_value_domains: Dict[str, Tuple[int, int]]; ticket_cost_eur: float; payout_by_hits: Dict[int, float]; max_tickets_per_draw: int; enforce_exact_k_tickets: bool; max_overlap_k: int; shortlist_m: int; beam: int; hit_threshold: int; model_type: str; abs_err_bins: int; rank_bins: int; freq_bins: int; gap_bins: int; use_pair_triple_compat: bool; pair_weight: float; triple_weight: float; calibration_bins: int; reliability_plot_title: str; resume: str; opt_run_id: str; seed: int; optimizer: str; milp_max_pool: int; bandit_arms: List[Dict[str, Any]]; evo_generations: int; evo_pop_size: int; evo_fitness_sample_max_steps: int; progress_every: int; progress_show_eta: bool; quiet: bool; code_version: str",True,B-20261115-1345
+CandidateKey,opt/opt_engine.py,62,ts: str; model: str; rounding_id: int; value: int,True,B-20261115-1345
+TSShortlistItem,opt/opt_engine.py,70,value: int; model: str; rounding_id: int; pred: float; abs_err: float; p_hit: float,True,B-20261115-1345
+EngineFitInfo,opt/opt_engine.py,80,n_train_rows: int; features: List[str],True,B-20261115-1345
+ConditionalProbEngine,opt/opt_engine.py,85,,False,B-20261115-1345
+TruthHistoryTables,opt/opt_features.py,15,"n_steps: int; steps_ordered: List[int]; global_value_counts: Dict[int, int]; ts_value_counts: Dict[Tuple[str, int], int]; last_seen_global: Dict[int, int]; last_seen_ts: Dict[Tuple[str, int], int]; pair_counts: Dict[Tuple[str, int, str, int], int]; triple_counts: Dict[Tuple[str, int, str, int, str, int], int]",True,B-20261115-1345
+StrategyResult,opt/opt_strategies.py,29,"state: Dict[str, Any]; summary: Dict[str, Any]; diag_rows: List[Dict[str, Any]]",True,B-20261115-1345
+RoundingMode,src/dynamix/candidate_grid.py,114,TRUNCATE: (untyped); HALF_UP: (untyped); FLOOR: (untyped); CEIL: (untyped); HALF_TO_EVEN: (untyped); HALF_DOWN: (untyped); HALF_AWAY_FROM_ZERO: (untyped),False,B-20261115-1345
+DynaMixModelWrapper,src/dynamix/dynamix_core.py,146,model_name: str; dims: int; forecaster: Any,True,B-20261115-1345
+DynaMixLotteryApp,src/dynamix/entrypoints/gui.py,281,,False,B-20261115-1345
+DualWriter,src/dynamix/entrypoints/stat_report.py,34,,False,B-20261115-1345
+CandidateGridExporter,src/dynamix/stat.py,335,SCHEMA_VERSION: (untyped),False,B-20261115-1345
+_StatUnpickler,src/dynamix/stat.py,651,,False,B-20261115-1345
+ValidationResult,src/dynamix/webapp/data_io.py,50,"ok: bool; error: Optional[str]; date: Optional[str]; values: Optional[Tuple[int, ...]]",True,B-20261115-1345
+SummaryView,src/dynamix/webapp/optimize_results.py,22,"ok: bool; error: Optional[str]; generated_at: Optional[str]; opt_run_id: Optional[str]; grid_run_id: Optional[str]; scoreboard: Dict[str, Dict[str, Any]]; baseline: Dict[str, Any]; raw: Dict[str, Any]",True,B-20261115-1345
+ForecastView,src/dynamix/webapp/results.py,33,"ok: bool; error: Optional[str]; tickets: List[List[int]]; q_per_ticket: List[float]; q_any: Optional[float]; generated_at: Optional[str]; grid_run_id: Optional[str]; opt_run_id: Optional[str]; tickets_count: int; raw: Dict[str, Any]",True,B-20261115-1345
+Job,src/dynamix/webapp/runner.py,106,proc: subprocess.Popen; log_path: Path; cmd: List[str]; _logfile: object,True,B-20261115-1345
+ProjectStatus,src/dynamix/webapp/state.py,97,data_exists: bool; data_rows: int; data_last_date: Optional[str]; statgrid_run: Optional[str]; statgrid_mtime: Optional[float]; forecast_path: Optional[Path]; forecast_mtime: Optional[float]; models_installed: bool; milp_installed: bool; device_label: str,True,B-20261115-1345
+FileLock,tools/statgrid/statgrid_merge.py,140,,False,B-20261115-1345
+PartWriter,tools/statgrid/statgrid_merge.py,267,"out_dir: Path; rows_per_part: int; columns: List[str]; part_idx: int; buffered: List[Dict[str, Any]]",True,B-20261115-1345

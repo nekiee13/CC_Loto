@@ -1,0 +1,75 @@
+name,file,start_command,arguments,first_call,run_safety,source
+dynamix-cli,src/dynamix/entrypoints/run_cli.py,dynamix-cli,--horizon; --no-window; --target; --window,main,needs approval,pyproject.toml [project.scripts]
+dynamix-stat,src/dynamix/stat.py,dynamix-stat,--resume; --statgrid-dedupe; --statgrid-export,main,needs approval,pyproject.toml [project.scripts]
+dynamix-opt,src/dynamix/entrypoints/orchestrator.py,dynamix-opt,none specified in this file,main,needs approval,pyproject.toml [project.scripts]
+dynamix-report,src/dynamix/entrypoints/stat_report.py,dynamix-report,--checkpoint; --max-multihit-candidates; --max-per-hit; --show-multihit,main,needs approval,pyproject.toml [project.scripts]
+dynamix-gui,src/dynamix/webapp/launch.py,dynamix-gui,none specified in this file,main,needs approval,pyproject.toml [project.scripts]
+module-main,gui.py,python gui.py,none specified in this file,main,needs approval,gui.py:15
+module-main,orchestrator.py,python orchestrator.py,none specified in this file,main,needs approval,orchestrator.py:16
+module-main,run_cli.py,python run_cli.py,none specified in this file,main,needs approval,run_cli.py:16
+module-main,run_tests.py,python run_tests.py,--failfast; --include-optional; --layer; --pattern; --verbosity,main,needs approval,run_tests.py:146
+module-main,src/dynamix/darts_core.py,python -m dynamix.darts_core,--horizon; --model-type; --no-window; --selftest; --target; --window,main,needs approval,src/dynamix/darts_core.py:674
+module-main,src/dynamix/dynamix_core.py,python -m dynamix.dynamix_core,none specified in this file,main,needs approval,src/dynamix/dynamix_core.py:630
+module-main,src/dynamix/entrypoints/gui.py,python -m dynamix.entrypoints.gui,none specified in this file,main,needs approval,src/dynamix/entrypoints/gui.py:991
+module-main,src/dynamix/entrypoints/orchestrator.py,python -m dynamix.entrypoints.orchestrator,none specified in this file,main,needs approval,src/dynamix/entrypoints/orchestrator.py:710
+module-main,src/dynamix/entrypoints/run_cli.py,python -m dynamix.entrypoints.run_cli,--horizon; --no-window; --target; --window,main,needs approval,src/dynamix/entrypoints/run_cli.py:377
+module-main,src/dynamix/entrypoints/stat_report.py,python -m dynamix.entrypoints.stat_report,--checkpoint; --max-multihit-candidates; --max-per-hit; --show-multihit,main,needs approval,src/dynamix/entrypoints/stat_report.py:354
+module-main,src/dynamix/stat.py,python -m dynamix.stat,--resume; --statgrid-dedupe; --statgrid-export,main,needs approval,src/dynamix/stat.py:1378
+module-main,src/dynamix/webapp/app.py,python -m dynamix.webapp.app,none specified in this file,main,needs approval,src/dynamix/webapp/app.py:498
+module-main,src/dynamix/webapp/launch.py,python -m dynamix.webapp.launch,none specified in this file,main,needs approval,src/dynamix/webapp/launch.py:37
+module-main,stat.py,python stat.py,none specified in this file,main,needs approval,stat.py:17
+module-main,stat_report.py,python stat_report.py,none specified in this file,main,needs approval,stat_report.py:16
+module-main,tests/contract/test_candidate_grid_golden.py,python tests/contract/test_candidate_grid_golden.py,none specified in this file,main,needs approval,tests/contract/test_candidate_grid_golden.py:96
+module-main,tests/contract/test_final_summary_scoreboard.py,python tests/contract/test_final_summary_scoreboard.py,none specified in this file,main,needs approval,tests/contract/test_final_summary_scoreboard.py:130
+module-main,tests/contract/test_grid_dedupe.py,python tests/contract/test_grid_dedupe.py,none specified in this file,main,needs approval,tests/contract/test_grid_dedupe.py:92
+module-main,tests/contract/test_logging_unified.py,python tests/contract/test_logging_unified.py,none specified in this file,main,needs approval,tests/contract/test_logging_unified.py:63
+module-main,tests/contract/test_no_dead_config_aliases.py,python tests/contract/test_no_dead_config_aliases.py,none specified in this file,main,needs approval,tests/contract/test_no_dead_config_aliases.py:61
+module-main,tests/contract/test_opt_data_contract.py,python tests/contract/test_opt_data_contract.py,none specified in this file,main,needs approval,tests/contract/test_opt_data_contract.py:98
+module-main,tests/contract/test_opt_fingerprint.py,python tests/contract/test_opt_fingerprint.py,none specified in this file,main,needs approval,tests/contract/test_opt_fingerprint.py:77
+module-main,tests/contract/test_optimizer_choices.py,python tests/contract/test_optimizer_choices.py,none specified in this file,main,needs approval,tests/contract/test_optimizer_choices.py:46
+module-main,tests/contract/test_repo_artifacts.py,python tests/contract/test_repo_artifacts.py,none specified in this file,main,needs approval,tests/contract/test_repo_artifacts.py:76
+module-main,tests/contract/test_support_coordination.py,python tests/contract/test_support_coordination.py,none specified in this file,main,needs approval,tests/contract/test_support_coordination.py:64
+module-main,tests/contract/test_support_handoff.py,python tests/contract/test_support_handoff.py,none specified in this file,main,needs approval,tests/contract/test_support_handoff.py:76
+module-main,tests/core_unit/test_constants.py,python tests/core_unit/test_constants.py,none specified in this file,main,needs approval,tests/core_unit/test_constants.py:117
+module-main,tests/core_unit/test_data_utils.py,python tests/core_unit/test_data_utils.py,none specified in this file,main,needs approval,tests/core_unit/test_data_utils.py:189
+module-main,tests/core_unit/test_device.py,python tests/core_unit/test_device.py,none specified in this file,main,needs approval,tests/core_unit/test_device.py:35
+module-main,tests/core_unit/test_forecast_display.py,python tests/core_unit/test_forecast_display.py,none specified in this file,main,needs approval,tests/core_unit/test_forecast_display.py:50
+module-main,tests/core_unit/test_gui_forecast_display.py,python tests/core_unit/test_gui_forecast_display.py,none specified in this file,main,needs approval,tests/core_unit/test_gui_forecast_display.py:54
+module-main,tests/core_unit/test_packaging.py,python tests/core_unit/test_packaging.py,none specified in this file,main,needs approval,tests/core_unit/test_packaging.py:98
+module-main,tests/core_unit/test_poisson_binomial.py,python tests/core_unit/test_poisson_binomial.py,none specified in this file,main,needs approval,tests/core_unit/test_poisson_binomial.py:62
+module-main,tests/integration/test_entrypoints_import.py,python tests/integration/test_entrypoints_import.py,none specified in this file,main,needs approval,tests/integration/test_entrypoints_import.py:124
+module-main,tests/integration/test_gui_packaging.py,python tests/integration/test_gui_packaging.py,none specified in this file,main,needs approval,tests/integration/test_gui_packaging.py:45
+module-main,tests/integration/test_integration.py,python tests/integration/test_integration.py,none specified in this file,main,needs approval,tests/integration/test_integration.py:392
+module-main,tests/integration/test_integration_opt_end_to_end.py,python tests/integration/test_integration_opt_end_to_end.py,none specified in this file,main,needs approval,tests/integration/test_integration_opt_end_to_end.py:97
+module-main,tests/integration/test_optimizer_determinism.py,python tests/integration/test_optimizer_determinism.py,none specified in this file,main,needs approval,tests/integration/test_optimizer_determinism.py:124
+module-main,tests/integration/test_orchestrator_uses_module.py,python tests/integration/test_orchestrator_uses_module.py,none specified in this file,main,needs approval,tests/integration/test_orchestrator_uses_module.py:52
+module-main,tests/integration/test_stat_logic.py,python tests/integration/test_stat_logic.py,none specified in this file,main,needs approval,tests/integration/test_stat_logic.py:450
+module-main,tests/optimization/test_baseline.py,python tests/optimization/test_baseline.py,none specified in this file,main,needs approval,tests/optimization/test_baseline.py:71
+module-main,tests/optimization/test_candidate_value_clamp.py,python tests/optimization/test_candidate_value_clamp.py,none specified in this file,main,needs approval,tests/optimization/test_candidate_value_clamp.py:93
+module-main,tests/optimization/test_economics.py,python tests/optimization/test_economics.py,none specified in this file,main,needs approval,tests/optimization/test_economics.py:75
+module-main,tests/optimization/test_engine_scoring.py,python tests/optimization/test_engine_scoring.py,none specified in this file,main,needs approval,tests/optimization/test_engine_scoring.py:149
+module-main,tests/optimization/test_evolutionary.py,python tests/optimization/test_evolutionary.py,none specified in this file,main,needs approval,tests/optimization/test_evolutionary.py:123
+module-main,tests/optimization/test_opt_engine_fit_and_fallback.py,python tests/optimization/test_opt_engine_fit_and_fallback.py,none specified in this file,main,needs approval,tests/optimization/test_opt_engine_fit_and_fallback.py:73
+module-main,tests/optimization/test_opt_strategies_invariants.py,python tests/optimization/test_opt_strategies_invariants.py,none specified in this file,main,needs approval,tests/optimization/test_opt_strategies_invariants.py:93
+module-main,tests/optimization/test_qany_calibration.py,python tests/optimization/test_qany_calibration.py,none specified in this file,main,needs approval,tests/optimization/test_qany_calibration.py:47
+module-main,tests/optional/test_darts_core.py,python tests/optional/test_darts_core.py,none specified in this file,main,needs approval,tests/optional/test_darts_core.py:264
+module-main,tests/optional/test_dynamix_core.py,python tests/optional/test_dynamix_core.py,none specified in this file,main,needs approval,tests/optional/test_dynamix_core.py:310
+module-main,tests/optional/test_opt_diagnostics_reliability_plot_optional.py,python tests/optional/test_opt_diagnostics_reliability_plot_optional.py,none specified in this file,main,needs approval,tests/optional/test_opt_diagnostics_reliability_plot_optional.py:120
+module-main,tests/optional/test_pce_narx.py,python tests/optional/test_pce_narx.py,none specified in this file,main,needs approval,tests/optional/test_pce_narx.py:215
+module-main,tests/optional/test_plotting.py,python tests/optional/test_plotting.py,none specified in this file,main,needs approval,tests/optional/test_plotting.py:263
+module-main,tests/state_integrity/test_opt_diagnostics_outputs.py,python tests/state_integrity/test_opt_diagnostics_outputs.py,none specified in this file,main,needs approval,tests/state_integrity/test_opt_diagnostics_outputs.py:147
+module-main,tests/state_integrity/test_opt_state_monotonicity.py,python tests/state_integrity/test_opt_state_monotonicity.py,none specified in this file,main,needs approval,tests/state_integrity/test_opt_state_monotonicity.py:109
+module-main,tests/test_checkpoint_loop.py,python tests/test_checkpoint_loop.py,none specified in this file,main,needs approval,tests/test_checkpoint_loop.py:253
+module-main,tests/webapp/test_charts_data.py,python tests/webapp/test_charts_data.py,none specified in this file,main,needs approval,tests/webapp/test_charts_data.py:66
+module-main,tests/webapp/test_data_io.py,python tests/webapp/test_data_io.py,none specified in this file,main,needs approval,tests/webapp/test_data_io.py:106
+module-main,tests/webapp/test_gui_smoke.py,python tests/webapp/test_gui_smoke.py,none specified in this file,main,needs approval,tests/webapp/test_gui_smoke.py:42
+module-main,tests/webapp/test_optimize_results.py,python tests/webapp/test_optimize_results.py,none specified in this file,main,needs approval,tests/webapp/test_optimize_results.py:83
+module-main,tests/webapp/test_progress_parsing.py,python tests/webapp/test_progress_parsing.py,none specified in this file,main,needs approval,tests/webapp/test_progress_parsing.py:50
+module-main,tests/webapp/test_report_io.py,python tests/webapp/test_report_io.py,none specified in this file,main,needs approval,tests/webapp/test_report_io.py:57
+module-main,tests/webapp/test_results.py,python tests/webapp/test_results.py,none specified in this file,main,needs approval,tests/webapp/test_results.py:87
+module-main,tests/webapp/test_runner.py,python tests/webapp/test_runner.py,none specified in this file,main,needs approval,tests/webapp/test_runner.py:152
+module-main,tests/webapp/test_state.py,python tests/webapp/test_state.py,none specified in this file,main,needs approval,tests/webapp/test_state.py:95
+module-main,tools/maintenance/fix_darts_install.py,python tools/maintenance/fix_darts_install.py,none specified in this file,main,never run in audit,tools/maintenance/fix_darts_install.py:574
+module-main,tools/qa/verify_optconfig_casts.py,python tools/qa/verify_optconfig_casts.py,none specified in this file,main,safe to run,tools/qa/verify_optconfig_casts.py:50
+module-main,tools/statgrid/statgrid_merge.py,python tools/statgrid/statgrid_merge.py,--db-dir; --latest; --mode; --rows-per-part; --runs; --statgrid-root,main,never run in audit,tools/statgrid/statgrid_merge.py:631
+streamlit-root-shim,app.py,streamlit run app.py,Streamlit arguments,main,needs approval,app.py:10 (import-time call)

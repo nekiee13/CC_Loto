@@ -1,0 +1,61 @@
+path,line,kind,call
+opt/opt_calibration.py,197,file mutation candidate,out_path.parent.mkdir
+opt/opt_calibration.py,198,file mutation candidate,out_path.write_text
+opt/opt_calibration.py,152,file mutation candidate,out_path.write_text
+opt/opt_diagnostics.py,96,file mutation candidate,current.parent.mkdir
+opt/opt_diagnostics.py,97,file mutation candidate,df.to_csv
+opt/opt_diagnostics.py,100,file mutation candidate,df.to_csv
+opt/opt_diagnostics.py,120,file mutation candidate,cal.to_csv
+opt/opt_diagnostics.py,123,file mutation candidate,cal.to_csv
+opt/opt_diagnostics.py,194,file mutation candidate,out.write_text
+opt/opt_diagnostics.py,197,file mutation candidate,hist.write_text
+opt/opt_diagnostics.py,80,file mutation candidate,d.mkdir
+opt/opt_features.py,192,file mutation candidate,df.groupby('ts')['_rank'].transform('max').replace
+opt/opt_state.py,23,file mutation candidate,path.parent.mkdir
+opt/opt_state.py,26,file mutation candidate,tmp.write_text
+opt/opt_state.py,27,file mutation candidate,os.replace
+opt/opt_state.py,32,file mutation candidate,d.mkdir
+opt/opt_state.py,44,file mutation candidate,os.replace
+opt/opt_state.py,42,file open write candidate,gzip.open
+src/dynamix/darts_core.py,357,file mutation candidate,out.rename
+src/dynamix/data_utils.py,100,file mutation candidate,output_dir.mkdir
+src/dynamix/data_utils.py,101,file mutation candidate,output_graphs_dir.mkdir
+src/dynamix/data_utils.py,102,file mutation candidate,output_logs_dir.mkdir
+src/dynamix/data_utils.py,106,file mutation candidate,model_cache_dir.mkdir
+src/dynamix/entrypoints/gui.py,99,file mutation candidate,log_file_path.parent.mkdir
+src/dynamix/entrypoints/gui.py,256,file mutation candidate,path.mkdir
+src/dynamix/entrypoints/gui.py,259,process/UI effect,os.startfile
+src/dynamix/entrypoints/gui.py,637,file mutation candidate,shutil.rmtree
+src/dynamix/entrypoints/gui.py,638,file mutation candidate,cache_dir.mkdir
+src/dynamix/entrypoints/gui.py,267,process/UI effect,subprocess.Popen
+src/dynamix/entrypoints/orchestrator.py,392,file mutation candidate,d.mkdir
+src/dynamix/entrypoints/orchestrator.py,394,file mutation candidate,p.write_text
+src/dynamix/entrypoints/stat_report.py,176,file mutation candidate,reports_dir.mkdir
+src/dynamix/entrypoints/stat_report.py,38,file open write candidate,open
+src/dynamix/entrypoints/stat_report.py,170,file mutation candidate,fallback.mkdir
+src/dynamix/plotting.py,379,file mutation candidate,"str(target_col).replace(' ', '_').replace"
+src/dynamix/plotting.py,402,file mutation candidate,combined_df.to_csv
+src/dynamix/plotting.py,78,file mutation candidate,"Path(getattr(C, 'OUTPUT_GRAPHS_DIR')).mkdir"
+src/dynamix/plotting.py,400,file mutation candidate,combined_df.reset_index().rename
+src/dynamix/plotting.py,379,file mutation candidate,str(target_col).replace
+src/dynamix/stat.py,149,file mutation candidate,log_dir.mkdir
+src/dynamix/stat.py,983,file mutation candidate,stats_dir.mkdir
+src/dynamix/stat.py,988,file mutation candidate,OUTPUT_REPORTS_DIR.mkdir
+src/dynamix/stat.py,989,file mutation candidate,EXPORT_ROOT_DIR.mkdir
+src/dynamix/stat.py,358,file mutation candidate,self.base_dir.mkdir
+src/dynamix/stat.py,400,file mutation candidate,self.schema_path.write_text
+src/dynamix/stat.py,642,file mutation candidate,Path(stats_dir).mkdir
+src/dynamix/stat.py,438,file open write candidate,gzip.open
+src/dynamix/stat.py,644,file open write candidate,open
+src/dynamix/stat.py,645,file mutation candidate,pickle.dump
+src/dynamix/webapp/app.py,270,file mutation candidate,df.to_csv
+src/dynamix/webapp/app.py,332,file mutation candidate,df.to_csv
+src/dynamix/webapp/app.py,352,file mutation candidate,curve.rename
+src/dynamix/webapp/app.py,357,file mutation candidate,cal.to_csv
+src/dynamix/webapp/data_io.py,138,file mutation candidate,path.parent.mkdir
+src/dynamix/webapp/data_io.py,143,file mutation candidate,os.replace
+src/dynamix/webapp/data_io.py,146,file mutation candidate,os.unlink
+src/dynamix/webapp/launch.py,34,process/UI effect,subprocess.call
+src/dynamix/webapp/runner.py,117,file mutation candidate,log_path.parent.mkdir
+src/dynamix/webapp/runner.py,118,file open write candidate,open
+src/dynamix/webapp/runner.py,122,process/UI effect,subprocess.Popen

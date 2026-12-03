@@ -1,0 +1,111 @@
+module,file,component,outgoing_import_sites,incoming_import_sites,baseline
+app,app.py,root shims and runner,1,0,B-20261115-1345
+dynamix.candidate_grid,src/dynamix/candidate_grid.py,forecast/data core,4,4,B-20261115-1345
+dynamix.constants,src/dynamix/constants.py,forecast/data core,0,23,B-20261115-1345
+dynamix.darts_core,src/dynamix/darts_core.py,forecast/data core,4,3,B-20261115-1345
+dynamix.data_utils,src/dynamix/data_utils.py,forecast/data core,1,7,B-20261115-1345
+dynamix.device,src/dynamix/device.py,forecast/data core,0,3,B-20261115-1345
+dynamix.dynamix_core,src/dynamix/dynamix_core.py,forecast/data core,3,3,B-20261115-1345
+dynamix.entrypoints,src/dynamix/entrypoints/__init__.py,application entry points,0,0,B-20261115-1345
+dynamix.entrypoints.gui,src/dynamix/entrypoints/gui.py,application entry points,6,2,B-20261115-1345
+dynamix.entrypoints.orchestrator,src/dynamix/entrypoints/orchestrator.py,application entry points,11,2,B-20261115-1345
+dynamix.entrypoints.run_cli,src/dynamix/entrypoints/run_cli.py,application entry points,5,2,B-20261115-1345
+dynamix.entrypoints.stat_report,src/dynamix/entrypoints/stat_report.py,application entry points,2,1,B-20261115-1345
+dynamix.pce_narx,src/dynamix/pce_narx.py,forecast/data core,1,3,B-20261115-1345
+dynamix.plotting,src/dynamix/plotting.py,forecast/data core,2,3,B-20261115-1345
+dynamix.stat,src/dynamix/stat.py,backtest and StatGrid,3,4,B-20261115-1345
+dynamix.webapp,src/dynamix/webapp/__init__.py,webapp,0,17,B-20261115-1345
+dynamix.webapp.app,src/dynamix/webapp/app.py,webapp,16,1,B-20261115-1345
+dynamix.webapp.charts_data,src/dynamix/webapp/charts_data.py,webapp,1,2,B-20261115-1345
+dynamix.webapp.data_io,src/dynamix/webapp/data_io.py,webapp,3,3,B-20261115-1345
+dynamix.webapp.launch,src/dynamix/webapp/launch.py,webapp,0,2,B-20261115-1345
+dynamix.webapp.optimize_results,src/dynamix/webapp/optimize_results.py,webapp,1,2,B-20261115-1345
+dynamix.webapp.report_io,src/dynamix/webapp/report_io.py,webapp,1,2,B-20261115-1345
+dynamix.webapp.results,src/dynamix/webapp/results.py,webapp,1,3,B-20261115-1345
+dynamix.webapp.runner,src/dynamix/webapp/runner.py,webapp,0,4,B-20261115-1345
+dynamix.webapp.state,src/dynamix/webapp/state.py,webapp,2,3,B-20261115-1345
+gui,gui.py,root shims and runner,1,0,B-20261115-1345
+opt,opt/__init__.py,optimizer,0,0,B-20261115-1345
+opt.opt_calibration,opt/opt_calibration.py,optimizer,0,2,B-20261115-1345
+opt.opt_config,opt/opt_config.py,optimizer,0,11,B-20261115-1345
+opt.opt_data,opt/opt_data.py,optimizer,1,14,B-20261115-1345
+opt.opt_diagnostics,opt/opt_diagnostics.py,optimizer,2,6,B-20261115-1345
+opt.opt_engine,opt/opt_engine.py,optimizer,2,13,B-20261115-1345
+opt.opt_features,opt/opt_features.py,optimizer,0,10,B-20261115-1345
+opt.opt_state,opt/opt_state.py,optimizer,1,4,B-20261115-1345
+opt.opt_strategies,opt/opt_strategies.py,optimizer,2,12,B-20261115-1345
+orchestrator,orchestrator.py,root shims and runner,1,0,B-20261115-1345
+run_cli,run_cli.py,root shims and runner,1,0,B-20261115-1345
+run_tests,run_tests.py,root shims and runner,0,0,B-20261115-1345
+stat,stat.py,root shims and runner,1,0,B-20261115-1345
+stat_report,stat_report.py,root shims and runner,1,0,B-20261115-1345
+tests,tests/__init__.py,verification,0,0,B-20261115-1345
+tests._builders,tests/_builders.py,verification,0,8,B-20261115-1345
+tests._cfg,tests/_cfg.py,verification,0,11,B-20261115-1345
+tests._typing,tests/_typing.py,verification,1,11,B-20261115-1345
+tests._util,tests/_util.py,verification,0,16,B-20261115-1345
+tests.contract,tests/contract/__init__.py,verification,0,0,B-20261115-1345
+tests.contract.test_candidate_grid_golden,tests/contract/test_candidate_grid_golden.py,verification,2,0,B-20261115-1345
+tests.contract.test_final_summary_scoreboard,tests/contract/test_final_summary_scoreboard.py,verification,5,0,B-20261115-1345
+tests.contract.test_grid_dedupe,tests/contract/test_grid_dedupe.py,verification,2,0,B-20261115-1345
+tests.contract.test_logging_unified,tests/contract/test_logging_unified.py,verification,0,0,B-20261115-1345
+tests.contract.test_no_dead_config_aliases,tests/contract/test_no_dead_config_aliases.py,verification,1,0,B-20261115-1345
+tests.contract.test_opt_data_contract,tests/contract/test_opt_data_contract.py,verification,7,0,B-20261115-1345
+tests.contract.test_opt_fingerprint,tests/contract/test_opt_fingerprint.py,verification,6,0,B-20261115-1345
+tests.contract.test_opt_slicing,tests/contract/test_opt_slicing.py,verification,4,0,B-20261115-1345
+tests.contract.test_optimizer_choices,tests/contract/test_optimizer_choices.py,verification,1,0,B-20261115-1345
+tests.contract.test_repo_artifacts,tests/contract/test_repo_artifacts.py,verification,0,0,B-20261115-1345
+tests.contract.test_support_coordination,tests/contract/test_support_coordination.py,verification,0,0,B-20261115-1345
+tests.contract.test_support_handoff,tests/contract/test_support_handoff.py,verification,0,0,B-20261115-1345
+tests.core_unit,tests/core_unit/__init__.py,verification,0,0,B-20261115-1345
+tests.core_unit.test_constants,tests/core_unit/test_constants.py,verification,0,0,B-20261115-1345
+tests.core_unit.test_data_utils,tests/core_unit/test_data_utils.py,verification,0,0,B-20261115-1345
+tests.core_unit.test_device,tests/core_unit/test_device.py,verification,1,0,B-20261115-1345
+tests.core_unit.test_forecast_display,tests/core_unit/test_forecast_display.py,verification,2,0,B-20261115-1345
+tests.core_unit.test_gui_forecast_display,tests/core_unit/test_gui_forecast_display.py,verification,2,0,B-20261115-1345
+tests.core_unit.test_opt_engine_math,tests/core_unit/test_opt_engine_math.py,verification,3,0,B-20261115-1345
+tests.core_unit.test_opt_state_timestamp_parse,tests/core_unit/test_opt_state_timestamp_parse.py,verification,2,0,B-20261115-1345
+tests.core_unit.test_opt_strategies_formatting,tests/core_unit/test_opt_strategies_formatting.py,verification,2,0,B-20261115-1345
+tests.core_unit.test_packaging,tests/core_unit/test_packaging.py,verification,0,0,B-20261115-1345
+tests.core_unit.test_poisson_binomial,tests/core_unit/test_poisson_binomial.py,verification,1,0,B-20261115-1345
+tests.integration,tests/integration/__init__.py,verification,0,0,B-20261115-1345
+tests.integration.test_entrypoints_import,tests/integration/test_entrypoints_import.py,verification,0,0,B-20261115-1345
+tests.integration.test_gui_packaging,tests/integration/test_gui_packaging.py,verification,2,0,B-20261115-1345
+tests.integration.test_integration,tests/integration/test_integration.py,verification,0,0,B-20261115-1345
+tests.integration.test_integration_opt_end_to_end,tests/integration/test_integration_opt_end_to_end.py,verification,8,0,B-20261115-1345
+tests.integration.test_optimizer_determinism,tests/integration/test_optimizer_determinism.py,verification,9,0,B-20261115-1345
+tests.integration.test_orchestrator_uses_module,tests/integration/test_orchestrator_uses_module.py,verification,3,0,B-20261115-1345
+tests.integration.test_stat_logic,tests/integration/test_stat_logic.py,verification,0,0,B-20261115-1345
+tests.optimization,tests/optimization/__init__.py,verification,0,0,B-20261115-1345
+tests.optimization.test_baseline,tests/optimization/test_baseline.py,verification,2,0,B-20261115-1345
+tests.optimization.test_candidate_value_clamp,tests/optimization/test_candidate_value_clamp.py,verification,5,0,B-20261115-1345
+tests.optimization.test_economics,tests/optimization/test_economics.py,verification,1,0,B-20261115-1345
+tests.optimization.test_engine_scoring,tests/optimization/test_engine_scoring.py,verification,3,0,B-20261115-1345
+tests.optimization.test_evolutionary,tests/optimization/test_evolutionary.py,verification,9,0,B-20261115-1345
+tests.optimization.test_opt_engine_fit_and_fallback,tests/optimization/test_opt_engine_fit_and_fallback.py,verification,8,0,B-20261115-1345
+tests.optimization.test_opt_strategies_invariants,tests/optimization/test_opt_strategies_invariants.py,verification,8,0,B-20261115-1345
+tests.optimization.test_qany_calibration,tests/optimization/test_qany_calibration.py,verification,1,0,B-20261115-1345
+tests.optional,tests/optional/__init__.py,verification,0,0,B-20261115-1345
+tests.optional.test_darts_core,tests/optional/test_darts_core.py,verification,0,0,B-20261115-1345
+tests.optional.test_dynamix_core,tests/optional/test_dynamix_core.py,verification,0,0,B-20261115-1345
+tests.optional.test_opt_diagnostics_reliability_plot_optional,tests/optional/test_opt_diagnostics_reliability_plot_optional.py,verification,4,0,B-20261115-1345
+tests.optional.test_pce_narx,tests/optional/test_pce_narx.py,verification,0,0,B-20261115-1345
+tests.optional.test_plotting,tests/optional/test_plotting.py,verification,0,0,B-20261115-1345
+tests.state_integrity,tests/state_integrity/__init__.py,verification,0,0,B-20261115-1345
+tests.state_integrity.test_opt_diagnostics_outputs,tests/state_integrity/test_opt_diagnostics_outputs.py,verification,4,0,B-20261115-1345
+tests.state_integrity.test_opt_state_monotonicity,tests/state_integrity/test_opt_state_monotonicity.py,verification,5,0,B-20261115-1345
+tests.test_checkpoint_loop,tests/test_checkpoint_loop.py,verification,0,0,B-20261115-1345
+tests.webapp,tests/webapp/__init__.py,verification,0,0,B-20261115-1345
+tests.webapp.test_charts_data,tests/webapp/test_charts_data.py,verification,2,0,B-20261115-1345
+tests.webapp.test_data_io,tests/webapp/test_data_io.py,verification,2,0,B-20261115-1345
+tests.webapp.test_gui_smoke,tests/webapp/test_gui_smoke.py,verification,6,0,B-20261115-1345
+tests.webapp.test_optimize_results,tests/webapp/test_optimize_results.py,verification,2,0,B-20261115-1345
+tests.webapp.test_progress_parsing,tests/webapp/test_progress_parsing.py,verification,2,0,B-20261115-1345
+tests.webapp.test_report_io,tests/webapp/test_report_io.py,verification,2,0,B-20261115-1345
+tests.webapp.test_results,tests/webapp/test_results.py,verification,2,0,B-20261115-1345
+tests.webapp.test_runner,tests/webapp/test_runner.py,verification,2,0,B-20261115-1345
+tests.webapp.test_state,tests/webapp/test_state.py,verification,2,0,B-20261115-1345
+tools.darts.check_darts_params,tools/darts/check_darts_params.py,auxiliary tools,0,0,B-20261115-1345
+tools.maintenance.fix_darts_install,tools/maintenance/fix_darts_install.py,auxiliary tools,0,0,B-20261115-1345
+tools.qa.verify_optconfig_casts,tools/qa/verify_optconfig_casts.py,auxiliary tools,0,0,B-20261115-1345
+tools.statgrid.statgrid_merge,tools/statgrid/statgrid_merge.py,auxiliary tools,0,0,B-20261115-1345

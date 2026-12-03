@@ -1,0 +1,18 @@
+# G3 runtime attempts — 2026-11-15
+
+Owner approved the frozen `docs/audit/working/run_g3.ps1` command list on 2026-11-15. Script SHA-256 at execution: `e39158985261956dbd8cd7636214afacb535c6102ca0686cfd7693f4e5beb1d8`. Working directory: `<repo-root>`. Disposable venv/runtime root: `<external-temp>\CC_Loto_Audit_20261115` (outside the repository).
+
+| Attempt | Exact entry command | Shell exit | Observed operations | Result |
+|---|---|---:|---|---|
+| 1, default sandbox | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File docs\audit\working\run_g3.ps1` | 1 | `venv_create` exited 0; pinned-requirements install began, emitted `NewConnectionError` / `[Errno 11001] getaddrinfo failed` for package index `/joblib/`. | Requirements install failed before the PowerShell wrapper recorded an integer pip exit; downstream operations not-run. |
+| 2, required retry with `sandbox_permissions=require_escalated` | Same exact entry command | 1 | `venv_create` exited 0 again; the same DNS failure occurred during pinned-requirements install. | Requirements install unavailable from current network state; downstream operations not-run. |
+| 3, after owner asked to proceed, default sandbox | Same exact entry command | 1 | `venv_create` exited 0; the same pip `/joblib/` DNS warning and PowerShell stop occurred. | Downstream operations not-run. |
+| 4, required escalated retry | Same exact entry command | 1 | `venv_create` exited 0; same warning and stop. | Downstream operations not-run. |
+
+The complete tool-visible failure was a pip retry warning: `Failed to establish a new connection: [Errno 11001] getaddrinfo failed` for `/joblib/`, followed by a PowerShell `NativeCommandError` at `run_g3.ps1:24` because `$ErrorActionPreference='Stop'`. The script's `requirements_install.log` contains only `Looking in indexes: https://pypi.org/simple, https://pypi.ngc.nvidia.com`; the warning appeared in the command result and was not fully captured by that file. Each retry overwrote `venv_create.log` and `requirements_install.log` in the temp runtime directory. `command_exits.csv` contains `venv_create,0` only. Therefore the pip command's integer exit is **unknown**, not reported as a numeric failure code. The entry script exit is exactly `1` for each attempt.
+
+Per-check states: venv creation **passed** (exit 0, all four attempts); pinned dependency install **unavailable** (integer pip exit unknown); support dependency install, synthetic-input creation, four CLI help calls, three focused native layers, default aggregate, and synthetic cases **not-run**. No product result is claimed. A revised exact G3 command plan or an external network-state change is required before continuing runtime validation; do not substitute an unapproved installer command.
+
+Diagnosis after attempts 3–4: `Resolve-DnsName pypi.org` and Python `socket.getaddrinfo('pypi.org', 443)` succeeded. `Resolve-DnsName pypi.ngc.nvidia.com` returned NXDOMAIN. Local pip configuration names `pypi.org` as primary and `pypi.ngc.nvidia.com` as extra index. `Test-NetConnection pypi.org -Port 443 -InformationLevel Quiet` returned `False` in the sandbox and `True` with required escalation. A revised script can override the extra index with reachable `pypi.org` and capture pip's integer exit despite warnings. That revision is **prepared but not approved or executed**.
+
+Post-attempt read-only recheck: 45 pre-audit status paths, 0 hash mismatches; outside-audit status path count 45; HEAD `bda0db3cf913207c254064b0681f7f309a536ec6`; divergence from cached `origin/main` `0 0`; frozen script hash unchanged. No audit-caused repository write outside `docs/audit/` was observed.
