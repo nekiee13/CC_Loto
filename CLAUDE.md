@@ -91,9 +91,10 @@ the repo root will fail to import `dynamix.*` because `src/` won't be on the pat
   stat_report,gui}`. Use `from dynamix import ...` / `from opt import ...`; do **not**
   reintroduce per-file `sys.path.insert` bootstrapping or flat/capitalized names like
   `import Stat` / `import Data_Utils`. `tests/integration/test_entrypoints_import.py` enforces
-  both (every entrypoint imports + no `sys.path` manipulation in application sources). The one
-  sanctioned exception is `dynamix_core.py`, which extends the path to load the *external*
-  DynaMix model repo. `run_tests.py` keeps a path bootstrap so the suite runs without an
+  both (every entrypoint imports + no `sys.path` manipulation in application sources). It
+  exempts `dynamix_core.py`, which loads the *external* DynaMix model repo by appending its
+  `src/dynamix` directory to the `dynamix` namespace package's `__path__`; it does not modify
+  `sys.path`. `run_tests.py` keeps a path bootstrap so the suite runs without an
   editable install.
 
 - **Leakage safety** is a hard invariant in the optimizer: truth tables and the conditional
