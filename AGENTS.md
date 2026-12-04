@@ -188,8 +188,8 @@ rigor, controlled-document requirements, or human gates.
 - When an efficiency measure would constrain correct completion, use the broader read or validation
   method and tell the owner which concrete quality or evidence constraint required it.
 
-This Codex-side guidance does not establish Claude-side synchronization; counterpart confirmation
-remains pending.
+A one-sided guidance change does not establish pair synchronization. Confirm both published sides
+at the live Git tip with the counterpart before reporting them as aligned.
 
 ## Completion checklist
 
