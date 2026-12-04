@@ -20,6 +20,7 @@ The human project owner approves gates, authority changes, destructive recovery,
 - [Current as-is state](../docs/AS-IS.md) ([support compatibility pointer](current-status.md))
 - [Append-only event log](log.md)
 - [Support decisions](decisions/README.md)
+- [Support M4 evidence (frozen pre-decision)](milestones/M4_evidence_2026-12-04.md) and [owner sign-off](milestones/M4_decision_2026-12-04.md)
 - [Areas for improvement](AFI.md)
 - [Lessons learned](LESSONS-LEARNED.md)
 - [Good practices](GOOD-PRACTICES.md)

@@ -21,6 +21,8 @@
 | `support/current-status.md` | Replaceable pointer to `docs/AS-IS.md`; no separate status facts |
 | `support/log.md` | Append-only |
 | `support/decisions/README.md` | Controlled register |
+| `support/milestones/M4_evidence_2026-12-04.md` | Historical reviewed evidence; frozen at the owner-accepted SHA-256, with decision in a separate record |
+| `support/milestones/M4_decision_2026-12-04.md` | Immutable owner decision after publication |
 | Proposed `support/decisions/ADR-SUP-NNNN-slug.md` | Controlled proposal |
 | Accepted `support/decisions/ADR-SUP-NNNN-slug.md` | Immutable; change only by a new superseding ADR |
 | `support/AFI.md` | Curated ledger |
