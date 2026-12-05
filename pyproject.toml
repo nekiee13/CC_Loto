@@ -49,8 +49,9 @@ dynamix-report = "dynamix.entrypoints.stat_report:main"
 dynamix-gui = "dynamix.webapp.launch:main"  # Streamlit GUI launcher (needs the [gui] extra)
 
 [tool.setuptools.packages.find]
-# Mixed layout (to be unified in E2.2): `dynamix` is a namespace package under src/,
-# `opt` is a regular package at the repo root. Discover both, excluding tests/tools.
+# Retained mixed layout: `dynamix` is a namespace package under src/,
+# and `opt` is a regular package at the repository root.
+# See docs/architecture.md for the rationale. Discover both, excluding tests/tools.
 where = ["src", "."]
 include = ["dynamix*", "opt*"]
 namespaces = true

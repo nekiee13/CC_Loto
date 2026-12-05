@@ -11,6 +11,19 @@ shims over implementations in `src/dynamix/` (see [AS-IS.md](AS-IS.md) / the pro
 The default input is `DATA.csv` at the repo root (`Date,TS_1..TS_7`, one row per draw
 event). `DYNAMIX_DATA_FILE` can override that path.
 
+## Package layout
+
+The project retains `dynamix` as a namespace package under `src/` and `opt` as a
+regular package at the repository root. Setuptools discovers both with
+`where = ["src", "."]` and `include = ["dynamix*", "opt*"]` in `pyproject.toml`.
+
+The forecasting and packaged entry-point implementations follow the `src/dynamix/`
+layout, while repository source checks and tooling already use the root `opt/`
+location. Setuptools installs both package roots. Retaining these locations avoids
+a filesystem migration and preserves the established paths, `dynamix.*` and `opt.*`
+imports, and five console entry points. Editable installation and the existing CI
+exercise this mixed layout.
+
 ## Stages
 
 1. **Forecasting** — `src/dynamix/` package, driven by `run_cli.py` (CLI) or `gui.py` (Tkinter).
