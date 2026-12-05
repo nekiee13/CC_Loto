@@ -51,6 +51,7 @@ LAYER_DIRS = {
 }
 
 DEFAULT_LAYERS = ["core-unit", "contract", "optimization-core", "state-integrity", "integration", "webapp"]
+DEFAULT_PATTERN = "test*.py"
 
 
 # ----------------------------------------------------------------------
@@ -111,8 +112,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--pattern",
-        default="test*.py",
-        help="Discovery pattern (default: test*.py).",
+        default=DEFAULT_PATTERN,
+        help=f"Discovery pattern (default: {DEFAULT_PATTERN}).",
     )
     parser.add_argument(
         "--failfast",
