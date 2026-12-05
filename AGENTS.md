@@ -37,6 +37,23 @@ work rather than inferring a mode from the task.
 - Dual Agent mode is for project development and maintenance, including modifications,
   troubleshooting, and upgrades, using the Codex and Claude Code setup.
 
+### Reviewer independence
+
+- Dual Agent mode does not authorize Codex to start Claude Code. Codex must not launch, spawn,
+  script, schedule, or prompt any Claude Code process or session (for example `claude`,
+  `claude.cmd -p`, the Claude Agent SDK, or an automation that does so) unless the owner
+  explicitly authorizes that specific launch in the current session.
+- Request review only by writing a `CX_` message addressed to `claude-code`, then wait. The owner's
+  own Claude Code session answers it. Silence is not acceptance, and Codex must not substitute a
+  reviewer of its own choosing.
+- Rely only on `CC_` verdicts written by the owner's Claude Code session. If a `CC_` record came from
+  a process that Codex started, it is not review evidence: do not commit or publish on it. Report it
+  to the owner and request review from the owner's session.
+- Publish only after the owner-session `CC_` verdict on the exact committed object exists. Never push
+  while a requested verdict is still outstanding, or between competing verdicts.
+- Codex's own tools and subagents remain Codex-side work. They must never write `CC_` records or any
+  other Claude Code-owned file.
+
 Ownership and safety boundaries apply in both modes. Codex must not modify Claude Code-owned files
 or infrastructure in either mode.
 
