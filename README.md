@@ -51,6 +51,27 @@ updated in place. It is the single required input; the test suite and pipeline a
 at the repo root. Point elsewhere with the `DYNAMIX_DATA_FILE` environment variable if you keep
 your operational history outside the repo.
 
+## Check this installation
+
+After the editable install, run `dynamix-health` for a text report or
+`dynamix-health --json` for one machine-readable report. The command checks the
+configured draw file, output directory and installed dependencies. A shallow
+report can identify a missing prerequisite. It leaves forecast capability
+unverified when model prerequisites are present.
+
+For automation, capture stdout and check the command's exit code. Missing input,
+missing core dependencies and an unusable output path produce a fatal report and
+exit 2. A healthy installation exits 0.
+
+A valid input with working core dependencies, writable output and zero runnable
+models returns exit 0. The report says **degraded** and forecast capability
+**unavailable**. An input rejected by the production loader returns exit 2 with
+**fatal** health and **unavailable** forecast capability. This includes invalid
+dates, missing series columns, out-of-range or fractional draw values, and
+insufficient history for the default forecast.
+
+Use synthetic input when attaching a health report to a support request. Reports include dataset dimensions.
+
 ## Usage
 
 ```bash

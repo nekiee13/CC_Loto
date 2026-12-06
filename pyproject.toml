@@ -40,6 +40,7 @@ gui = ["streamlit>=1.36"]  # Streamlit GUI (dynamix-gui). The legacy Tkinter GUI
 dev = ["coverage>=7.0"]
 
 [project.scripts]
+dynamix-health = "dynamix.entrypoints.health:main"
 # Entrypoints live in the package (dynamix.stat + dynamix.entrypoints.*); the repo-root
 # *.py files are thin shims kept for `python run_cli.py`-style invocation.
 dynamix-cli = "dynamix.entrypoints.run_cli:main"

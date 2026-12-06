@@ -72,7 +72,7 @@ class TestPackaging(unittest.TestCase):
 
     def test_declares_console_scripts(self) -> None:
         scripts = _load()["project"].get("scripts", {})
-        for name in ("dynamix-cli", "dynamix-stat", "dynamix-opt", "dynamix-report"):
+        for name in ("dynamix-cli", "dynamix-stat", "dynamix-opt", "dynamix-report", "dynamix-gui", "dynamix-health"):
             self.assertIn(name, scripts, f"console script {name} must be declared")
             self.assertIn(":", scripts[name], f"{name} target must be a 'module:attr' reference")
 

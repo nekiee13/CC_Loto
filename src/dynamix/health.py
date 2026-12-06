@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import sys
@@ -66,11 +67,14 @@ def _family(name: str, installed: dict) -> dict:
     incomplete = [dep for dep, entry in deps.items() if entry["status"] != "installed"]
     if not incomplete:
         return {"status": "installed", "dependencies": deps}
+    remedy = REMEDIES[name]
+    if name in MODEL_FAMILIES and sys.version_info[:2] == (3, 14):
+        remedy += " On Python 3.14, check cp314 wheel availability or use the verified Python 3.13 environment."
     return {
         "status": "failed" if any(deps[d]["status"] == "failed" for d in incomplete) else "missing",
         "dependencies": deps,
         "reason": "Check " + ", ".join(incomplete) + ".",
-        "next_step": REMEDIES[name],
+        "next_step": remedy,
     }
 
 
@@ -130,7 +134,7 @@ def _output() -> dict:
         return {"status": "unwritable", "next_step": "Set DYNAMIX_OUTPUT_DIR to a writable directory."}
 
 
-def build_health_report() -> dict:
+def _collect_installation() -> dict:
     """Return one JSON-compatible snapshot. Dependency discovery never runs a model."""
     names = set(CORE).union(*FAMILIES.values())
     installed = {name: _dependency(name) for name in names}
@@ -156,3 +160,29 @@ def build_health_report() -> dict:
         "data": _data(),
         "output": _output(),
     }
+
+
+def _summarize(report: dict) -> tuple[str, str]:
+    """Summarize input readiness separately from the evidence that a model can run."""
+    core_ready = all(dep["status"] == "installed" for dep in report["core"].values())
+    if not core_ready or report["data"]["status"] != "valid" or report["output"]["status"] != "writable":
+        return "fatal", "unavailable"
+
+    degraded = report["package"]["status"] != "installed" or any(
+        item["status"] != "installed" for item in report["optional"].values()
+    )
+    candidate_found = any(report["optional"][name]["status"] == "installed" for name in MODEL_FAMILIES)
+    capability = "unverified" if candidate_found else "unavailable"
+    return ("degraded" if degraded else "healthy"), capability
+
+
+def build_health_report() -> dict:
+    """Collect and summarize a shallow report."""
+    report = _collect_installation()
+    report["status"], report["forecast_capability"] = _summarize(report)
+    return report
+
+
+def serialize_health_report(report: dict) -> bytes:
+    """Canonical CLI and Streamlit download format, including its final newline."""
+    return (json.dumps(report, indent=2, allow_nan=False, sort_keys=True) + "\n").encode("utf-8")

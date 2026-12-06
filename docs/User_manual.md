@@ -57,6 +57,37 @@ That is it. You are ready.
 
 ---
 
+### Check whether this machine can forecast
+
+Open the same environment you use for forecasting and run:
+
+```bash
+dynamix-health
+dynamix-health --json
+```
+
+Both commands perform the same shallow check. They read the configured
+CSV, validate its dates and seven draw columns, and test the output path. Use
+`DYNAMIX_DATA_FILE` and `DYNAMIX_OUTPUT_DIR` to select the same paths as your
+forecast. A configured missing file is reported even when another CSV exists in
+the checkout.
+
+An **installed** family has discoverable prerequisites. Its **unverified**
+forecast capability means a model still needs to run.
+
+A healthy report returns exit 0. A missing input file, missing core dependency
+or unusable output path returns exit 2. In JSON mode, read the report even when
+the exit code is nonzero. Its affected section identifies the next step.
+
+A valid input with working core dependencies, writable output and zero runnable
+models returns exit 0. The report says **degraded** and forecast capability
+**unavailable**. An input rejected by the production loader returns exit 2 with
+**fatal** health and **unavailable** forecast capability. This includes invalid
+dates, missing series columns, out-of-range or fractional draw values, and
+insufficient history for the default forecast.
+
+Use synthetic input when attaching a health report to a support request. Reports include dataset dimensions.
+
 ## 4. The big picture
 
 Here is the loop you will follow:
