@@ -86,6 +86,21 @@ models returns exit 0. The report says **degraded** and forecast capability
 dates, missing series columns, out-of-range or fractional draw values, and
 insufficient history for the default forecast.
 
+Run `dynamix-health --deep` for one-step forecasts on synthetic history, or add
+`--json` for machine-readable results. The command checks DynaMix, PCE, GRU,
+LSTM, TCN, NBEATS, Transformer and TFT. It uses locally available source and
+model files. Each family has a 60-second budget including startup and cleanup.
+All six Darts models share one budget. The separate CUDA check has a 15-second
+limit.
+
+Read each model's outcome. **Available** means its adapter returned a finite
+forecast of the expected shape. **Missing** identifies a prerequisite.
+**Failed** includes the failure reason and next step. **Skipped** identifies
+models that could not start before the worker stopped. If a family times out,
+completed model results still appear. With valid input and a writable output
+directory, a single successful model establishes forecast capability; a partial
+model set reports degraded health. These checks measure execution only.
+
 Use synthetic input when attaching a health report to a support request. Reports include dataset dimensions.
 
 ## 4. The big picture

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from dynamix import health
+from dynamix import health, health_probe
 from dynamix.entrypoints import health as cli
 
 
@@ -49,9 +49,19 @@ class HealthPolicyTest(unittest.TestCase):
         self.assertIn("check cp314 wheel availability", entry["next_step"])
         self.assertNotIn("compiler missing", entry["reason"])
 
-    def test_absent_models_are_degraded(self):
+    def test_absent_models_are_degraded_in_both_modes(self):
         self.missing.update(("torch", "chaospy"))
-        self.assertEqual(self.invoke(), ("degraded", "unavailable", 0))
+        with patch.object(health_probe, "_invoke", side_effect=AssertionError("unexpected worker")):
+            self.assertEqual(self.invoke(), ("degraded", "unavailable", 0))
+            self.assertEqual(self.invoke("--deep"), ("degraded", "unavailable", 0))
+
+    def test_installed_but_no_finite_forecasts_is_degraded(self):
+        outcomes = {family: {"status": "failed", "models": {name: {"status": "failed"} for name in names}}
+                    for family, names in health_probe.MODELS.items()}
+        with patch.object(health_probe, "probe_runtime", return_value=outcomes):
+            self.assertEqual(self.invoke("--deep"), ("degraded", "unavailable", 0))
+            outcomes["PCE"] = {"status": "available", "models": {"PCE": {"status": "available"}}}
+            self.assertEqual(self.invoke("--deep"), ("degraded", "available", 0))
 
     def test_invalid_missing_and_short_input_are_fatal_even_without_models(self):
         self.missing.update(("torch", "chaospy"))

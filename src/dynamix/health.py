@@ -171,14 +171,25 @@ def _summarize(report: dict) -> tuple[str, str]:
     degraded = report["package"]["status"] != "installed" or any(
         item["status"] != "installed" for item in report["optional"].values()
     )
-    candidate_found = any(report["optional"][name]["status"] == "installed" for name in MODEL_FAMILIES)
-    capability = "unverified" if candidate_found else "unavailable"
+    if report["mode"] == "deep":
+        models = [model for family in report["probes"].values() for model in family["models"].values()]
+        passed = sum(model["status"] == "available" for model in models)
+        degraded = degraded or any(family["status"] != "available" for family in report["probes"].values())
+        capability = "available" if passed else "unavailable"
+    else:
+        candidate_found = any(report["optional"][name]["status"] == "installed" for name in MODEL_FAMILIES)
+        capability = "unverified" if candidate_found else "unavailable"
+
     return ("degraded" if degraded else "healthy"), capability
 
 
-def build_health_report() -> dict:
-    """Collect and summarize a shallow report."""
+def build_health_report(*, deep: bool = False) -> dict:
+    """Collect health evidence, optionally running bounded synthetic forecasts."""
     report = _collect_installation()
+    if deep:
+        from dynamix.health_probe import probe_runtime
+        report["mode"] = "deep"
+        report["probes"] = probe_runtime(report)
     report["status"], report["forecast_capability"] = _summarize(report)
     return report
 

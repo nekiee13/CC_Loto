@@ -59,6 +59,10 @@ configured draw file, output directory and installed dependencies. A shallow
 report can identify a missing prerequisite. It leaves forecast capability
 unverified when model prerequisites are present.
 
+Use `dynamix-health --deep --json` to try each model on synthetic history.
+The three model families each share a 60-second budget across startup, forecasting
+and cleanup. DynaMix uses locally cached model files.
+
 For automation, capture stdout and check the command's exit code. Missing input,
 missing core dependencies and an unusable output path produce a fatal report and
 exit 2. A healthy installation exits 0.
