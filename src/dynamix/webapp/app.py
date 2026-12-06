@@ -75,6 +75,30 @@ def page_home(status: "project_state.ProjectStatus") -> None:
     st.success(status.next_step())
 
 
+def page_health() -> None:
+    from dynamix.health import MODEL_FAMILIES, build_health_report, serialize_health_report
+
+    report = build_health_report()
+    st.header("Health")
+    st.metric("Overall health", report["status"])
+    st.metric("Forecast capability", report["forecast_capability"])
+    st.caption("Shallow diagnostics check dependencies and draw data. Run dynamix-health --deep for a synthetic forecast.")
+    st.metric("Draw data", report["data"]["status"])
+    for family in MODEL_FAMILIES:
+        entry = report["optional"][family]
+        st.metric(family, entry["status"])
+        if entry.get("next_step"):
+            st.caption(entry["next_step"])
+    device = report["device"]
+    label = "CPU (CUDA unavailable)" if device["status"] == "unavailable" else "CUDA unverified"
+    st.metric("GPU / CPU", device.get("device", label))
+    st.caption(report["device"]["reason"])
+    st.metric("MILP", report["optional"]["MILP"]["status"])
+    st.metric("Output", report["output"]["status"])
+    st.download_button("Download health JSON", data=serialize_health_report(report),
+                       file_name="dynamix-health.json", mime="application/json")
+
+
 def _data_file() -> Path:
     from dynamix import constants as C
 
@@ -479,14 +503,15 @@ def main() -> None:
     st.set_page_config(page_title=APP_TITLE, page_icon="🎯", layout="wide")
     st.title(APP_TITLE)
 
-    status = project_state.read_project_status()
-
     st.sidebar.title("Steps")
-    choice = st.sidebar.radio("Go to", list(PAGES.keys()), label_visibility="collapsed")
+    choice = st.sidebar.radio("Go to", [*PAGES, "Health"], label_visibility="collapsed")
     st.sidebar.divider()
-    _render_status(status)
-
-    PAGES[choice](status)
+    if choice == "Health":
+        page_health()
+    else:
+        status = project_state.read_project_status()
+        _render_status(status)
+        PAGES[choice](status)
 
     st.divider()
     st.caption(

@@ -503,6 +503,17 @@ graphics card (GPU) and the models are installed, it uses the GPU. That is
 faster. If not, it uses the CPU. You do not need to change anything. The Home
 page shows which one is in use.
 
+### Check this machine
+
+Choose **Health** on the left. The page checks your draw file and output folder
+and shows which model families and ticket-solver dependencies are installed.
+**CUDA unverified** means the page has not tested the graphics card.
+**Forecast capability unavailable** means the app cannot currently offer a forecast.
+
+Click **Download health JSON** to save the same report shown on the page.
+To test each model with a small synthetic forecast, run
+`dynamix-health --deep` in the same environment.
+
 ### Do the steps
 
 1. **Data** — see your draws in a table. Add a new one with the form. The form
