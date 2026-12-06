@@ -508,6 +508,8 @@ page shows which one is in use.
 Choose **Health** on the left. The page checks your draw file and output folder
 and shows which model families and ticket-solver dependencies are installed.
 **CUDA unverified** means the page has not tested the graphics card.
+**Forecast capability unverified** means a model family has its prerequisites installed.
+Run `dynamix-health --deep` to see which models can produce a forecast.
 **Forecast capability unavailable** means the app cannot currently offer a forecast.
 
 Click **Download health JSON** to save the same report shown on the page.

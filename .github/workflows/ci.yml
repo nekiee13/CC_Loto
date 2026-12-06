@@ -35,10 +35,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .[milp] coverage
 
+      - name: Smoke-test installed health CLI
+        run: python tools/ci/health_smoke.py
+
       - name: Run test suite with coverage
         run: |
           coverage run run_tests.py
           coverage report --include="src/dynamix/*,opt/*"
+
+  health-page:
+    name: Health page (Streamlit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package and GUI
+        run: python -m pip install -e '.[gui]'
+      - name: Exercise Health badges and download parity
+        run: |
+          set -o pipefail
+          python run_tests.py --layer webapp --pattern test_health_page.py --verbosity 2 2>&1 | tee "$RUNNER_TEMP/health-page.log"
+          grep -Eq '^Ran 2 tests' "$RUNNER_TEMP/health-page.log"
+          grep -Fxq 'OK' "$RUNNER_TEMP/health-page.log"
 
   optional:
     # Non-blocking job: exercises the optional-dependency layer (e.g. PCE-NARX via chaospy,

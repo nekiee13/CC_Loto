@@ -76,12 +76,34 @@ class HealthPageTest(unittest.TestCase):
         cli = shutil.which("dynamix-health", path=sysconfig.get_path("scripts"))
         if cli is None:
             self.skipTest("Install the package to exercise its generated health console script")
+        # Record the two modules actually loaded by the generated console script.
+        source = Path(__file__).resolve().parents[2] / "src"
+        audit = self.root / "cli-audit"
+        audit.mkdir()
+        marker = self.root / "cli-source.json"
+        (audit / "sitecustomize.py").write_text(
+            "import atexit, json, os, sys\n"
+            "from pathlib import Path\n"
+            "def record():\n"
+            "    names = ('dynamix.health', 'dynamix.entrypoints.health')\n"
+            "    paths = [sys.modules[n].__file__ for n in names if n in sys.modules]\n"
+            "    Path(os.environ['HEALTH_TEST_MARKER']).write_text(json.dumps(paths))\n"
+            "atexit.register(record)\n", encoding="utf-8"
+        )
+        paths = [str(source), str(audit)]
+        if os.environ.get("PYTHONPATH"):
+            paths.append(os.environ["PYTHONPATH"])
+        child_env = dict(os.environ, PYTHONPATH=os.pathsep.join(paths), HEALTH_TEST_MARKER=str(marker))
         for data_status, exit_code in (("valid", 0), ("missing", 2)):
             with self.subTest(data_status=data_status):
                 if data_status == "missing":
                     self.draws.unlink()
                 badges, payload = self.render_health()
-                result = subprocess.run([cli, "--json"], cwd=self.root, capture_output=True, timeout=30)
+                marker.unlink(missing_ok=True)
+                result = subprocess.run([cli, "--json"], cwd=self.root, env=child_env,
+                                        capture_output=True, timeout=30)
+                self.assertEqual([Path(p).resolve() for p in json.loads(marker.read_text())],
+                                 [source / "dynamix/health.py", source / "dynamix/entrypoints/health.py"])
                 self.assertEqual(result.returncode, exit_code, result.stderr)
                 self.assertEqual(result.stdout, payload)
                 report = json.loads(payload)
