@@ -130,6 +130,20 @@ deliberately short; the controlling detail lives in [support/README.md](support/
   to one active writer in the shared tree; owner-authorized concurrent writers use separate Git
   worktrees and non-overlapping claims.
 
+- **Reviewer independence.** Dual Agent mode does not authorize Claude Code to start Codex. Never
+  launch, spawn, script, schedule, or prompt any Codex process or session (for example `codex`,
+  `codex exec`, or an automation that does so) unless the owner explicitly authorizes that
+  specific launch in the current session. Request review only through a `CC_` message addressed
+  to `codex`, then wait for the owner's own Codex session to answer; silence is not acceptance.
+  Rely only on `CX_` verdicts written by the owner's Codex session: a `CX_` record from a process
+  Claude Code started is not review evidence, so do not commit or hand it over for publication
+  on it, and report it to the owner. A `CC_` record written by a Claude process the owner did not
+  start (for example one Codex launched) is provenance, not this session's review; give your own
+  verdict. Commit, or hand over for publication, only after the owner-session `CX_` verdict on the
+  exact candidate exists, never while a requested verdict is outstanding or between competing
+  verdicts. Claude Code's own tools and subagents remain Claude-side work and must never write
+  `CX_` records or any other Codex-owned file.
+
 - **Session start.** For support-oriented work in Dual Agent mode read, in order: this file;
   `support/README.md` and `support/PROFILE.md`; `HANDOFF.md` and its immutable record when one is
   published; maintained `docs/AS-IS.md` and append-only `support/log.md`; `coordination/BOARD.md`,
