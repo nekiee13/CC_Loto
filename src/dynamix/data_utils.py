@@ -166,7 +166,9 @@ def _resolve_data_path(csv_path: Optional[Union[str, Path]]) -> Path:
     )
 
 
-def _parse_and_set_datetime_index(df: pd.DataFrame) -> pd.DataFrame:
+def _parse_and_set_datetime_index(
+    df: pd.DataFrame, *, logger: Optional[logging.Logger] = log
+) -> pd.DataFrame:
     """
     Parses DATE_COL and sets it as a DatetimeIndex.
 
@@ -213,13 +215,14 @@ def _parse_and_set_datetime_index(df: pd.DataFrame) -> pd.DataFrame:
 
     if out.index.has_duplicates:
         if index_mode == "calendar":
-            log.warning(
-                "Duplicate timestamps detected (calendar mode). "
-                "Keeping last occurrence per date to enforce daily frequency."
-            )
+            if logger:
+                logger.warning(
+                    "Duplicate timestamps detected (calendar mode). "
+                    "Keeping last occurrence per date to enforce daily frequency."
+                )
             out = out[~out.index.duplicated(keep="last")]
-        else:
-            log.info(
+        elif logger:
+            logger.info(
                 "Duplicate timestamps detected (event mode). "
                 "Preserving duplicates to maintain one-row-per-event semantics."
             )
@@ -316,6 +319,23 @@ def _check_min_history_length(ts_df: pd.DataFrame, min_history: Optional[int]) -
 # ----------------------------------------------------------------------
 # 3. Public API
 # ----------------------------------------------------------------------
+def read_draw_csv(path: Path) -> pd.DataFrame:
+    """Read the configured CSV format without creating forecast directories."""
+    sep = str(getattr(C, "CSV_SEPARATOR", ","))
+    encoding = str(getattr(C, "CSV_ENCODING", "utf-8-sig"))
+    return pd.read_csv(path, sep=sep, encoding=encoding, engine="python")
+
+
+def validate_draw_frame(
+    raw: pd.DataFrame, expected_ts_cols: Optional[Sequence[str]] = None,
+    *, logger: Optional[logging.Logger] = log,
+) -> pd.DataFrame:
+    """Apply the production date, column and positional truth rules."""
+    dated = _parse_and_set_datetime_index(raw, logger=logger)
+    selected, _ = _select_and_validate_ts_columns(dated, expected_ts_cols)
+    return _convert_to_numeric_and_align_frequency(selected, getattr(C, "FREQ", None))
+
+
 def load_lottery_data(
     csv_path: Optional[Union[str, Path]] = None,
     expected_ts_cols: Optional[Sequence[str]] = None,
@@ -349,25 +369,14 @@ def load_lottery_data(
 
     path = _resolve_data_path(csv_path)
 
-    sep = str(getattr(C, "CSV_SEPARATOR", ","))
-    enc = str(getattr(C, "CSV_ENCODING", "utf-8-sig"))
-
     log.info("Loading lottery dataset from: %s", path)
     try:
-        df_raw = pd.read_csv(path, sep=sep, encoding=enc, engine="python")
+        df_raw = read_draw_csv(path)
     except Exception as e:
         raise IOError(f"Failed to read CSV file {path}. Check format/encoding. Error: {e}") from e
 
-    df_dt = _parse_and_set_datetime_index(df_raw)
-    ts_df, ts_cols = _select_and_validate_ts_columns(df_dt, expected_ts_cols)
-
-    freq = None
-    try:
-        freq = str(getattr(C, "FREQ", "D")) if getattr(C, "FREQ", None) is not None else None
-    except Exception:
-        freq = None
-
-    ts_df = _convert_to_numeric_and_align_frequency(ts_df, freq)
+    ts_df = validate_draw_frame(df_raw, expected_ts_cols)
+    ts_cols = list(ts_df.columns)
     _check_min_history_length(ts_df, min_history)
 
     # Optional: stable event identifier for interpretability (opt-in)

@@ -162,12 +162,19 @@ MAX_FORECAST_TIME_SECONDS: int = 20
 # ----------------------------------------------------------------------
 # 4. DynaMix model configuration (ALRNN / LSTM / GRU)
 # ----------------------------------------------------------------------
-try:
-    import torch  # type: ignore
+def __getattr__(name: str) -> str:
+    """Resolve the legacy device strings on first access by a device consumer."""
+    if name not in ("DYNAMIX_DEVICE", "DARTS_DEVICE"):
+        raise AttributeError(name)
+    try:
+        import torch
 
-    DYNAMIX_DEVICE: str = "cuda" if torch.cuda.is_available() else "cpu"
-except Exception:
-    DYNAMIX_DEVICE = "cpu"
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    except Exception:
+        device = "cpu"
+    globals().setdefault("DYNAMIX_DEVICE", device)
+    globals().setdefault("DARTS_DEVICE", device)
+    return globals()[name]
 
 CONTEXT_MAX_STEPS: int = 2048
 DYNAMIX_STANDARDIZE: bool = False
@@ -221,8 +228,6 @@ DARTS_OUTPUT_CHUNK_LENGTH: int = FH
 
 # Training epochs
 DARTS_N_EPOCHS: int = 150
-
-DARTS_DEVICE: str = DYNAMIX_DEVICE
 
 # Force FALSE to ensure independence of variables (global setting)
 DARTS_USE_MULTIVARIATE: bool = False
@@ -334,3 +339,10 @@ Interpretation (rounds == rows of the cleaned ts_df):
 TRAINING_WINDOW_ROUNDS: int = 235
 TRAINING_WINDOW_ENFORCE_MIN: bool = True
 TRAINING_WINDOW_MAX_ROUNDS: int = 0
+
+# Preserve discovery and wildcard imports of the two lazy device constants.
+__all__ = [name for name in globals() if not name.startswith("_")] + ["DYNAMIX_DEVICE", "DARTS_DEVICE"]
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()).union(__all__))
