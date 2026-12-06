@@ -22,6 +22,9 @@ pip install -e .            # or: pip install -e .[milp]   (adds the pulp MILP b
 ```
 
 ```bash
+# Diagnose the installation, input and output (no repo-root shim)
+dynamix-health                          # text report; add --json for one JSON report; exit 2 = fatal
+
 # Forecast a single series / all series (stage 1)
 python run_cli.py --target TS_1 --horizon 5   # or: dynamix-cli --target TS_1 --horizon 5
 python run_cli.py                       # batch: all series, all models
@@ -39,10 +42,13 @@ python orchestrator.py --action forecast --run-id latest   # next-step tickets
 
 The repo-root `*.py` files (`run_cli.py`, `stat.py`, `orchestrator.py`, `stat_report.py`,
 `gui.py`) are **thin shims**; the implementations live in `src/dynamix/stat.py` and
-`src/dynamix/entrypoints/`. `pyproject.toml` defines five `dynamix-*` console scripts:
+`src/dynamix/entrypoints/`. `pyproject.toml` defines six `dynamix-*` console scripts:
 `dynamix-cli`, `dynamix-stat`, `dynamix-opt`, and `dynamix-report` are equivalent to those shims,
 while `dynamix-gui` launches the Streamlit web GUI (`dynamix.webapp.launch`, needs the `[gui]`
-extra), not the Tkinter `gui.py`.
+extra), not the Tkinter `gui.py`. `dynamix-health` (`dynamix.entrypoints.health`) has no shim;
+it reports installation, input and output readiness and exits 2 only for a fatal report: missing
+core dependencies, missing, invalid or insufficient input, or an unwritable output directory.
+README.md and docs/User_manual.md describe its exit policy.
 
 ### Tests
 
