@@ -24,6 +24,8 @@ pip install -e .            # or: pip install -e .[milp]   (adds the pulp MILP b
 ```bash
 # Diagnose the installation, input and output (no repo-root shim)
 dynamix-health                          # text report; add --json for one JSON report; exit 2 = fatal
+dynamix-health --deep --json            # also run bounded one-step synthetic forecasts per model
+python -m dynamix.entrypoints.health    # same CLI without the generated script
 
 # Forecast a single series / all series (stage 1)
 python run_cli.py --target TS_1 --horizon 5   # or: dynamix-cli --target TS_1 --horizon 5
@@ -48,7 +50,13 @@ while `dynamix-gui` launches the Streamlit web GUI (`dynamix.webapp.launch`, nee
 extra), not the Tkinter `gui.py`. `dynamix-health` (`dynamix.entrypoints.health`) has no shim;
 it reports installation, input and output readiness and exits 2 only for a fatal report: missing
 core dependencies, missing, invalid or insufficient input, or an unwritable output directory.
-README.md and docs/User_manual.md describe its exit policy.
+`--deep` (`dynamix.health_probe`) runs each model family (DynaMix, PCE, Darts) in its own
+offline worker process with a 60-second family budget that includes startup and cleanup. The
+CUDA check gets 15 seconds. The fatal gate still applies first. When core dependencies, input and
+output are all ready, forecast capability is `available` if at least one model returns a finite
+forecast of the expected shape. The Streamlit GUI has a **Health** page that shows the shallow
+report and downloads the same JSON bytes as `dynamix-health --json`. README.md and
+docs/User_manual.md describe the exit policy and the model outcomes.
 
 ### Tests
 
@@ -69,6 +77,12 @@ Layers (dir → name): `tests/core_unit` (core-unit), `tests/contract` (contract
 default run covers every layer except `optional`. The `optional` layer covers heavy/optional
 deps (Darts, torch and the DynaMix HF model, chaospy for PCE-NARX) plus the plotting tests, and
 runs only when requested.
+
+Hosted CI (`.github/workflows/ci.yml`) runs the default layers on Python 3.11 and 3.12 after
+smoke-testing the installed `dynamix-health --json` (`tools/ci/health_smoke.py`). A separate
+`health-page` job installs the `[gui]` extra and must run both `tests/webapp/test_health_page.py`
+tests without skips. Locally, both tests skip when Streamlit is absent. With Streamlit installed
+but no generated `dynamix-health` script, only the download-parity test skips.
 
 Prefer `run_tests.py` over invoking `python -m unittest` directly — a bare unittest run from
 the repo root will fail to import `dynamix.*` because `src/` won't be on the path.
@@ -107,6 +121,13 @@ the repo root will fail to import `dynamix.*` because `src/` won't be on the pat
   model are fit on TRAIN steps only; resume is guarded by a grid fingerprint + config identity
   (`opt_data.compute_grid_fingerprint`, `opt_state.validate_resume_or_fail`). Don't introduce
   EVAL data into fitting.
+
+- **Child Python processes must bind to the running checkout.** The editable install maps
+  `dynamix` to whichever checkout was installed, so a child launched as `sys.executable -m ...` or
+  through a generated script can import a different worktree or clone. Code and tests that spawn
+  Python (the `--deep` workers, the health parity test) put the running `src/` first on the
+  child's `PYTHONPATH` and verify the loaded `__file__`. Follow the same pattern, and when
+  reviewing from a clone, check this rather than assuming it.
 
 - `Output/` is generated and gitignored. `DynaMix-python/` at the repo root is where the
   external DynaMix model repo is expected (`C.DYNAMIX_REPO_DIR`); it is not tracked, and the
