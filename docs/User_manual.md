@@ -141,6 +141,20 @@ Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7
 
 To add a new draw, add one new line at the bottom. Then save the file.
 
+Enter finite whole numbers within the inclusive historical limits for each column.
+
+| Column | TS_1 | TS_2 | TS_3 | TS_4 | TS_5 | TS_6 | TS_7 |
+|---|---|---|---|---|---|---|---|
+| Historical limits | 1–46 | 2–47 | 3–48 | 4–49 | 5–50 | 1–11 | 2–12 |
+
+Loading stops if a required column is missing, a date cannot be parsed, or a
+draw contains a missing, fractional, infinite or out-of-range value. For a
+bad ball, the local error identifies its column and processed row position,
+counting from zero. Correct the source entry before running again.
+The default event mode keeps separate draws that share a date.
+Calendar mode keeps the last draw for each date and forward-fills gaps on the
+daily index.
+
 > New draws come twice a week. Add each one as it happens. The order of rows
 > matters. Always add new draws to the bottom.
 

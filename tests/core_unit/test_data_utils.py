@@ -169,6 +169,28 @@ class TestDataUtils(unittest.TestCase):
                 min_history=200,  # More than available
             )
 
+    def test_strict_event_draws_keep_values_and_report_bad_position(self) -> None:
+        rows = [[1, 2, 3, 4, 5, 1, 2], [46, 47, 48, 49, 50, 11, 12]]
+        columns = [f"TS_{i}" for i in range(1, 8)]
+        frame = pd.DataFrame(rows, columns=columns)
+        frame.insert(0, "Date", ["01/01/2026"] * 2)
+        with patch.object(C, "INDEX_MODE", "event"):
+            frame.to_csv(self.tmp_path, index=False)
+            values, dates, result = DU.load_lottery_data(self.tmp_path, min_history=2)
+            self.assertEqual(len(result), 2)
+            self.assertEqual(dates[0], dates[1])
+            self.assertEqual(values.tolist(), rows)
+            self.assertEqual(result[columns].values.tolist(), rows)
+            for col, value in (("TS_6", 13), ("TS_1", 50), ("TS_7", 2.5), ("TS_3", "inf")):
+                with self.subTest(col=col, value=value):
+                    bad = frame.astype(object)
+                    bad.loc[1, col] = value
+                    bad.to_csv(self.tmp_path, index=False)
+                    with self.assertRaises(ValueError) as caught:
+                        DU.load_lottery_data(self.tmp_path, min_history=2)
+                    self.assertIn(f"column '{col}'", str(caught.exception))
+                    self.assertIn("processed row position 1", str(caught.exception))
+
     def test_load_lottery_data_missing_file(self) -> None:
         """Test handling of missing file."""
         with self.assertRaises(FileNotFoundError):
