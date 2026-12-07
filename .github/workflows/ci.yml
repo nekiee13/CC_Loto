@@ -38,6 +38,9 @@ jobs:
       - name: Smoke-test installed health CLI
         run: python tools/ci/health_smoke.py
 
+      - name: Validate committed DATA.csv
+        run: python tools/ci/validate_committed_draws.py "$GITHUB_SHA"
+
       - name: Run test suite with coverage
         run: |
           coverage run run_tests.py
