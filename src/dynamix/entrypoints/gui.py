@@ -30,7 +30,6 @@ import queue
 import sys
 import threading
 import traceback
-from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Dict, Optional, List, Tuple
@@ -46,6 +45,7 @@ import pandas as pd
 # Project imports (package entrypoint: dynamix.entrypoints.gui)
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore
+from dynamix.entrypoints.gui_table import forecast_row
 from dynamix import data_utils as DU  # type: ignore
 from dynamix import pce_narx as PCE  # type: ignore
 
@@ -127,40 +127,6 @@ def _is_event_mode() -> bool:
         return str(getattr(C, "INDEX_MODE", "calendar")).lower().strip() == "event"
     except Exception:
         return False
-
-
-def _round_half_up(value: float) -> int:
-    """Beginner-friendly rounding used for GUI display."""
-    try:
-        if value is None or (isinstance(value, float) and (np.isnan(value) or np.isinf(value))):
-            return 0
-        d = Decimal(str(float(value)))
-        return int(d.to_integral_value(rounding=ROUND_HALF_UP))
-    except Exception:
-        return 0
-
-
-def _round_clamp_ball(value: Any, ts: str) -> Optional[int]:
-    """Round to the nearest integer and clamp into the series' valid domain.
-
-    Returns ``None`` for missing / non-finite values so the forecast table renders a
-    ``-`` for them instead of a misleading ``0``. Mirrors the CLI's ``format_ball_val``
-    and keeps the GUI from ever showing an impossible ball number.
-    """
-    try:
-        if value is None:
-            return None
-        f = float(value)
-        if np.isnan(f) or np.isinf(f):
-            return None
-    except Exception:
-        return None
-    n = _round_half_up(f)
-    bounds = getattr(C, "TS_VALUE_DOMAINS", {}).get(str(ts))
-    if bounds:
-        lo, hi = int(bounds[0]), int(bounds[1])
-        n = max(lo, min(hi, n))
-    return n
 
 
 def _format_markdown_table(headers: List[str], rows: List[List[Any]]) -> str:
@@ -684,7 +650,7 @@ class DynaMixLotteryApp:
         ts_df = _apply_training_window(ts_df_full, effective_window)
         ts_cols: List[str] = list(getattr(C, "TS_COLUMNS", [])) or list(ts_df_full.columns)
 
-        table_predictions: Dict[str, Dict[str, int]] = {}
+        table_predictions: Dict[str, Dict[str, float]] = {}
         model_first_dates: Dict[str, str] = {}
 
         total_models = int(use_dynamix) + int(use_pce) + int(use_darts)
@@ -726,9 +692,7 @@ class DynaMixLotteryApp:
                             forecast_df = result.get("forecast_df")
                             if isinstance(forecast_df, pd.DataFrame) and not forecast_df.empty:
                                 vals, idx_str = _extract_first_step_values(forecast_df, ts_cols)
-                                table_predictions[model_label] = {
-                                    k: n for k, v in vals.items() if (n := _round_clamp_ball(v, k)) is not None
-                                }
+                                table_predictions[model_label] = vals
                                 if idx_str:
                                     model_first_dates[model_label] = idx_str
 
@@ -778,10 +742,8 @@ class DynaMixLotteryApp:
                         except Exception:
                             pred_val = None
 
-                        n = _round_clamp_ball(pred_val, target_series)
-                        if n is not None:
-                            table_predictions.setdefault(model_label, {})
-                            table_predictions[model_label][target_series] = n
+                        if pred_val is not None:
+                            table_predictions[model_label] = {target_series: pred_val}
 
                         # Optional export (only if plotting module is available)
                         if HAS_PLOTTING and Plotting is not None and bool(getattr(C, "EXPORT_ENABLED", True)):
@@ -842,9 +804,7 @@ class DynaMixLotteryApp:
                             forecast_df = result.get("forecast_df")
                             if isinstance(forecast_df, pd.DataFrame) and not forecast_df.empty:
                                 vals, idx_str = _extract_first_step_values(forecast_df, ts_cols)
-                                table_predictions[model_label] = {
-                                    k: n for k, v in vals.items() if (n := _round_clamp_ball(v, k)) is not None
-                                }
+                                table_predictions[model_label] = vals
                                 if idx_str:
                                     model_first_dates[model_label] = idx_str
 
@@ -880,8 +840,7 @@ class DynaMixLotteryApp:
 
                 for model in ordered_models:
                     preds = table_predictions.get(model, {})
-                    row_vals: List[Any] = [preds.get(ts, "-") for ts in ts_cols]
-                    rows.append([model] + row_vals)
+                    rows.append(forecast_row(model, preds, ts_cols))
 
                 md = _format_markdown_table(headers, rows)
 

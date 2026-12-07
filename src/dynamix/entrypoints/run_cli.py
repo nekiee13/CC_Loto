@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import math
 import sys
 import warnings
 from pathlib import Path
@@ -39,6 +38,7 @@ import pandas as pd
 # Project imports (package entrypoint: dynamix.entrypoints.run_cli)
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore
+from dynamix.domain import round_clamp_ball
 from dynamix import data_utils as DU  # type: ignore
 from dynamix import dynamix_core as DCore  # type: ignore
 from dynamix import pce_narx as PCE  # type: ignore
@@ -95,32 +95,16 @@ def _format_forecast_index_label(idx0: Any, *, index_name: Optional[str] = None)
 
 
 def format_ball_val(val: Any, ts: str) -> str:
-    """Format a forecast value as an integer ball number for the console table.
-
-    Rounds the raw model output to the nearest integer (half-up) and clamps it
-    into the series' valid domain (``C.TS_VALUE_DOMAINS[ts]``), so the table
-    never shows an impossible number such as ``0`` or a value above the series
-    maximum. Missing / non-numeric values render as ``"N/A"``.
-    """
-    if val is None:
-        return "N/A"
-    try:
-        if pd.isna(val):
-            return "N/A"
-    except Exception:
-        pass
-    try:
-        f = float(val)
-    except Exception:
-        return str(val)
-
-    n = int(math.floor(f + 0.5))  # half-up rounding for display
-
-    bounds = getattr(C, "TS_VALUE_DOMAINS", {}).get(str(ts))
-    if bounds:
-        lo, hi = int(bounds[0]), int(bounds[1])
-        n = max(lo, min(hi, n))
-    return str(n)
+    """Format a ball or a missing token, preserving legacy CLI text labels."""
+    ball = round_clamp_ball(ts, val)
+    if ball is not None:
+        return str(ball)
+    if isinstance(val, str):
+        try:
+            float(val)
+        except ValueError:
+            return val
+    return "N/A"
 
 
 def get_first_forecast_step(

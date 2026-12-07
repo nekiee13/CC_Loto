@@ -33,6 +33,9 @@ class TestFormatBallVal(unittest.TestCase):
     def test_missing_values_render_na(self) -> None:
         self.assertEqual(format_ball_val(None, "TS_1"), "N/A")
         self.assertEqual(format_ball_val(float("nan"), "TS_3"), "N/A")
+        self.assertEqual(format_ball_val(float("-inf"), "TS_3"), "N/A")
+        self.assertEqual(format_ball_val("inf", "TS_6"), "N/A")
+        self.assertEqual(format_ball_val("model offline", "TS_6"), "model offline")
 
     def test_output_is_always_integer_in_domain(self) -> None:
         for ts, (lo, hi) in C.TS_VALUE_DOMAINS.items():

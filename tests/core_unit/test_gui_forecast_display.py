@@ -1,30 +1,16 @@
 # -----------------------
 # tests/core_unit/test_gui_forecast_display.py
 # -----------------------
-"""The Tkinter GUI forecast table clamps values into each series' valid domain
-and drops missing/non-finite values (so they render as '-', never a fake 0).
-
-Guarded: the GUI module imports tkinter, which is optional on headless boxes;
-the test skips when tkinter is unavailable rather than failing.
-"""
-from __future__ import annotations
-
-import math
+"""Exercise tokens from the formatter that builds Tk forecast rows."""
 import unittest
 
-
-def _load():
-    from dynamix.entrypoints.gui import _round_clamp_ball  # noqa: WPS433
-
-    return _round_clamp_ball
+from dynamix.entrypoints.gui_table import forecast_row
 
 
 class TestGuiForecastDisplay(unittest.TestCase):
-    def setUp(self) -> None:
-        try:
-            self.fn = _load()
-        except Exception as e:  # tkinter (or other GUI dep) missing
-            self.skipTest(f"GUI module not importable: {e}")
+    @staticmethod
+    def fn(value, ts):
+        return forecast_row("PCE", {ts: value}, [ts])[1]
 
     def test_undershoot_and_overshoot_clamp(self) -> None:
         self.assertEqual(self.fn(0.4, "TS_1"), 1)     # the reported 0 becomes 1
@@ -36,10 +22,10 @@ class TestGuiForecastDisplay(unittest.TestCase):
         self.assertEqual(self.fn(7.83, "TS_1"), 8)
         self.assertEqual(self.fn(9.2, "TS_7"), 9)
 
-    def test_missing_and_non_finite_return_none(self) -> None:
-        self.assertIsNone(self.fn(None, "TS_1"))
-        self.assertIsNone(self.fn(float("nan"), "TS_3"))
-        self.assertIsNone(self.fn(float("inf"), "TS_2"))
+    def test_missing_and_non_finite_render_dash(self) -> None:
+        self.assertEqual(self.fn(None, "TS_1"), "-")
+        self.assertEqual(self.fn(float("nan"), "TS_3"), "-")
+        self.assertEqual(self.fn(float("inf"), "TS_2"), "-")
 
     def test_always_in_domain(self) -> None:
         from dynamix import constants as C
