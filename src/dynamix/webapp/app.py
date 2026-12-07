@@ -276,7 +276,11 @@ def _render_latest_tickets() -> None:
     if not view.ok:
         st.error(view.error)
         return
+    if view.omitted_tickets:
+        st.warning(f"Omitted {view.omitted_tickets} ticket(s) with missing or invalid standard lottery balls.")
     if not view.tickets:
+        if view.omitted_tickets:
+            return
         st.info("The forecast produced no tickets — the models may not be installed (see Home).")
         return
 

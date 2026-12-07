@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from dynamix.domain import TS_VALUE_DOMAINS
+
 
 def _ts_columns() -> List[str]:
     try:
@@ -41,6 +43,7 @@ class ForecastView:
     opt_run_id: Optional[str] = None
     tickets_count: int = 0
     raw: Dict[str, Any] = field(default_factory=dict)
+    omitted_tickets: int = 0
 
     def ticket_rows(self, ts_columns: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """One dict per ticket: ``{Ticket, TS_1..TS_7, q}`` — ready for a table."""
@@ -69,17 +72,28 @@ def load_forecast(path: Path) -> ForecastView:
         return ForecastView(ok=False, error="Forecast file is not in the expected format.")
 
     raw_tickets = data.get("tickets") or []
+    if not isinstance(raw_tickets, list):
+        return ForecastView(ok=False, error="Expected a list of tickets.")
     tickets: List[List[int]] = []
-    for t in raw_tickets:
-        try:
-            tickets.append([int(x) for x in t])
-        except (TypeError, ValueError):
+    accepted_positions = []
+    bounds = list(TS_VALUE_DOMAINS.values())
+    for pos, t in enumerate(raw_tickets):
+        if not isinstance(t, list) or len(t) != len(bounds):
             continue
+        try:
+            balls = [int(x) for x in t]
+            if any(isinstance(x, bool) or float(x) != ball or not low <= ball <= high
+                   for x, ball, (low, high) in zip(t, balls, bounds)):
+                continue
+        except (TypeError, ValueError, OverflowError):
+            continue
+        tickets.append(balls)
+        accepted_positions.append(pos)
 
     q_per = data.get("q_per_ticket") or []
     try:
-        q_per = [float(x) for x in q_per]
-    except (TypeError, ValueError):
+        q_per = [float(q_per[i]) for i in accepted_positions if i < len(q_per)]
+    except (TypeError, ValueError, KeyError, OverflowError):
         q_per = []
 
     q_any = data.get("q_any")
@@ -93,10 +107,11 @@ def load_forecast(path: Path) -> ForecastView:
         error=None,
         tickets=tickets,
         q_per_ticket=q_per,
-        q_any=q_any,
+        q_any=q_any if len(tickets) == len(raw_tickets) else None,
         generated_at=data.get("generated_at"),
         grid_run_id=data.get("grid_run_id"),
         opt_run_id=data.get("opt_run_id"),
-        tickets_count=int(data.get("tickets_count", len(tickets)) or 0),
+        tickets_count=len(tickets),
+        omitted_tickets=len(raw_tickets) - len(tickets),
         raw=data,
     )
