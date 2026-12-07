@@ -18,6 +18,7 @@ from typing import Callable, Dict, Optional
 import pandas as pd
 import streamlit as st
 
+from dynamix.range_diagnostics import WARNING_PREFIX
 from dynamix.webapp import charts_data
 from dynamix.webapp import data_io
 from dynamix.webapp import optimize_results
@@ -456,6 +457,9 @@ def _render_latest_report() -> None:
         st.info("No report file found yet.")
         return
     st.subheader("Report")
+    for line in text.splitlines():
+        if line.startswith(WARNING_PREFIX):
+            st.warning(line)
     st.code(text, language="text")
     st.download_button(
         "Download report (.txt)", text, file_name=path.name if path else "report.txt", mime="text/plain"

@@ -74,6 +74,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
+from dynamix.range_diagnostics import new_range_summary, observe_step
 
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
 # Re-imported here so dynamix.stat keeps exposing these names for backward compatibility.
@@ -1168,6 +1169,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             state["training_window_rounds"] = int(effective_window)
 
     start_idx = int(state["last_step"]) + 1
+    # Legacy checkpoints contain no raw observations. Their covered steps
+    # cannot be reconstructed from deduplicated or clamped candidate rows.
+    state.setdefault("prediction_ranges", new_range_summary(MODEL_NAMES, TS_LIST, start_idx))
     if start_idx >= n_obs:
         log.info("All steps already completed. Printing existing results.")
         print_results(
@@ -1249,6 +1253,10 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
 
                 _log_worker_errors(worker_errors, state=state, dataset_index=i, step_num=step_num)
 
+                # The collector returns one finite raw prediction per model/TS.
+                # Export-only replays use a separate loop and never extend run coverage.
+                next_ranges = observe_step(state["prediction_ranges"], forecasts)
+
                 # Export (incremental export of new steps; full mode also exports new steps)
                 if exporter is not None:
                     try:
@@ -1280,7 +1288,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                     multi_hit_threshold=multi_hit_threshold,
                 )
 
-                state["last_step"] = i
+                state.update(last_step=i, prediction_ranges=next_ranges)
 
                 step_dt = time.perf_counter() - step_wall_t0
                 ok_models = sum(

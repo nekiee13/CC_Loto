@@ -289,6 +289,8 @@ STATS_ENABLE_PCE: bool = True
 STATS_ENABLE_DARTS: bool = True
 
 # Multi-hit and overlay witness settings
+# Fraction of finite raw predictions outside the series display bounds.
+STATS_RANGE_WARNING_RATE: float = 0.10
 STATS_MULTI_HIT_THRESHOLD: int = 3
 
 STATS_RECORD_OVERLAY_WITNESSES: bool = True

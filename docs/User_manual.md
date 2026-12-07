@@ -171,6 +171,19 @@ Full training has two commands. Run them in order.
 python stat.py --statgrid-export full
 ```
 
+The Reports page shows how often each model's raw next-step prediction fell
+outside 1–50 for a main ball or 1–12 for a bonus ball. Each model and series
+contributes at most one observation per training step. The reported rate is
+the number outside the inclusive limits divided by the number of finite
+predictions, before rounding. Missing and non-finite predictions are excluded.
+With no finite observations the rate is unavailable. Training checkpoints
+retain the counts across resumes. The report gives the first measured index
+when earlier steps lack this diagnostic. Re-exporting does not add observations.
+
+Reports warn when an individual model and series exceeds
+`STATS_RANGE_WARNING_RATE` in `dynamix.constants` (default 0.10, or 10%).
+Exactly 10% with the default produces no warning.
+
 **2b. Train and test the ticket picker.** This checks how good it is.
 
 ```

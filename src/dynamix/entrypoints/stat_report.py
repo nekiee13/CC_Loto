@@ -26,6 +26,7 @@ from typing import Any, Dict, Optional, Union
 # The backtest module is a normal package import now (src/dynamix/stat.py).
 from dynamix import constants as _C
 from dynamix import stat as Stat
+from dynamix.range_diagnostics import range_report_lines
 
 # Repo root, sourced from constants (used only for output-path fallbacks below).
 REPO_ROOT = Path(getattr(_C, "REPO_ROOT", Path(__file__).resolve().parents[3]))
@@ -319,6 +320,9 @@ def main() -> None:
         state = _load_checkpoint(cp_path)
 
         _print_report_header(cp_path=cp_path, output_txt=output_txt, state=state)
+
+        for line in range_report_lines(state.get("prediction_ranges"), _C.STATS_RANGE_WARNING_RATE):
+            print(line)
 
         stats = _safe_get_state_field(state, "stats")
         hit_dist = _safe_get_state_field(state, "hit_dist")
