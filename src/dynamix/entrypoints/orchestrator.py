@@ -33,6 +33,7 @@ from opt.opt_strategies import (
     run_milp,
     build_value_pools_from_grid,
     random_ticket_baseline,
+    baseline_distribution,
 )
 
 # Forecast selection helpers (forecast action)
@@ -104,18 +105,13 @@ def _print_slice_summary(slice_info: Dict[str, Any]) -> None:
     log.info(f"      EVAL  steps: {len(eval_steps):,d} | {_first_last(eval_steps)}")
 
 
-def _print_scoreboard_verdict(diag_df, baseline: Dict[str, Any], cfg) -> None:
+def _print_scoreboard_verdict(board, cfg) -> None:
     """Print the honest EV/ROI + calibration verdict (E1.4). Skipped under --quiet.
 
     The same numbers are always persisted to summary_current.json regardless of this print.
     """
     if bool(getattr(cfg, "quiet", False)):
         return
-    from opt.opt_diagnostics import build_strategy_scoreboard
-
-    board = build_strategy_scoreboard(
-        diag_df, baseline=baseline, n_bins=int(getattr(cfg, "calibration_bins", 10))
-    )
     if not board:
         return
 
@@ -558,13 +554,14 @@ def _run_optimize(cfg) -> None:
     # Final summary
     log.info("[OPT] Writing final summary...")
     t_sum = time.monotonic()
-    write_final_summary(
+    distribution = baseline_distribution(cfg, value_pools, n_draws=len(eval_steps))
+    board = write_final_summary(
         cfg, opt_run_id, run_id, grid_fp, slice_info, results, diag_df, calib_df,
-        baseline=baseline,
+        baseline=baseline, distribution=distribution, control_seed=int(cfg.seed),
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 
-    _print_scoreboard_verdict(diag_df, baseline, cfg)
+    _print_scoreboard_verdict(board, cfg)
 
     log.info("[OPT] Done.")
     log.info(f"[OPT] Results keys: {sorted(list(results.keys()))}")

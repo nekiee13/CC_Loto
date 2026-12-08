@@ -221,6 +221,19 @@ def random_ticket_baseline(
     }
 
 
+def baseline_distribution(cfg: OptConfig, value_pools: Dict[str, List[int]], *,
+                          n_draws: int) -> Dict[str, Any]:
+    """Total net EUR for seeds 0 through N-1 at the configured portfolio exposure."""
+    totals = [
+        random_ticket_baseline(cfg, value_pools, seed=seed, n_draws=n_draws,
+                               n_tickets=cfg.max_tickets_per_draw)["net_eur"]
+        for seed in range(cfg.baseline_seeds)
+    ]
+    p5, p50, p95 = np.percentile(totals, [5, 50, 95], method="linear")
+    return {"n_seeds": len(totals), "p5": float(p5), "p50": float(p50),
+            "p95": float(p95), "net_eur_by_seed": totals}
+
+
 def eval_summary(per_draw_rows: List[Dict[str, Any]], cfg: OptConfig) -> Dict[str, Any]:
     df = pd.DataFrame(per_draw_rows).sort_values("dataset_index").reset_index(drop=True)
     if df.empty:

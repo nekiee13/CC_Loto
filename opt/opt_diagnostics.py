@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .opt_config import OptConfig
+from .opt_uncertainty import bootstrap_intervals
 from .opt_calibration import (
     brier_score,
     expected_calibration_error,
@@ -26,7 +27,10 @@ def build_strategy_scoreboard(
     *,
     baseline: Dict[str, Any] | None = None,
     n_bins: int = 10,
-) -> Dict[str, Dict[str, float]]:
+    seed: int = 123,
+    eval_steps: List[int] | None = None,
+    distribution: Dict[str, Any] | None = None,
+) -> Dict[str, Dict[str, Any]]:
     """E1.4 — per-strategy honest verdict: did it beat random, and does it make money?
 
     For each optimizer in ``diag_df`` returns:
@@ -40,10 +44,11 @@ def build_strategy_scoreboard(
     ``baseline`` is the dict from ``random_ticket_baseline`` (its ``net_eur`` and, for the base
     rate, ``best_hits_per_draw``); when absent the control terms are zero.
     """
-    board: Dict[str, Dict[str, float]] = {}
+    board: Dict[str, Dict[str, Any]] = {}
     if diag_df is None or diag_df.empty:
         return board
 
+    diag_df = diag_df.reset_index(drop=True)
     df = diag_df.copy()
     df["q_any"] = pd.to_numeric(df["q_any"], errors="coerce").fillna(0.0).clip(0.0, 1.0)
     df["success_ge_H"] = pd.to_numeric(df["success_ge_H"], errors="coerce").fillna(0).astype(int)
@@ -73,6 +78,37 @@ def build_strategy_scoreboard(
             "baseline_net_eur": float(base_net),
             "edge_eur": float(net - base_net),
         }
+        source = diag_df.loc[g.index]
+        observations = source.to_dict("records")
+        try:
+            intervals = bootstrap_intervals(observations, seed=seed,
+                                            control_net=base_net if base.get("net_eur") is not None else None)
+            sample_status = "valid"
+        except ValueError:
+            intervals = bootstrap_intervals([], seed=seed)
+            sample_status = "invalid"
+        tickets = pd.to_numeric(source.get("tickets_count", pd.Series(dtype=float)), errors="coerce")
+        ids = source.get("dataset_index", pd.Series(dtype=int))
+        planned_k = base.get("n_tickets")
+        valid_tickets = (len(tickets) == len(g) and np.isfinite(tickets).all()
+                         and tickets.ge(0).all() and tickets.mod(1).eq(0).all())
+        exposure = "unknown"
+        if eval_steps is not None and planned_k is not None:
+            matches = (base.get("draws") == len(eval_steps) and len(ids) == len(eval_steps)
+                       and set(ids) == set(eval_steps)
+                       and len(tickets) == len(g) and tickets.eq(planned_k).all())
+            exposure = "matched" if matches else "mismatched"
+        rank = None
+        if exposure == "matched" and sample_status == "valid" and distribution:
+            totals = np.asarray(distribution["net_eur_by_seed"], dtype=float)
+            if totals.size and np.isfinite(totals).all():
+                rank = float(100 * (np.sum(totals < net) + 0.5 * np.sum(totals == net)) / totals.size)
+        board[str(opt)].update(intervals, baseline_percentile=rank,
+                               sample_status=sample_status, exposure=exposure,
+                               evaluated_draws=int(ids.nunique()),
+                               planned_draws=len(eval_steps) if eval_steps is not None else None,
+                               actual_tickets=int(tickets.sum()) if valid_tickets else None,
+                               control_tickets_per_draw=planned_k, baseline_rate_threshold=H)
     return board
 
 def ensure_dirs(cfg: OptConfig) -> None:
@@ -145,10 +181,13 @@ def write_final_summary(
     diag_df: pd.DataFrame,
     calib_df: pd.DataFrame,
     baseline: Dict[str, Any] | None = None,
-) -> None:
+    distribution: Dict[str, Any] | None = None,
+    control_seed: int | None = None,
+) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
-        diag_df, baseline=baseline, n_bins=int(cfg.calibration_bins)
+        diag_df, baseline=baseline, n_bins=int(cfg.calibration_bins),
+        seed=cfg.seed, eval_steps=slice_info.get("eval_steps_dataset_index"), distribution=distribution,
     )
 
     # Calibration metrics (overall, by optimizer/H)
@@ -180,6 +219,15 @@ def write_final_summary(
         "results": results,
         "scoreboard": scoreboard,
         "baseline": baseline or {},
+        "baseline_distribution": distribution,
+        "uncertainty_settings": {
+            "control_seed": control_seed if baseline else None,
+            "distribution_first_seed": 0 if distribution else None,
+            "distribution_seeds": distribution["n_seeds"] if distribution else None,
+            "bootstrap_seed": cfg.seed, "bootstrap_resamples": 2000,
+            "confidence_level": 0.95, "quantile_method": "linear",
+            "expand_to_observed_point": True,
+        },
         "diagnostics": {
             "diagnostics_csv": str(cfg.diag_dir / "diagnostics_current.csv"),
             "calibration_csv": str(cfg.diag_dir / "calibration_current.csv"),
@@ -195,3 +243,4 @@ def write_final_summary(
 
     hist = cfg.opt_dir / f"summary_{opt_run_id}_{grid_run_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     hist.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return scoreboard

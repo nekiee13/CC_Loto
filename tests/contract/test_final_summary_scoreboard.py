@@ -12,13 +12,17 @@ edge identity (edge_eur = net_eur - baseline_net_eur) holds.
 from __future__ import annotations
 
 import json
+import sys
 import unittest
 from pathlib import Path
 from typing import Any, Dict, List
+from unittest.mock import patch
 
+import numpy as np
 import pandas as pd
 
-from tests._util import TempOutputRoot, seed_everything
+from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
+from tests._util import TempOutputRoot, chdir, seed_everything
 from tests._cfg import TestOptConfig
 from tests._typing import as_opt_config
 
@@ -55,6 +59,47 @@ def _baseline() -> Dict[str, Any]:
 
 
 class TestScoreboardFunction(unittest.TestCase):
+    def test_control_rank_ties_endpoints_and_single_seed(self):
+        first = dict(_diag_rows()[0], tickets_count=1)
+        for controls, profit, expected in (([-10,-10,-5], -10, 100/3),
+                                          ([-10,-10,-5], -11, 0), ([-10,-10,-5], 0, 100),
+                                          ([-10], -10, 50)):
+            row = build_strategy_scoreboard(
+                pd.DataFrame([dict(first, profit=profit)]), eval_steps=[101],
+                baseline=dict(net_eur=-8, draws=1, n_tickets=1),
+                distribution=dict(net_eur_by_seed=controls),
+            )["greedy"]
+            self.assertAlmostEqual(row["baseline_percentile"], expected)
+            self.assertEqual(row["edge_eur_ci_low"], profit + 8)
+
+    def test_strategies_keep_distinct_draws_and_exposure(self):
+        first, second, _ = _diag_rows()
+        third = dict(first, dataset_index=103)
+        bandit = [dict(first, optimizer="bandit", hit_threshold=2, success_ge_H=1),
+                  dict(third, optimizer="bandit", hit_threshold=4, tickets_count=0,
+                       profit=0, success_ge_H=0)]
+        df = pd.DataFrame([first, second, third, *bandit])
+        control = dict(_baseline(), n_tickets=2, draws=3, best_hits_per_draw=[2, 3, 4])
+        board = build_strategy_scoreboard(df, baseline=control, eval_steps=[101, 102, 103])
+        self.assertEqual(board["greedy"]["exposure"], "matched")
+        row = board["bandit"]
+        self.assertEqual(row["exposure"], "mismatched")
+        self.assertIsNone(row["baseline_percentile"])
+        self.assertEqual((row["evaluated_draws"], row["planned_draws"]), (2, 3))
+        self.assertEqual((row["actual_tickets"], row["control_tickets_per_draw"]), (2, 2))
+        self.assertEqual(row["realized_ge_H_rate"], .5)
+        self.assertEqual(row["base_rate_ge_H"], 1 / 3)
+        self.assertEqual(row["net_eur"], -2)
+        self.assertEqual((row["net_eur_ci_low"], row["net_eur_ci_high"]), (-4, 0))
+        self.assertEqual((row["realized_rate_ci_low"], row["realized_rate_ci_high"]), (0, 1))
+
+    def test_duplicate_draw_is_invalid_even_when_rows_equal(self):
+        first = _diag_rows()[0]
+        row = build_strategy_scoreboard(pd.DataFrame([first, first]))["greedy"]
+        self.assertEqual(row["net_eur"], 2 * first["profit"])
+        self.assertEqual(row["sample_status"], "invalid")
+        self.assertIsNone(row["net_eur_ci_low"])
+
     def test_edge_eur_is_net_minus_baseline(self) -> None:
         df = pd.DataFrame(_diag_rows())
         board = build_strategy_scoreboard(df, baseline=_baseline(), n_bins=10)
@@ -120,11 +165,100 @@ class TestSummaryArtifactScoreboard(unittest.TestCase):
             summary = json.loads((cfg0.opt_dir / "summary_current.json").read_text(encoding="utf-8"))
             self.assertIn("scoreboard", summary)
             board = summary["scoreboard"]
+            self.assertIsNone(summary["uncertainty_settings"]["control_seed"])
             for opt in ("greedy", "milp"):
                 self.assertIn(opt, board)
                 for key in SCOREBOARD_KEYS:
                     self.assertIn(key, board[opt])
                     self.assertIsInstance(board[opt][key], (int, float))
+
+    def test_absent_control_and_empty_diagnostics(self):
+        from opt.opt_diagnostics import write_final_summary
+        with TempOutputRoot() as root:
+            cfg = as_opt_config(self._make_cfg(root))
+            for rows in (_diag_rows(), []):
+                write_final_summary(cfg, "test", "g", {}, {}, {}, pd.DataFrame(rows), pd.DataFrame())
+                summary = json.loads((cfg.opt_dir / "summary_current.json").read_text())
+                self.assertIsNone(summary["baseline_distribution"])
+                if rows:
+                    row = summary["scoreboard"]["greedy"]
+                    self.assertEqual(row["edge_eur"], row["net_eur"])
+                    self.assertIsNone(row["edge_eur_ci_low"])
+                    self.assertIsNotNone(row["net_eur_ci_low"])
+                else:
+                    self.assertEqual(summary["scoreboard"], {})
+
+
+class TestOptimizeArtifacts(unittest.TestCase):
+    def test_seed_population_through_optimize(self):
+        from dynamix.entrypoints import orchestrator
+        from opt import opt_strategies
+        from opt.opt_config import OptConfig
+
+        frame = make_synthetic_statgrid(SyntheticGridSpec(n_steps=12))
+        # A valid value unique to EVAL reveals even one leaked TS_1 truth in the pools.
+        sentinel = frame.loc[(frame.dataset_index == 9) & (frame.ts == "TS_1"), "true"].iloc[0]
+        train = frame.loc[frame.dataset_index <= 8]
+        pools = {ts: g.true.tolist() for ts, g in train.groupby("ts")}
+        self.assertNotIn(sentinel, pools["TS_1"])
+        args = ["Orchestrator", "--run-id", "u1", "--train-end-step", "8",
+                "--eval-start-step", "9", "--optimizer", "greedy", "--max-tickets", "1",
+                "--baseline-seeds", "7", "--seed", "17", "--quiet"]
+        cfg = OptConfig(max_tickets_per_draw=1)
+        control = opt_strategies.random_ticket_baseline
+        expected = [control(cfg, pools, seed=i, n_tickets=1, n_draws=4)["net_eur"]
+                    for i in range(7)]
+        analyses = []
+        for _ in range(2):
+            with TempOutputRoot() as root, chdir(root), patch.object(sys, "argv", args):
+                write_statgrid_run_shards(frame, cfg.exports_dir / "u1")
+                with patch.object(opt_strategies, "random_ticket_baseline", wraps=control) as calls:
+                    orchestrator.main()
+                self.assertEqual([c.kwargs["seed"] for c in calls.call_args_list], list(range(7)))
+                for call in calls.call_args_list:
+                    self.assertEqual(call.args[1], pools)
+                current = json.loads((cfg.opt_dir / "summary_current.json").read_text())
+                history, = cfg.opt_dir.glob("summary_*_u1_*.json")
+                self.assertEqual(json.loads(history.read_text()), current)
+                self.assertEqual(current["baseline"], control(cfg, pools, seed=17, n_tickets=1, n_draws=4))
+                distribution = current["baseline_distribution"]
+                settings = current["uncertainty_settings"]
+                self.assertEqual(settings["control_seed"], 17)
+                self.assertEqual(settings["bootstrap_seed"], 17)
+                self.assertEqual(settings["distribution_first_seed"], 0)
+                self.assertEqual(settings["distribution_seeds"], 7)
+                self.assertEqual(distribution["n_seeds"], 7)
+                self.assertEqual(distribution["net_eur_by_seed"], expected)
+                self.assertEqual(set(current["scoreboard"]), {"greedy"})
+                row = current["scoreboard"]["greedy"]
+                rank = sum(1 if v < row["net_eur"] else 0.5 if v == row["net_eur"] else 0
+                           for v in expected) * 100 / len(expected)
+                self.assertEqual(row["baseline_percentile"], rank)
+                for metric, point in (("net_eur", row["net_eur"]), ("edge_eur", row["edge_eur"]),
+                                      ("realized_rate", row["realized_ge_H_rate"])):
+                    self.assertLessEqual(row[f"{metric}_ci_low"], point)
+                    self.assertLessEqual(point, row[f"{metric}_ci_high"])
+                self.assertEqual(row["edge_eur"], row["net_eur"] - current["baseline"]["net_eur"])
+                json.dumps(current, allow_nan=False)
+                for key, value in zip(("p5", "p50", "p95"), np.percentile(expected, [5, 50, 95])):
+                    self.assertEqual(distribution[key], value)
+                analyses.append((distribution, current["scoreboard"]))
+                self.assertNotIn("baseline_seeds", current["config_identity"])
+                forecast_args = args + ["--action", "forecast", "--resume", "latest",
+                                        "--baseline-seeds", "3"]
+                # Resume and ticket generation are real. Supply synthetic next-step
+                # candidates at the external model boundary, avoiding the owner's data.
+                step = frame.loc[frame.dataset_index == 12].copy()
+                step["dataset_index"] = 13
+                with patch.object(sys, "argv", forecast_args), patch.object(
+                    orchestrator, "_build_next_step_candidate_grid_via_stat",
+                    return_value=(step, 13, 12),
+                ):
+                    orchestrator.main()
+                forecast_path = cfg.state_dir / current["opt_run_id"] / "forecast.json"
+                forecast = json.loads(forecast_path.read_text())
+                self.assertEqual(forecast["config_identity"], current["config_identity"])
+        self.assertEqual(*analyses)
 
 
 if __name__ == "__main__":

@@ -125,6 +125,7 @@ class OptConfig:
 
     # Calibration diagnostics
     calibration_bins: int = 10
+    baseline_seeds: int = 32
     reliability_plot_title: str = "Reliability Plot (q_any vs empirical success)"
 
     # Resume
@@ -153,6 +154,10 @@ class OptConfig:
 
     # Versioning
     code_version: str = "2026-01-01_action_forecast_v2"
+
+    def __post_init__(self) -> None:
+        if type(self.baseline_seeds) is not int or self.baseline_seeds < 1:
+            raise ValueError("baseline_seeds must be a positive integer")
 
     @property
     def n_positions(self) -> int:
@@ -311,6 +316,8 @@ def parse_args() -> argparse.Namespace:
 
     # misc
     p.add_argument("--seed", type=int, default=123)
+    p.add_argument("--baseline-seeds", type=int, default=OptConfig.baseline_seeds,
+                   help="Number of seeded random controls for the optimize scoreboard.")
 
     # progress reporting (used by opt_strategies + Orchestrator)
     p.add_argument(
@@ -381,6 +388,7 @@ def build_config(args: argparse.Namespace) -> OptConfig:
 
         # misc
         seed=int(args.seed),
+        baseline_seeds=getattr(args, "baseline_seeds", OptConfig.baseline_seeds),
 
         # progress reporting
         progress_every=int(args.progress_every),
