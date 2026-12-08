@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .opt_config import OptConfig
-from .opt_uncertainty import bootstrap_intervals
+from .opt_uncertainty import bootstrap_intervals, classify_edge
 from .opt_calibration import (
     brier_score,
     expected_calibration_error,
@@ -30,6 +30,8 @@ def build_strategy_scoreboard(
     seed: int = 123,
     eval_steps: List[int] | None = None,
     distribution: Dict[str, Any] | None = None,
+    max_width_per_draw: float = 1.0,
+    max_ece: float = 0.10,
 ) -> Dict[str, Dict[str, Any]]:
     """E1.4 — per-strategy honest verdict: did it beat random, and does it make money?
 
@@ -109,6 +111,12 @@ def build_strategy_scoreboard(
                                planned_draws=len(eval_steps) if eval_steps is not None else None,
                                actual_tickets=int(tickets.sum()) if valid_tickets else None,
                                control_tickets_per_draw=planned_k, baseline_rate_threshold=H)
+        probabilities = pd.to_numeric(source["q_any"], errors="coerce")
+        ece = calib["qany_ece"] if probabilities.between(0, 1).all() and probabilities.notna().all() else None
+        label, reason = classify_edge(intervals["edge_eur_ci_low"], intervals["edge_eur_ci_high"],
+                                      draws=len(g), exposure=exposure, ece=ece, sample_status=sample_status,
+                                      max_width_per_draw=max_width_per_draw, max_ece=max_ece)
+        board[str(opt)].update(verdict=label, verdict_reason=reason)
     return board
 
 def ensure_dirs(cfg: OptConfig) -> None:
@@ -188,6 +196,8 @@ def write_final_summary(
     scoreboard = build_strategy_scoreboard(
         diag_df, baseline=baseline, n_bins=int(cfg.calibration_bins),
         seed=cfg.seed, eval_steps=slice_info.get("eval_steps_dataset_index"), distribution=distribution,
+        max_width_per_draw=getattr(cfg, "max_edge_width_per_draw", 1.0),
+        max_ece=getattr(cfg, "max_edge_ece", 0.10),
     )
 
     # Calibration metrics (overall, by optimizer/H)
@@ -227,6 +237,9 @@ def write_final_summary(
             "bootstrap_seed": cfg.seed, "bootstrap_resamples": 2000,
             "confidence_level": 0.95, "quantile_method": "linear",
             "expand_to_observed_point": True,
+            "minimum_draws_for_positive_label": 10,
+            "max_edge_width_per_draw": getattr(cfg, "max_edge_width_per_draw", 1.0),
+            "max_edge_ece": getattr(cfg, "max_edge_ece", 0.10),
         },
         "diagnostics": {
             "diagnostics_csv": str(cfg.diag_dir / "diagnostics_current.csv"),

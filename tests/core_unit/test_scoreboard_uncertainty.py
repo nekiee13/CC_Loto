@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from opt.opt_uncertainty import bootstrap_intervals
+from opt.opt_uncertainty import bootstrap_intervals, classify_edge
 
 
 def draws(profits, successes):
@@ -13,6 +13,23 @@ def draws(profits, successes):
 
 
 class DrawBootstrapTests(unittest.TestCase):
+    def test_verdict_precedence(self):
+        for low, high, n, same, ece, expected in (
+            (None,None,10,True,.05,"UNCERTAIN"), (2,1,10,True,.05,"UNCERTAIN"),
+            (-1,5,10,False,.05,"UNCERTAIN"), (1,1,1,True,.05,"UNCERTAIN"),
+            (-4,-1,2,True,None,"NO_EDGE"), (-1,0,2,True,.05,"NO_EDGE"),
+            (0,10,2,True,.05,"NO_EDGE"), (-1,100,2,True,.05,"NO_EDGE"),
+            (1,1,10,True,0,"UNCERTAIN"), (1,2,9,True,0,"UNCERTAIN"),
+            (1,11.00001,10,True,0,"UNCERTAIN"), (1,11,10,True,None,"UNCERTAIN"),
+            (1,11,10,True,.10,"ROBUST_EDGE"), (1,11,10,True,.100001,"WEAK_EDGE"),
+        ):
+            with self.subTest(low=low, high=high, draws=n, exposure=same, ece=ece):
+                label, _ = classify_edge(low, high, draws=n, exposure="matched" if same else "mismatched",
+                                         ece=ece, sample_status="valid")
+                self.assertEqual(label, expected)
+        label, _ = classify_edge(-1, 5, draws=10, exposure="matched", ece=0, sample_status="invalid")
+        self.assertEqual(label, "UNCERTAIN")
+
     def test_seeded_portfolio_resampling(self):
         rows = draws([1, 3, 9], [0, 1, 1])
         def estimate():

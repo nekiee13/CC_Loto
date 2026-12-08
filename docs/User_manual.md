@@ -21,6 +21,54 @@ You run "train" once in a while. You run "forecast" often.
 > **Note:** No tool can truly predict the lottery. This app finds patterns for
 > fun and study. Play safe. Never bet money you cannot lose.
 
+### Reading the Optimize & Score verdict
+
+Start with **net EUR**, the strategy’s total winnings minus ticket costs on the
+evaluated draws (EVAL). **Edge EUR** subtracts the net of one random control,
+identified by the run’s seed. Earning €8 against a control that lost €8 gives
+an edge of €16. Losing €3 against a control that lost €8 gives a positive
+edge of €5 while leaving you €3 out of pocket.
+
+The scoreboard estimates uncertainty by resampling whole evaluated draws. It
+samples as many draws as the strategy evaluated, with replacement, 2,000 times.
+Each draw carries its portfolio profit and its success at the hit threshold
+used on that draw. An evaluated draw with zero tickets counts in the success
+rate. A skipped draw is outside the denominator. The displayed limits use
+the 2.5th and 97.5th percentiles, widened when necessary to include the
+observed result. The edge interval holds the seed’s control net fixed.
+
+The separate baseline distribution shows how control results vary with luck.
+Its 5th, 50th and 95th percentiles are total net EUR across control seeds.
+The strategy’s percentile gives full credit for a lower control total and
+half credit for a tie. Against controls of −€10, −€10 and −€5, a strategy at
+−€10 ranks at 33⅓%. If the strategy skips a planned draw or plays a different
+number of tickets on any draw, the scoreboard retains the arithmetic comparison,
+withholds the rank and labels the evidence **UNCERTAIN**.
+
+Read the following rules in order, using the unrounded values.
+
+| Verdict | What the evidence supports |
+|---|---|
+| **UNCERTAIN** | The exposure differs or is unknown, the edge interval is missing or invalid, or the strategy evaluated fewer than two draws. |
+| **NO_EDGE** | With comparable exposure, the interval reaches zero, crosses zero or lies entirely below it. An observed edge of +€2 with limits of −€1 and +€5 meets this rule. |
+| **UNCERTAIN** | The interval is strictly positive, but there are fewer than 10 evaluated draws, its width is zero, its width exceeds €1 per evaluated draw, or calibration is unavailable. |
+| **WEAK_EDGE** | The positive interval meets the draw-count and width rules, but the strategy’s calibration error exceeds 0.10. |
+| **ROBUST_EDGE** | The positive interval meets those rules and calibration error is at most 0.10. This label describes evidence on EVAL. |
+
+Calibration error (`qany_ece`) measures how closely predicted portfolio
+success rates match observed rates within probability groups. A value of 0.10
+means a weighted average gap of ten percentage points. At 10 comparable
+draws, a +€1 to +€11 interval meets the width limit exactly. An error of 0.10
+gives **ROBUST_EDGE** and 0.11 gives **WEAK_EDGE**. A high baseline percentile
+alone cannot earn either label.
+
+A single draw always gives the same result when resampled. If every draw loses
+the same stake and none wins a prize, both ends of the interval also coincide.
+A single large prize can make the interval wide because some resamples include
+that draw several times and others miss it. A short history cannot show the
+effect of a prize it never contained. Its nominal 95% interval can therefore
+understate the uncertainty in future results.
+
 ---
 
 ## 2. Words to know

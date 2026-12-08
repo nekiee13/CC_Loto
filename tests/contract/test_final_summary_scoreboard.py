@@ -58,7 +58,80 @@ def _baseline() -> Dict[str, Any]:
     return {"net_eur": -8.0, "best_hits_per_draw": [0, 1, 3, 2]}
 
 
+def positive_edge_fixture(n):
+    rows = [dict(_diag_rows()[0], dataset_index=i, profit=1 + i % 2, q_any=.05,
+                 success_ge_H=0) for i in range(n)]
+    return pd.DataFrame(rows), dict(net_eur=-10, draws=n, n_tickets=2)
+
+
+class TestVerdictWiring(unittest.TestCase):
+    def test_draw_count_and_missing_probability(self):
+        for n, missing, label in ((9, False, "UNCERTAIN"), (12, False, "ROBUST_EDGE"),
+                                  (12, True, "UNCERTAIN")):
+            with self.subTest(n=n, missing=missing):
+                frame, control = positive_edge_fixture(n)
+                if missing:
+                    frame.loc[0, "q_any"] = float("nan")
+                row = build_strategy_scoreboard(frame, eval_steps=list(range(n)),
+                                                baseline=control)["greedy"]
+                self.assertEqual((row["sample_status"], row["exposure"]), ("valid", "matched"))
+                self.assertGreater(row["edge_eur_ci_low"], 0)
+                self.assertGreater(row["edge_eur_ci_high"], row["edge_eur_ci_low"])
+                self.assertEqual(row["verdict"], label)
+                if missing:
+                    self.assertEqual(row["verdict_reason"], "Calibration unavailable")
+
+    def test_settings_change_persisted_verdict(self):
+        from opt.opt_config import OptConfig
+        from opt.opt_diagnostics import ensure_dirs, write_final_summary
+        frame, control = positive_edge_fixture(12)
+        with TempOutputRoot() as root, chdir(root):
+            for width, ece, label in ((1.0, .1, "ROBUST_EDGE"), (.001, .1, "UNCERTAIN"),
+                                      (1.0, .01, "WEAK_EDGE")):
+                with self.subTest(width=width, ece=ece):
+                    cfg = OptConfig(max_edge_width_per_draw=width, max_edge_ece=ece)
+                    ensure_dirs(cfg)
+                    write_final_summary(cfg, "test", "g", {}, {"eval_steps_dataset_index": list(range(12))},
+                                        {}, frame, pd.DataFrame(), baseline=control)
+                    summary = json.loads((cfg.opt_dir / "summary_current.json").read_text())
+                    self.assertEqual(summary["scoreboard"]["greedy"]["verdict"], label)
+                    settings = summary["uncertainty_settings"]
+                    self.assertEqual((settings["max_edge_width_per_draw"], settings["max_edge_ece"]),
+                                     (width, ece))
+
+    def test_invalid_thresholds(self):
+        from opt.opt_config import OptConfig
+        for key, invalid in (("max_edge_width_per_draw", (0, -1, float("inf"), float("nan"))),
+                             ("max_edge_ece", (-.01, 1.01, float("nan")))):
+            for value in invalid:
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    OptConfig(**{key: value})
+
+    def test_invalid_strategy_console(self):
+        from opt.opt_config import OptConfig
+        from dynamix.entrypoints.orchestrator import _print_scoreboard_verdict
+        frame, control = positive_edge_fixture(12)
+        frame.loc[0, "profit"] = None
+        board = build_strategy_scoreboard(frame, eval_steps=list(range(12)), baseline=control)
+        with self.assertLogs("dynamix.opt", level="INFO") as logs:
+            _print_scoreboard_verdict(board, OptConfig())
+        self.assertTrue(any("greedy" in line and "measurements unavailable" in line
+                            and "[UNCERTAIN]" in line for line in logs.output))
+
+
 class TestScoreboardFunction(unittest.TestCase):
+    def test_equal_counts_with_one_wrong_draw_id(self):
+        first, second, _ = _diag_rows()
+        frame = pd.DataFrame([first, second, dict(first, dataset_index=999)])
+        board = build_strategy_scoreboard(frame, eval_steps=[101, 102, 103],
+                                          baseline=dict(net_eur=-8, n_tickets=2, draws=3),
+                                          distribution=dict(net_eur_by_seed=[-8]))
+        row = board["greedy"]
+        self.assertEqual(row["sample_status"], "valid")
+        self.assertEqual(row["exposure"], "mismatched")
+        self.assertIsNone(row["baseline_percentile"])
+        self.assertEqual(row["verdict"], "UNCERTAIN")
+
     def test_control_rank_ties_endpoints_and_single_seed(self):
         first = dict(_diag_rows()[0], tickets_count=1)
         for controls, profit, expected in (([-10,-10,-5], -10, 100/3),

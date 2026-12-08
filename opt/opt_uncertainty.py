@@ -1,8 +1,31 @@
 """Draw-level uncertainty for realized strategy performance on EVAL."""
 from collections.abc import Mapping, Sequence
 from numbers import Integral
+from math import isfinite
 
 import numpy as np
+
+
+def classify_edge(low, high, *, draws, exposure, ece, sample_status, max_width_per_draw=1.0,
+                  max_ece=0.10) -> tuple[str, str]:
+    """Classify unrounded total-EUR bounds and strategy probability calibration."""
+    if exposure != "matched":
+        return "UNCERTAIN", "Exposure differs or is unknown"
+    if sample_status != "valid":
+        return "UNCERTAIN", "Invalid draw observations"
+    if draws < 2 or low is None or high is None or not all(map(isfinite, (low, high))) or low > high:
+        return "UNCERTAIN", "Insufficient draw or interval evidence"
+    if low <= 0:
+        return "NO_EDGE", "Interval includes a nonpositive edge"
+    if draws < 10 or low == high:
+        return "UNCERTAIN", "Positive evidence requires ten draws and nonzero interval width"
+    if high - low > max_width_per_draw * draws:
+        return "UNCERTAIN", "Interval exceeds the width limit"
+    if ece is None or not isfinite(ece) or not 0 <= ece <= 1:
+        return "UNCERTAIN", "Calibration unavailable"
+    if ece > max_ece:
+        return "WEAK_EDGE", "Calibration error exceeds the limit"
+    return "ROBUST_EDGE", "Positive interval within width and calibration limits"
 
 
 def bootstrap_intervals(

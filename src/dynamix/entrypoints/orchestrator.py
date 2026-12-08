@@ -122,13 +122,17 @@ def _print_scoreboard_verdict(board, cfg) -> None:
     )
     for opt in sorted(board.keys()):
         r = board[opt]
-        verdict = "EDGE" if r["edge_eur"] > 0.0 else "no edge"
+        verdict = r["verdict"]
+        if r["sample_status"] != "valid":
+            log.info(f"[OPT] {opt:<12} strategy measurements unavailable  [{verdict}]")
+            continue
         log.info(
             f"[OPT] {opt:<12} {r['net_eur']:9.2f} {r['baseline_net_eur']:9.2f} "
             f"{r['edge_eur']:10.2f}  {r['realized_ge_H_rate']:8.3f} {r['base_rate_ge_H']:9.3f} "
             f"{r['qany_ece']:9.4f}  [{verdict}]"
         )
-    log.info("[OPT] ('edge_eur = net_eur - baseline_net_eur'; positive ⇒ beat the random control)")
+    log.info(f"[OPT] Edge is relative to the fixed seed-{cfg.seed} random control. "
+             "A positive edge can accompany a net loss.")
 
 
 def _print_slice_interpretation(*, slice_info: Dict[str, Any], cfg, steps_all: List[int]) -> None:

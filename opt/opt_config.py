@@ -126,6 +126,8 @@ class OptConfig:
     # Calibration diagnostics
     calibration_bins: int = 10
     baseline_seeds: int = 32
+    max_edge_width_per_draw: float = 1.0
+    max_edge_ece: float = 0.10
     reliability_plot_title: str = "Reliability Plot (q_any vs empirical success)"
 
     # Resume
@@ -156,6 +158,11 @@ class OptConfig:
     code_version: str = "2026-01-01_action_forecast_v2"
 
     def __post_init__(self) -> None:
+        from math import isfinite
+        if not isfinite(self.max_edge_width_per_draw) or self.max_edge_width_per_draw <= 0:
+            raise ValueError("max_edge_width_per_draw must be finite and positive")
+        if not 0 <= self.max_edge_ece <= 1:
+            raise ValueError("max_edge_ece must be a probability")
         if type(self.baseline_seeds) is not int or self.baseline_seeds < 1:
             raise ValueError("baseline_seeds must be a positive integer")
 
@@ -316,6 +323,8 @@ def parse_args() -> argparse.Namespace:
 
     # misc
     p.add_argument("--seed", type=int, default=123)
+    p.add_argument("--max-edge-width-per-draw", type=float, default=OptConfig.max_edge_width_per_draw)
+    p.add_argument("--max-edge-ece", type=float, default=OptConfig.max_edge_ece)
     p.add_argument("--baseline-seeds", type=int, default=OptConfig.baseline_seeds,
                    help="Number of seeded random controls for the optimize scoreboard.")
 
@@ -388,6 +397,8 @@ def build_config(args: argparse.Namespace) -> OptConfig:
 
         # misc
         seed=int(args.seed),
+        max_edge_width_per_draw=getattr(args, "max_edge_width_per_draw", OptConfig.max_edge_width_per_draw),
+        max_edge_ece=getattr(args, "max_edge_ece", OptConfig.max_edge_ece),
         baseline_seeds=getattr(args, "baseline_seeds", OptConfig.baseline_seeds),
 
         # progress reporting
