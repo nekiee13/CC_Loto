@@ -53,10 +53,28 @@ class TestOptimizeResults(unittest.TestCase):
         rows = view.scoreboard_rows()
         self.assertEqual(len(rows), 2)
         by_opt = {r["Optimizer"]: r for r in rows}
-        self.assertEqual(by_opt["greedy"]["verdict"], "EDGE")
+        self.assertEqual(by_opt["greedy"]["verdict"], "Unavailable")
         self.assertEqual(by_opt["greedy"]["edge_eur"], 5.0)
-        self.assertEqual(by_opt["milp"]["verdict"], "no edge")
-        self.assertTrue(view.any_edge())
+        self.assertEqual(by_opt["milp"]["verdict"], "Unavailable")
+        self.assertIsNone(by_opt["greedy"]["edge_eur_ci_low"])
+        self.assertFalse(view.any_edge())
+
+    def test_history_fallback_preserves_comparison_and_missing_rank(self):
+        directory = self._tmp()
+        history = directory / "summary_synthetic_history.json"
+        row = dict(SAMPLE["scoreboard"]["greedy"], edge_eur=0.004,
+                   edge_eur_ci_low=0.001, edge_eur_ci_high=0.009,
+                   verdict="UNCERTAIN", verdict_reason="Exposure differs or is unknown",
+                   exposure="mismatched", evaluated_draws=2, planned_draws=3,
+                   baseline_percentile=None)
+        history.write_text(json.dumps({"scoreboard": {"greedy": row}}), encoding="utf-8")
+        found = opt_results.latest_summary(directory)
+        self.assertEqual(found, history)
+        parsed, = opt_results.load_summary(found).scoreboard_rows()
+        for field in ("edge_eur", "edge_eur_ci_low", "edge_eur_ci_high", "verdict",
+                      "verdict_reason", "exposure", "evaluated_draws", "planned_draws",
+                      "baseline_percentile"):
+            self.assertEqual(parsed[field], row[field], field)
 
     def test_missing_file(self) -> None:
         view = opt_results.load_summary(self._tmp() / "nope.json")

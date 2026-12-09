@@ -349,14 +349,33 @@ def _render_latest_scoreboard() -> None:
     st.subheader("Honest scoreboard (measured on EVAL)")
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
-    if view.any_edge():
-        st.success("At least one optimizer beat the random control (edge_eur > 0).")
+    for row in rows:
+        label = f"{row['Optimizer']} · {row['verdict']}"
+        if hasattr(st, "badge"):
+            st.badge(label)
+        else:
+            st.markdown(f"**{label}**")
+    labels = {row["verdict"] for row in rows}
+    if "ROBUST_EDGE" in labels:
+        st.success("At least one optimizer has a ROBUST_EDGE verdict on EVAL.")
+    elif "WEAK_EDGE" in labels:
+        st.info("The strongest verdict on this run is WEAK_EDGE.")
+    elif labels == {"NO_EDGE"}:
+        st.warning("The intervals provide no evidence of a positive edge on this run.")
     else:
-        st.warning("No optimizer beat the random control on this run (edge_eur ≤ 0).")
+        st.info("Evidence for a positive edge is uncertain or unavailable.")
     st.caption(
-        "edge_eur = net_eur − baseline_net_eur. Positive means it beat a fair random control. "
+        "Net and edge intervals are total EUR. Realized hit rates range from 0 to 1, "
+        "and baseline percentile from 0 to 100. Intervals describe past EVAL draws. "
+        "Edge is relative to the fixed random control. "
+        "A strategy can beat that control and still lose money. Blank values are unavailable. "
         f"Run `{view.grid_run_id or '?'}` · generated {view.generated_at or ''}."
     )
+    settings = view.raw.get("uncertainty_settings")
+    if isinstance(settings, dict) and settings.get("control_seed") is not None:
+        st.caption(f"Edge interval versus the fixed seed-{settings['control_seed']} random control. "
+                   "The baseline percentile compares across seeds. Short histories can miss rare prizes, "
+                   "and identical losses can give a zero-width interval.")
     st.download_button(
         "Download scoreboard (CSV)", df.to_csv(index=False), file_name="scoreboard.csv", mime="text/csv"
     )
@@ -414,6 +433,8 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
         options=options,
         on_success=_render_latest_scoreboard,
     )
+    if "job_optimize" not in st.session_state and optimize_results.latest_summary():
+        _render_latest_scoreboard()
 
 
 def page_single(status: "project_state.ProjectStatus") -> None:

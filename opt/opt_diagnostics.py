@@ -116,7 +116,7 @@ def build_strategy_scoreboard(
         label, reason = classify_edge(intervals["edge_eur_ci_low"], intervals["edge_eur_ci_high"],
                                       draws=len(g), exposure=exposure, ece=ece, sample_status=sample_status,
                                       max_width_per_draw=max_width_per_draw, max_ece=max_ece)
-        board[str(opt)].update(verdict=label, verdict_reason=reason)
+        board[str(opt)].update(verdict=label, verdict_reason=reason, calibration_available=ece is not None)
     return board
 
 def ensure_dirs(cfg: OptConfig) -> None:

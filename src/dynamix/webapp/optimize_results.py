@@ -6,13 +6,14 @@ Optimizer summary / scoreboard parser for the GUI (V1.1).
 
 Turns the optimizer's ``summary_current.json`` (written by
 ``opt_diagnostics.write_final_summary`` under ``Output/Reports/Optimization/``) into tidy
-per-optimizer rows with an EDGE / no-edge verdict — the E1 honest scoreboard, made click-friendly.
+per-optimizer rows with the recorded verdict and available uncertainty estimates.
 
 Pure and Streamlit-free. Missing / malformed files degrade to an empty view instead of raising.
 """
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -35,28 +36,46 @@ class SummaryView:
         for opt, m in sorted(self.scoreboard.items()):
             if not isinstance(m, dict):
                 continue
-            edge = _f(m.get("edge_eur"))
-            rows.append({
+            row = {
                 "Optimizer": str(opt),
-                ">=H rate": round(_f(m.get("realized_ge_H_rate")), 4),
-                "base rate": round(_f(m.get("base_rate_ge_H")), 4),
-                "net_eur": round(_f(m.get("net_eur")), 2),
-                "baseline_eur": round(_f(m.get("baseline_net_eur")), 2),
-                "edge_eur": round(edge, 2),
-                "q_any ECE": round(_f(m.get("qany_ece")), 4),
-                "verdict": "EDGE" if edge > 0 else "no edge",
-            })
+                ">=H rate": _f(m.get("realized_ge_H_rate")),
+                "base rate": _f(m.get("base_rate_ge_H")),
+                "net_eur": _f(m.get("net_eur")),
+                "baseline_eur": _f(m.get("baseline_net_eur")),
+                "edge_eur": _f(m.get("edge_eur")),
+                "q_any ECE": _f(m.get("qany_ece")),
+                "baseline_percentile": _f(m.get("baseline_percentile")),
+                "exposure": m.get("exposure"),
+                "evaluated_draws": m.get("evaluated_draws"),
+                "planned_draws": m.get("planned_draws"),
+                "verdict_reason": m.get("verdict_reason"),
+            }
+            for metric in ("net_eur", "edge_eur", "realized_rate"):
+                for side in ("low", "high"):
+                    key = f"{metric}_ci_{side}"
+                    row[key] = _f(m.get(key))
+            label = m.get("verdict")
+            if m.get("calibration_available") is False:
+                row["q_any ECE"] = None
+            if m.get("sample_status") == "invalid":
+                for key in (">=H rate", "net_eur", "edge_eur", "q_any ECE"):
+                    row[key] = None
+            valid_label = label in ("UNCERTAIN", "NO_EDGE", "WEAK_EDGE", "ROBUST_EDGE")
+            has_interval = all(row[f"edge_eur_ci_{s}"] is not None for s in ("low", "high"))
+            row["verdict"] = label if valid_label and (has_interval or label == "UNCERTAIN") else "Unavailable"
+            rows.append(row)
         return rows
 
     def any_edge(self) -> bool:
-        return any(_f(m.get("edge_eur")) > 0 for m in self.scoreboard.values() if isinstance(m, dict))
+        return any(r["verdict"] in ("WEAK_EDGE", "ROBUST_EDGE") for r in self.scoreboard_rows())
 
 
-def _f(v: Any) -> float:
+def _f(v: Any) -> Optional[float]:
     try:
-        return float(v)
-    except (TypeError, ValueError):
-        return 0.0
+        value = float(v)
+        return value if math.isfinite(value) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def load_summary(path: Path) -> SummaryView:

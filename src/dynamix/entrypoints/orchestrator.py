@@ -123,13 +123,14 @@ def _print_scoreboard_verdict(board, cfg) -> None:
     for opt in sorted(board.keys()):
         r = board[opt]
         verdict = r["verdict"]
+        calibration = f"{r['qany_ece']:9.4f}" if r["calibration_available"] else "      N/A"
         if r["sample_status"] != "valid":
             log.info(f"[OPT] {opt:<12} strategy measurements unavailable  [{verdict}]")
             continue
         log.info(
             f"[OPT] {opt:<12} {r['net_eur']:9.2f} {r['baseline_net_eur']:9.2f} "
             f"{r['edge_eur']:10.2f}  {r['realized_ge_H_rate']:8.3f} {r['base_rate_ge_H']:9.3f} "
-            f"{r['qany_ece']:9.4f}  [{verdict}]"
+            f"{calibration}  [{verdict}]"
         )
     log.info(f"[OPT] Edge is relative to the fixed seed-{cfg.seed} random control. "
              "A positive edge can accompany a net loss.")
