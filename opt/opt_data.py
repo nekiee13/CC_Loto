@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import math
+from numbers import Integral
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -311,6 +312,33 @@ def compute_grid_fingerprint(grid: pd.DataFrame, ts_list: List[str], sample_step
         "schema_hash": schema_hash,
         "sample_true_hash": sample_true_hash,
     }
+
+
+def plan_walk_forward(steps_ordered: List[int], train_size: int, eval_size: int) -> Dict[str, Any]:
+    """Split ordered unique draw identities into fixed rolling TRAIN and complete EVAL windows.
+
+    Window positions in the returned slices are one-based relative to that window.
+    start_position locates it in the full input, also one-based.
+    """
+    for label, size in (("train_size", train_size), ("eval_size", eval_size)):
+        if isinstance(size, bool) or not isinstance(size, Integral) or size < 1:
+            raise ValueError(f"{label} must be a positive integer number of draws")
+    if any(isinstance(i, bool) or not isinstance(i, Integral) for i in steps_ordered):
+        raise ValueError("Draw identities must be integers")
+    steps = list(map(int, steps_ordered))
+    if any(a >= b for a, b in zip(steps, steps[1:])):
+        raise ValueError("Draw identities must be unique and strictly increasing")
+    width = train_size + eval_size
+    if len(steps) < width:
+        raise ValueError(f"No complete fold: need {train_size} TRAIN + {eval_size} EVAL draws, have {len(steps)}")
+
+    folds = []
+    for start in range(0, len(steps) - width + 1, eval_size):
+        window = steps[start : start + width]
+        membership = resolve_slices(window, train_frac=None, train_end_step=train_size,
+                                    eval_start_step=None, eval_end_step=None)
+        folds.append(dict(fold=len(folds) + 1, start_position=start + 1, **membership))
+    return {"folds": folds, "dropped_tail": steps[train_size + len(folds) * eval_size:]}
 
 
 def resolve_slices(
