@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # many generations); include it only via an explicit `--optimizer evo`.
 ALL_OPTIMIZERS: Set[str] = {"greedy", "milp", "bandit", "evo"}
 NON_DEFAULT_OPTIMIZERS: Set[str] = {"evo"}
+SELECTION_POLICY = "unknown_truth_train_tuned_v1"
 
 
 def _default_ts_list() -> List[str]:
@@ -156,9 +157,26 @@ class OptConfig:
 
     # Versioning
     code_version: str = "2026-01-01_action_forecast_v2"
+    validation: str = "single-split"
+    fold_train_size: Optional[int] = None
+    fold_eval_size: Optional[int] = None
 
     def __post_init__(self) -> None:
         from math import isfinite
+        if self.validation == "walk-forward":
+            if self.action != "optimize":
+                raise ValueError("--validation walk-forward requires --action optimize")
+            if str(self.resume).strip().lower() != "none":
+                raise ValueError("walk-forward cannot resume; omit --resume or use --resume none")
+            if self.opt_run_id:
+                raise ValueError("walk-forward assigns a fresh run directory; omit --opt-run-id")
+            if any(type(size) is not int or size < 1 for size in (self.fold_train_size, self.fold_eval_size)):
+                raise ValueError("walk-forward requires positive --fold-train-size and --fold-eval-size")
+            if (self.slice_mode != "pos" or self.train_frac not in (0.8, None)
+                    or any(v is not None for v in (self.train_end_step, self.eval_start_step, self.eval_end_step))):
+                raise ValueError("walk-forward cannot use single-split bounds or fractions")
+        elif self.validation != "single-split" or (self.fold_train_size, self.fold_eval_size) != (None, None):
+            raise ValueError("fold windows require --validation walk-forward")
         if not isfinite(self.max_edge_width_per_draw) or self.max_edge_width_per_draw <= 0:
             raise ValueError("max_edge_width_per_draw must be finite and positive")
         if not 0 <= self.max_edge_ece <= 1:
@@ -346,7 +364,19 @@ def parse_args() -> argparse.Namespace:
         help="Reduce console output (still writes reports/files).",
     )
 
-    return p.parse_args()
+    p.add_argument("--validation", choices=("single-split", "walk-forward"), default="single-split",
+                   help="walk-forward evaluates rolling windows on an existing grid. Optimize only; "
+                        "every invocation starts fresh (--resume none). Omit single-split options.")
+    p.add_argument("--fold-train-size", type=int, help="Walk-forward training window in unique draws.")
+    p.add_argument("--fold-eval-size", type=int, help="Walk-forward evaluation window and stride in draws.")
+    p.set_defaults(slice_mode=None, train_frac=None)
+    args = p.parse_args()
+    if args.validation == "walk-forward" and (args.train_frac is not None or args.slice_mode is not None):
+        p.error("walk-forward cannot use --train-frac or --slice-mode")
+    if args.validation == "single-split" and args.train_frac is None:
+        args.train_frac = 0.8
+    args.slice_mode = args.slice_mode or "pos"
+    return args
 
 
 def build_config(args: argparse.Namespace) -> OptConfig:
@@ -356,6 +386,9 @@ def build_config(args: argparse.Namespace) -> OptConfig:
     return OptConfig(
         # action
         action=str(action),
+        validation=getattr(args, "validation", "single-split"),
+        fold_train_size=getattr(args, "fold_train_size", None),
+        fold_eval_size=getattr(args, "fold_eval_size", None),
 
         # provenance
         grid_run_id=str(args.run_id),

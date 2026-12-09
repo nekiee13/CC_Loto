@@ -192,8 +192,10 @@ def render_job_panel(
         if state == "running":
             if prog and prog[1] > 0:
                 frac = min(prog[0] / prog[1], 1.0)
-                label = f"{int(frac * 100)}%  ·  step {prog[0]}/{prog[1]}"
-                eta = runner.parse_eta(text)
+                is_rolling = "walk-forward" in job.cmd
+                unit = "folds completed" if is_rolling else "step"
+                label = f"{int(frac * 100)}%  ·  {unit} {prog[0]}/{prog[1]}"
+                eta = None if is_rolling else runner.parse_eta(text)
                 if eta:
                     label += f"  ·  eta {eta}"
                 st.progress(frac, text=label)
@@ -346,7 +348,11 @@ def _render_latest_scoreboard() -> None:
         st.info("The summary has no scoreboard yet.")
         return
 
-    st.subheader("Honest scoreboard (measured on EVAL)")
+    if "selection_policy" in view.raw:
+        st.subheader("Scoreboard (measured on EVAL)")
+    else:
+        st.subheader("Legacy scoreboard")
+        st.caption("Historical selection used realized candidate errors. Rerun optimize to measure prospective performance.")
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
     for row in rows:
@@ -406,6 +412,32 @@ def _render_latest_scoreboard() -> None:
         )
 
 
+def _render_walkforward(path: Path) -> None:
+    import altair as alt
+    import json
+
+    st.subheader("Walk-forward evaluation")
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        csv_bytes = path.with_suffix(".csv").read_bytes()
+        rows = pd.DataFrame(report["rows"])
+        aggregate = pd.DataFrame(report["aggregates"])
+    except (OSError, KeyError, ValueError) as exc:
+        st.warning(f"Could not read walk-forward results: {exc}")
+        return
+    st.dataframe(aggregate, hide_index=True)
+    chart = alt.Chart(rows).mark_point(size=70).encode(
+        x=alt.X("fold:O", title="Fold"),
+        y=alt.Y("edge_eur:Q", title="Edge (total EUR)"),
+        color=alt.Color("strategy:N", title="Strategy"),
+        tooltip=["fold:O", "strategy:N", "edge_eur:Q", "verdict:N"],
+    )
+    st.altair_chart(chart)
+    st.dataframe(rows, hide_index=True)
+    st.download_button("Download fold results (CSV)", csv_bytes, file_name=path.with_suffix(".csv").name,
+                       mime="text/csv")
+
+
 def page_optimize(status: "project_state.ProjectStatus") -> None:
     st.header("4. Optimize & Score")
     st.write(
@@ -413,6 +445,9 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
         "This runs on your past draws; it does not make new tickets."
     )
     if not status.has_training:
+        report = optimize_results.latest_walkforward()
+        if report:
+            _render_walkforward(report)
         st.warning("No training yet. Do a **full training** on the Train page first (Step 2).")
         return
 
@@ -422,19 +457,28 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
             index=0, key="opt_optimizer",
         )
         seed = st.number_input("Random seed — `--seed`", value=123, step=1, key="opt_seed")
+        validation = st.selectbox("Evaluation", ["single-split", "walk-forward"])
+        windows = {}
+        if validation == "walk-forward":
+            windows["fold_train_size"] = st.number_input("Training draws per fold", min_value=1, value=20)
+            windows["fold_eval_size"] = st.number_input("Evaluation draws per fold", min_value=1, value=5)
     if optimizer == "evo":
         st.info("`evo` is a real but expensive search (opt-in). It can take a while.")
-    options: Dict[str, object] = {"run_id": "latest", "optimizer": optimizer, "seed": int(seed)}
+    options: Dict[str, object] = {"run_id": "latest", "optimizer": optimizer, "seed": int(seed),
+                                  "validation": validation, **windows}
 
     render_job_panel(
         key="optimize",
         start_label="Run optimize",
         action="optimize",
         options=options,
-        on_success=_render_latest_scoreboard,
+        on_success=_render_latest_scoreboard if validation == "single-split" else None,
     )
     if "job_optimize" not in st.session_state and optimize_results.latest_summary():
         _render_latest_scoreboard()
+    report = optimize_results.latest_walkforward()
+    if report:
+        _render_walkforward(report)
 
 
 def page_single(status: "project_state.ProjectStatus") -> None:

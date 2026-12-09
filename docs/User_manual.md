@@ -69,6 +69,70 @@ that draw several times and others miss it. A short history cannot show the
 effect of a prize it never contained. Its nominal 95% interval can therefore
 understate the uncertainty in future results.
 
+### Walk-forward evaluation
+
+Single-split and walk-forward scoring now hide realized candidate errors when
+choosing tickets. The fitted probability model also excludes absolute-error
+and error-rank features. This changes forecast probabilities as well as backtest
+scores. Candidates tied on probability are ordered by forecast-time candidate
+values and identifiers. Earlier scoreboards used realized errors, which could favor
+winning tickets. Recomputing a historical run may lower its score. Existing
+reports remain readable as legacy scoreboards. Forecast can attach to an old
+single-split checkpoint. To replace a backtest that already scored draws under
+the old policy, start a fresh optimize run with `--resume none`.
+
+Use **Optimize & Score → Advanced settings → Evaluation → walk-forward** to score
+several successive groups of draws from an existing StatGrid. You can also run
+the optimizer directly.
+
+```console
+python orchestrator.py --action optimize --validation walk-forward --run-id latest --fold-train-size 20 --fold-eval-size 5
+```
+
+Each fold trains on 20 unique draws and evaluates the next 5. The next fold moves
+both windows forward by 5 draws, so its training data can include outcomes already
+observed in the preceding fold. Gaps in draw IDs are allowed. Each draw counts
+once, regardless of its number of candidates. A trailing group smaller than 5
+is listed under `dropped_tail`. The command reports an error if no complete fold
+fits. Both sizes must be positive integers. A TRAIN window must also supply
+enough positive and negative candidate labels for the calibrated model.
+
+Use the two fold sizes on their own. The usual single-split fraction of 0.8 is
+implicit only for single-split runs. Explicit fractions, slice modes, TRAIN/EVAL
+bounds and `--opt-run-id` conflict with walk-forward. Forecast takes a single
+training slice. Omit `--resume` or specify `--resume none`; every invocation
+starts all folds again. A state file, run directory or `latest` resume target
+is refused before the optimizer opens any state or output.
+
+Each fold starts with fresh strategy state. When selecting tickets the optimizer
+uses the predicted values and hides the draw's truth, hit and absolute error.
+It then reveals the outcome to score the tickets. A bandit can use this reward
+on its next draw. The optional evolutionary strategy searches on TRAIN, freezes
+its winning settings and scores them once on EVAL. Its training fitness measures
+performance on the data used to choose those settings. `--optimizer all` runs
+greedy, MILP and bandit. Select `--optimizer evo` for the genetic search.
+
+The completed report appears under **Walk-forward evaluation** beside the
+single-split scoreboard. Look in `Output/Reports/Optimization` for the matching
+`walkforward_summary_*.json` and CSV. CSV has one row for each numbered fold
+and strategy, sorted by fold and then strategy. The chart plots each measured
+edge in total euros. Blank numeric cells indicate unavailable evidence. The
+fold summary paths in JSON are relative to the Optimization directory and lead
+to the diagnostics, calibration and per-draw tickets. An interrupted or failed
+run leaves private files under `WalkForward/<invocation>/`; only a completed
+run publishes a discoverable summary. The previous completed report stays visible.
+
+Read each fold using the U1 scoreboard rules above. Only complete, matched
+ticket exposure with a valid finite edge enters the cross-fold statistics.
+Skipped draws and unequal stakes can leave a visible arithmetic edge with an
+exclusion reason. The table counts planned folds, folds with observed edges
+and folds included in the calculation. Mean, median, minimum, maximum and
+population standard deviation describe those included fold totals, with equal
+weight per fold. Edges of −€2 and +€6 give a mean of +€2 and a standard
+deviation of €4. A single included fold has zero dispersion; with none, all
+five measures are blank. Confidence intervals belong to individual folds.
+Adjacent folds may share training history.
+
 ---
 
 ## 2. Words to know

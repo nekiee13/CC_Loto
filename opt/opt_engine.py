@@ -87,7 +87,7 @@ class ConditionalProbEngine:
     Learns P(hit | features) on TRAIN only, then scores candidates per step.
 
     Candidate-level features:
-      abs_err_bin, rank_bin, consensus_count,
+      consensus_count,
       freq_global_bin, freq_ts_bin,
       gap_global_bin, gap_ts_bin,
       parity, low_high, pred_minus_rounded, pred_minus_rounded_abs
@@ -156,8 +156,6 @@ class ConditionalProbEngine:
 
         # Feature columns (deterministic order)
         cols = [
-            "abs_err_bin",
-            "rank_bin",
             "consensus_count",
             "freq_global_bin",
             "freq_ts_bin",
@@ -254,6 +252,9 @@ class ConditionalProbEngine:
                 )
             return out
 
+        # Match Stage 2's unknown-truth forecast representation before either
+        # feature engineering or the shortlist tie-break in every scoring mode.
+        step_df = step_df.assign(true=0, hit=0, abs_err=0.0)
         f = compute_candidate_features_for_step(
             step_df,
             ts_list=self.cfg.ts_list,
@@ -294,17 +295,10 @@ class ConditionalProbEngine:
                 )
                 continue
 
-            # Pylance-safe: never call fillna on a scalar; always operate on Series
-            if "abs_err" in sub.columns:
-                abs_err_numeric = pd.to_numeric(sub["abs_err"], errors="coerce")
-                if not np.isfinite(abs_err_numeric.to_numpy(dtype=float)).all():
-                    raise ValueError(f"Candidate shortlist contains a non-finite abs_err for {ts}")
-                sub["abs_err"] = abs_err_numeric.astype(float)
-            else:
-                sub["abs_err"] = 0.0
-
-            # Rank by p_hit desc, abs_err asc
-            sub = sub.sort_values(by=["p_hit", "abs_err"], ascending=[False, True], kind="stable")
+            # Break equal-probability ties using only forecast-time identity.
+            identity = [c for c in ("rounded", "pred", "model", "rounding_id") if c in sub]
+            sub = sub.sort_values(["p_hit", *identity], ascending=[False, *([True] * len(identity))],
+                                  kind="stable")
 
             # Keep unique values (best per value). Candidate values are clamped
             # into the series' valid domain so a rounded model forecast that lands

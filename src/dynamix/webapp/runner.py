@@ -66,6 +66,9 @@ def _flags_for(action: str, o: Dict[str, object]) -> List[str]:
             "--run-id", str(o.get("run_id", "latest")),
             "--optimizer", str(o.get("optimizer", "all")),
         ]
+        if o.get("validation") == "walk-forward":
+            flags += ["--validation", "walk-forward", "--fold-train-size", str(o["fold_train_size"]),
+                      "--fold-eval-size", str(o["fold_eval_size"])]
         if o.get("seed") is not None:
             flags += ["--seed", str(int(o["seed"]))]
         return flags
@@ -180,6 +183,7 @@ def parse_progress(text: str) -> Optional[Tuple[int, int]]:
     if not text:
         return None
     progress_hit: Optional[Tuple[int, int]] = None
+    fold_hit: Optional[Tuple[int, int]] = None
     any_hit: Optional[Tuple[int, int]] = None
     for line in text.splitlines():
         m = None
@@ -191,7 +195,9 @@ def parse_progress(text: str) -> Optional[Tuple[int, int]]:
         any_hit = pair
         if "progress" in line.lower():
             progress_hit = pair
-    return progress_hit or any_hit
+            if "[OPT][walk-forward]" in line:
+                fold_hit = pair
+    return fold_hit or progress_hit or any_hit
 
 
 def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str, object]:
@@ -201,8 +207,15 @@ def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str
     Streamlit-free means the UI panel is a trivial, testable mapping over it.
     """
     running = is_running(job)
-    text = "\n".join(tail(job.log_path, n_lines))
-    prog = parse_progress(text)
+    if "walk-forward" in job.cmd:
+        # A long inner stage can push the fold marker outside the displayed tail.
+        lines = tail(job.log_path, None)
+        markers = (line for line in lines if "[OPT][walk-forward] progress:" in line)
+        prog = parse_progress("\n".join(markers))
+        text = "\n".join(lines[-n_lines:] if n_lines > 0 else [])
+    else:
+        text = "\n".join(tail(job.log_path, n_lines))
+        prog = parse_progress(text)
     if running:
         state = "running"
     elif stopped:
@@ -225,7 +238,7 @@ def parse_eta(text: str) -> Optional[str]:
     return last
 
 
-def tail(log_path: Path, n: int) -> List[str]:
+def tail(log_path: Path, n: Optional[int]) -> List[str]:
     """Return the last ``n`` lines of ``log_path`` (empty list if missing/unreadable)."""
     log_path = Path(log_path)
     if not log_path.exists():
@@ -234,4 +247,6 @@ def tail(log_path: Path, n: int) -> List[str]:
         lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
     except Exception:
         return []
+    if n is None:
+        return lines
     return lines[-int(n):] if n > 0 else []

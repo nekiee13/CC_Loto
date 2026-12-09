@@ -4,17 +4,20 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
 import sys
 import time
 from datetime import datetime
+from dataclasses import replace
+from uuid import uuid4
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
-from opt.opt_config import build_config, parse_args
-from opt.opt_data import compute_grid_fingerprint, list_run_ids, load_statgrid_run, resolve_slices
+from opt.opt_config import SELECTION_POLICY, build_config, parse_args
+from opt.opt_data import compute_grid_fingerprint, list_run_ids, load_statgrid_run, plan_walk_forward, resolve_slices
 from opt.opt_diagnostics import (
     ensure_dirs,
     write_calibration_current_and_history,
@@ -404,7 +407,9 @@ def _write_forecast_report(
 def _run_optimize(cfg) -> None:
     t0 = time.monotonic()
 
-    ensure_dirs(cfg)
+    rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
+    if not rolling:
+        ensure_dirs(cfg)
 
     # Resolve grid run id
     t1 = time.monotonic()
@@ -428,6 +433,10 @@ def _run_optimize(cfg) -> None:
         f"[OPT] Steps discovered: n_steps={len(steps_all):,d} min={int(steps_all[0])} max={int(steps_all[-1])} (elapsed={_fmt_hms(time.monotonic() - t_steps)})"
     )
 
+    if rolling:
+        _run_walk_forward(cfg, run_id, grid, steps_all)
+        return
+
     # Resolve slices
     t_slice = time.monotonic()
     slice_info = resolve_slices(
@@ -442,15 +451,22 @@ def _run_optimize(cfg) -> None:
     _print_slice_interpretation(slice_info=slice_info, cfg=cfg, steps_all=[int(x) for x in steps_all])
     log.info(f"[OPT] Slicing elapsed={_fmt_hms(time.monotonic() - t_slice)}")
 
+    _optimize_slice(cfg, run_id, grid, slice_info, t0)
+
+
+def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
     train_steps = slice_info["train_steps_dataset_index"]
     eval_steps = slice_info["eval_steps_dataset_index"]
     if not eval_steps:
         raise ValueError("Evaluation slice is empty. Adjust slicing arguments.")
+    if not train_steps or max(train_steps) >= min(eval_steps):
+        raise ValueError("Evaluation draws must follow a nonempty TRAIN slice. Adjust slicing arguments.")
 
     # Fingerprint for resume safety
     log.info("[OPT] Computing grid fingerprint...")
     t_fp = time.monotonic()
-    grid_fp = compute_grid_fingerprint(grid, cfg.ts_list)
+    if grid_fp is None:
+        grid_fp = compute_grid_fingerprint(grid, cfg.ts_list)
     log.info(
         f"[OPT] Fingerprint computed: n_steps={grid_fp.get('n_steps')} (elapsed={_fmt_hms(time.monotonic() - t_fp)})"
     )
@@ -473,8 +489,15 @@ def _run_optimize(cfg) -> None:
             slice_info=slice_info,
         )
 
+    if state.get("stages") and state.get("selection_policy") != SELECTION_POLICY:
+        raise ValueError("Resume refused: cached scores used a legacy selection policy. "
+                         "Start a fresh optimize run with --resume none.")
+    state["selection_policy"] = SELECTION_POLICY
+
     # Fit engine
-    engine, _truth_tables = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=grid, train_steps=train_steps)
+    rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
+    fit_grid = grid.loc[grid["dataset_index"].isin(train_steps)] if rolling else grid
+    engine, _truth_tables = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=fit_grid, train_steps=train_steps)
 
     # Save baseline params into state (deterministic)
     state.setdefault("strategy", {})
@@ -489,7 +512,7 @@ def _run_optimize(cfg) -> None:
         log.info(
             f"[OPT] NOTE: opt-in optimizer(s) selected: {non_default}. These are excluded from "
             "`--optimizer all` because they are expensive (e.g. `evo` is a seeded genetic "
-            "hyperparameter search that re-runs the full EVAL selection over a population)."
+            "hyperparameter search over TRAIN)."
         )
     log.info("[OPT] ------------------ Strategy execution begins ------------------")
 
@@ -547,7 +570,7 @@ def _run_optimize(cfg) -> None:
 
     # Random-ticket control baseline (E1.2): the fair -EV reference the strategies must beat.
     # Pools are drawn from TRAIN truth only (leakage-safe); evaluated over the EVAL draws.
-    value_pools = build_value_pools_from_grid(grid, list(cfg.ts_list), steps=train_steps)
+    value_pools = build_value_pools_from_grid(fit_grid, list(cfg.ts_list), steps=train_steps)
     baseline = random_ticket_baseline(
         cfg,
         value_pools,
@@ -572,6 +595,44 @@ def _run_optimize(cfg) -> None:
     log.info(f"[OPT] Results keys: {sorted(list(results.keys()))}")
     log.info(results)
     log.info(f"[OPT] Total elapsed={_fmt_hms(time.monotonic() - t0)}")
+    if rolling:
+        return {
+            "train_draw_ids": sorted(fit_grid["dataset_index"].unique().tolist()),
+            "fit_rows": engine.fit_info.n_train_rows,
+            "truth_history_ids": _truth_tables.steps_ordered,
+            "baseline_pool_rows": sum(map(len, value_pools.values())),
+        }
+
+
+def _run_walk_forward(cfg, run_id, grid, steps_all):
+    from opt.opt_walkforward import publish_walkforward
+
+    plan = plan_walk_forward(steps_all, cfg.fold_train_size, cfg.fold_eval_size)
+    grid_fp = compute_grid_fingerprint(grid, cfg.ts_list)
+    # Identity of all expanded rows, including order and column names. The normal
+    # resume fingerprint intentionally samples only part of the grid.
+    digest = hashlib.sha256(json.dumps(list(grid.columns)).encode())
+    digest.update(pd.util.hash_pandas_object(grid, index=False).to_numpy(dtype="<u8").tobytes())
+    invocation = datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid4().hex
+    run_root = cfg.opt_dir / "WalkForward" / invocation
+    run_root.mkdir(parents=True, exist_ok=False)
+    log.info(f"[OPT] Walk-forward artifacts: {run_root}")
+    completed = []
+    folds = plan["folds"]
+    log.info(f"[OPT][walk-forward] progress: 0/{len(folds)}")
+    for membership in folds:
+        number = membership["fold"]
+        fold_dir = run_root / f"fold_{number:04d}"
+        diag_dir = fold_dir / "Diagnostics"
+        fold_cfg = replace(cfg, opt_dir=fold_dir, state_dir=fold_dir / "State",
+                           diag_dir=diag_dir, diag_history_dir=diag_dir / "history",
+                           graphs_dir=fold_dir / "Graphs")
+        ensure_dirs(fold_cfg)
+        provenance = _optimize_slice(fold_cfg, run_id, grid, membership, time.monotonic(), grid_fp=grid_fp)
+        completed.append((membership, provenance, fold_dir / "summary_current.json"))
+        log.info(f"[OPT][walk-forward] progress: {number}/{len(folds)}")
+    summary = publish_walkforward(cfg, invocation, run_id, digest.hexdigest(), plan, completed)
+    log.info(f"[OPT] Walk-forward summary: {summary}")
 
 
 def _run_forecast(cfg) -> None:
@@ -583,6 +644,8 @@ def _run_forecast(cfg) -> None:
       - Generates up to 5 positional tickets (cfg.max_tickets_per_draw)
       - Writes forecast.json under state_dir/<opt_run_id>/
     """
+    if getattr(cfg, "validation", "single-split") == "walk-forward":
+        raise ValueError("--validation walk-forward requires --action optimize")
     t0 = time.monotonic()
     ensure_dirs(cfg)
 
@@ -674,6 +737,9 @@ def _run_forecast(cfg) -> None:
     report["slice_info"] = slice_info
     report["config_identity"] = cfg.config_identity()
     report["base_params"] = cfg.base_strategy_params()
+    if state.get("resuming") and state.get("stages") and state.get("selection_policy") != SELECTION_POLICY:
+        report["attached_backtest_policy"] = "legacy_truth_assisted"
+        log.warning("[OPT][forecast] Attached checkpoint contains legacy truth-assisted backtest scores.")
 
     # Persist report under state dir
     out_path = _write_forecast_report(cfg=cfg, opt_run_id=opt_run_id, report=report)

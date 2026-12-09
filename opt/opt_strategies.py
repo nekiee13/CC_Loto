@@ -381,7 +381,6 @@ def run_greedy(
             st["next_pos"] = pos + 1
             continue
 
-        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
 
         shortlists = engine.build_shortlists_for_step(step_df, shortlist_m=int(base["shortlist_m"]))
         pool = engine.build_ticket_pool_beam(shortlists, beam=int(base["beam"]))
@@ -396,6 +395,7 @@ def run_greedy(
             hit_threshold=int(base["hit_threshold"]),
         )
 
+        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         econ = compute_portfolio_economics(
             tickets,
             true_ticket,
@@ -486,7 +486,6 @@ def run_milp(
             st["next_pos"] = pos + 1
             continue
 
-        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         shortlists = engine.build_shortlists_for_step(step_df, shortlist_m=int(base["shortlist_m"]))
         pool = engine.build_ticket_pool_beam(shortlists, beam=int(base["beam"]))
 
@@ -500,6 +499,7 @@ def run_milp(
             hit_threshold=int(base["hit_threshold"]),
         )
 
+        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         econ = compute_portfolio_economics(
             tickets,
             true_ticket,
@@ -605,7 +605,6 @@ def run_bandit(
 
         arm = choose_arm()
 
-        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         shortlists = engine.build_shortlists_for_step(step_df, shortlist_m=int(arm["shortlist_m"]))
         pool = engine.build_ticket_pool_beam(shortlists, beam=int(arm["beam"]))
 
@@ -619,6 +618,7 @@ def run_bandit(
             hit_threshold=int(arm["hit_threshold"]),
         )
 
+        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         econ = compute_portfolio_economics(
             tickets,
             true_ticket,
@@ -741,13 +741,13 @@ def _eval_params_over_eval(
         step_df = grid[grid["dataset_index"] == idx]
         if step_df.empty:
             continue
-        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         shortlists = engine.build_shortlists_for_step(step_df, shortlist_m=sm)
         pool = engine.build_ticket_pool_beam(shortlists, beam=bm)
         tickets, q_list, q_any = select_portfolio_greedy(
             cfg, engine, pool, shortlists,
             max_tickets=int(cfg.max_tickets_per_draw), max_overlap_k=mk, hit_threshold=ht,
         )
+        true_ticket = _true_ticket_from_step(step_df, cfg.ts_list)
         econ = compute_portfolio_economics(
             tickets, true_ticket, payout_by_hits=cfg.payout_by_hits, ticket_cost_eur=cfg.ticket_cost_eur,
         )
@@ -788,7 +788,7 @@ def run_evolutionary(
 ) -> StrategyResult:
     """Seeded genetic algorithm over ``{max_overlap_k, shortlist_m, beam, hit_threshold}`` (E6.2).
 
-    Fitness is the EVAL portfolio economics (:func:`_eval_params_over_eval`). Selection (tournament),
+    Fitness is the TRAIN portfolio economics (:func:`_eval_params_over_eval`). Selection (tournament),
     crossover (uniform per-gene), and mutation (per-gene resample) are all driven by a single
     ``random.Random(cfg.seed)``, and every genome's evaluation is deterministic, so the whole search
     is reproducible under ``seed``. The best genome is carried across generations (elitism) and the
@@ -811,17 +811,15 @@ def run_evolutionary(
     pop_size = max(2, int(getattr(cfg, "evo_pop_size", 22)))
     generations = max(1, int(getattr(cfg, "evo_generations", 25)))
     tournament_k = min(3, pop_size)
+    tuning_grid = grid.loc[grid["dataset_index"].isin(train_steps)]
 
-    # genome key -> (rows, diag_rows, fitness); memoizes the expensive EVAL pass.
-    cache: Dict[Tuple[int, int, int, int], Tuple[List[Dict[str, Any]], List[Dict[str, Any]], float]] = {}
+    cache: Dict[Tuple[int, int, int, int], float] = {}
 
     def evaluate(params: Dict[str, int]) -> float:
         key = _evo_key(params)
-        hit = cache.get(key)
-        if hit is None:
-            hit = _eval_params_over_eval(cfg, engine, grid, eval_steps, params)
-            cache[key] = hit
-        return hit[2]
+        if key not in cache:
+            _, _, cache[key] = _eval_params_over_eval(cfg, engine, tuning_grid, train_steps, params)
+        return cache[key]
 
     def random_genome() -> Dict[str, int]:
         return _evo_clamp({g: rng.randint(*bounds[g]) for g in _EVO_GENES}, bounds)
@@ -850,7 +848,7 @@ def run_evolutionary(
     def argbest() -> Tuple[Dict[str, int], float]:
         best_k: Optional[Tuple[int, int, int, int]] = None
         best_f = float("-inf")
-        for k, (_, _, fit) in cache.items():
+        for k, fit in cache.items():
             if fit > best_f or (fit == best_f and (best_k is None or k < best_k)):
                 best_f, best_k = fit, k
         assert best_k is not None
@@ -888,13 +886,15 @@ def run_evolutionary(
     )
 
     best_params, best_fitness = argbest()
-    rows, diag_rows, _ = cache[_evo_key(best_params)]
+    rows, diag_rows, _ = _eval_params_over_eval(cfg, engine, grid, eval_steps, best_params)
 
     summary = eval_summary(rows, cfg)
     summary["best_params"] = dict(best_params)
     summary["best_fitness"] = float(best_fitness)
     summary["initial_best_params"] = dict(initial_best_params)
     summary["initial_best_fitness"] = float(initial_best_fitness)
+    summary["fitness_scope"] = "TRAIN"
+    summary["tuning_draw_ids"] = sorted(tuning_grid.dataset_index.unique().tolist())
     summary["generations"] = int(generations)
     summary["pop_size"] = int(pop_size)
     summary["evaluations"] = int(len(cache))

@@ -190,11 +190,12 @@ class TestTruthDomain(unittest.TestCase):
                 engine.fit_on_train(grid, [1])
         bad_abs_err = grid.copy()
         bad_abs_err.at[0, "abs_err"] = float("nan")
-        with patch("opt.opt_engine.compute_candidate_features_for_step", return_value=bad_abs_err), patch.object(
-            engine, "_predict_candidate_p", return_value=[0.5]
-        ):
-            with self.assertRaisesRegex(ValueError, "non-finite abs_err"):
-                engine.build_shortlists_for_step(grid, 1)
+        # A scoring step discards realized error before features are constructed.
+        # Historical grid intake still validates the stored column separately.
+        with patch.object(engine, "_predict_candidate_p", return_value=[0.5]):
+            expected = engine.build_shortlists_for_step(grid, 1)
+            self.assertEqual(engine.build_shortlists_for_step(bad_abs_err, 1), expected)
+            self.assertEqual(expected["TS_1"][0].abs_err, 0.0)
 
     def test_historical_statgrid_rejects_bad_truth_or_float(self) -> None:
         spec = SyntheticGridSpec(n_steps=1, ts_list=("TS_1",), models=("DynaMix",), rounding_ids=(1,))

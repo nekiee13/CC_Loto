@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
-from .opt_config import OptConfig
+from .opt_config import SELECTION_POLICY, OptConfig
 from .opt_uncertainty import bootstrap_intervals, classify_edge
 from .opt_calibration import (
     brier_score,
@@ -220,6 +220,7 @@ def write_final_summary(
 
     summary = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "selection_policy": SELECTION_POLICY,
         "opt_run_id": opt_run_id,
         "grid_run_id": grid_run_id,
         "code_version": cfg.code_version,

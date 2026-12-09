@@ -131,3 +131,10 @@ def latest_summary(opt_dir: Optional[Path] = None) -> Optional[Path]:
     if not history:
         return None
     return max(history, key=lambda p: p.stat().st_mtime)
+
+
+def latest_walkforward(opt_dir: Optional[Path] = None) -> Optional[Path]:
+    """Completed invocations publish their JSON last. Fold-local files are invisible here."""
+    root = _default_opt_dir() if opt_dir is None else Path(opt_dir)
+    return max(root.glob("walkforward_summary_*.json"),
+               key=lambda p: (p.stat().st_mtime_ns, p.name), default=None)
