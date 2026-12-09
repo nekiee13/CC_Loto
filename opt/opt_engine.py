@@ -176,7 +176,6 @@ class ConditionalProbEngine:
         base = LogisticRegression(
             max_iter=400,
             solver="lbfgs",
-            n_jobs=None,
         )
         cal = CalibratedClassifierCV(base, method="isotonic", cv=3)
         cal.fit(X, y)
