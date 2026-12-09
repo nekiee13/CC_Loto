@@ -57,12 +57,20 @@ jobs:
           cache: pip
       - name: Install package and GUI
         run: python -m pip install -e '.[gui]'
-      - name: Exercise Health badges and download parity
+      - name: Exercise Streamlit pages and verify test discovery
         run: |
-          set -o pipefail
-          python run_tests.py --layer webapp --pattern test_health_page.py --verbosity 2 2>&1 | tee "$RUNNER_TEMP/health-page.log"
-          grep -Eq '^Ran 2 tests' "$RUNNER_TEMP/health-page.log"
-          grep -Fxq 'OK' "$RUNNER_TEMP/health-page.log"
+          set -eo pipefail
+          check_page() {
+            local module="$1" expected="$2" log="$RUNNER_TEMP/$1.log"
+            python run_tests.py --layer webapp --pattern "$module.py" --verbosity 2 2>&1 | tee "$log"
+            grep -Eq "^Ran $expected tests? in " "$log"
+            grep -Fxq 'OK' "$log"
+          }
+          check_page test_health_page 2
+          check_page test_optimize_page 4
+          check_page test_walkforward_page 3
+          check_page test_range_warning 1
+          check_page test_gui_smoke 2
 
   optional:
     # Non-blocking job: exercises the optional-dependency layer (e.g. PCE-NARX via chaospy,
