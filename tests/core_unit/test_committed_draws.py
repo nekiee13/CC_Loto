@@ -46,6 +46,8 @@ class CommittedDrawTests(unittest.TestCase):
 
             for content, code, diagnostic in (
                 (HEADER + ROW * 200, 0, "passed"),
+                (HEADER + ROW.replace("01/01/2026", "02/01/2026") + ROW,
+                 1, "out-of-order date, input row position 1"),
                 (HEADER.replace("TS_1", MARKER) + ROW, 1, "invalid schema"),
                 (HEADER + ROW.replace(",5,1,2", ",5,971332452817,2") + ROW.replace("01/01/2026", "02/01/2026"),
                  1, "column TS_6, processed row position 0"),

@@ -180,36 +180,28 @@ def _parse_and_set_datetime_index(
     date_fmt = str(getattr(C, "DATE_FORMAT", "%d/%m/%Y"))
 
     if isinstance(df.index, pd.DatetimeIndex):
+        out = df
+    else:
+        if date_col not in df.columns:
+            raise ValueError(f"Expected date column '{date_col}' not found in dataset.")
         try:
-            return df.sort_index()
+            dates = pd.to_datetime(df[date_col], format=date_fmt, errors="coerce")
         except Exception:
-            return df
+            dates = pd.to_datetime(df[date_col], errors="coerce")
+        out = df.drop(columns=[date_col])
+        out.index = pd.DatetimeIndex(dates)
 
-    if date_col not in df.columns:
-        raise ValueError(f"Expected date column '{date_col}' not found in dataset.")
-
-    try:
-        dt_idx = pd.to_datetime(df[date_col], format=date_fmt, errors="coerce")
-    except Exception:
-        dt_idx = pd.to_datetime(df[date_col], errors="coerce")
-
-    mask_valid = dt_idx.notna()
-    if not mask_valid.all():
-        invalid_rows = np.flatnonzero(~mask_valid.to_numpy())
+    if out.index.hasnans:
+        invalid_rows = np.flatnonzero(out.index.isna())
         raise ValueError(
             f"Invalid dates in column '{date_col}' at input row positions "
             f"{invalid_rows[:5].tolist()} ({len(invalid_rows)} row(s)); "
             f"check DATE_FORMAT={date_fmt}."
         )
 
-    out = df.copy()
-    out.index = dt_idx
-    out.drop(columns=[date_col], inplace=True, errors="ignore")
-
-    try:
-        out.sort_index(inplace=True)
-    except Exception:
-        pass
+    if not out.index.is_monotonic_increasing:
+        first = int(np.flatnonzero(out.index[1:] < out.index[:-1])[0]) + 1
+        raise ValueError(f"Out-of-order date at input row position {first}.")
 
     index_mode = str(getattr(C, "INDEX_MODE", "calendar")).lower().strip()
 

@@ -14,6 +14,9 @@ def validation_failure(exc: Exception) -> str:
     # Only emit locations from the loader's fixed diagnostic prefixes. A
     # rejected cell or an unexpected column name can contain arbitrary text.
     message = str(exc)
+    order = re.fullmatch(r"Out-of-order date at input row position ([0-9]+)\.", message)
+    if order:
+        return f"out-of-order date, input row position {order[1]}"
     truth = re.match(
         r"Invalid TS truth: \d+ value\(s\) in column '(TS_[1-7])'; first at processed row position (\d+),",
         message,

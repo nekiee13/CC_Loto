@@ -69,6 +69,19 @@ C = _import_first(("Constants", "constants", "dynamix.constants"))
 class TestDataUtils(unittest.TestCase):
     """Test suite for data utility functions."""
 
+    def test_date_order_and_equal_date_policy(self) -> None:
+        dates = ["02/01/2023", "02/01/2023", "03/01/2023", "01/01/2023", "01/12/2022"]
+        frame = pd.DataFrame({"Date": dates, "TS_1": range(len(dates))}, index=[8, 3, 5, 1, 0])
+        indexed = frame.drop(columns="Date").set_axis(pd.to_datetime(dates, format="%d/%m/%Y"))
+        for mode, expected in (("event", [0, 1, 2]), ("calendar", [1, 2])):
+            for rows in (frame, indexed):
+                with self.subTest(mode=mode, index=type(rows.index)), patch.object(C, "INDEX_MODE", mode):
+                    with self.assertRaises(ValueError) as caught:
+                        DU._parse_and_set_datetime_index(rows)
+                    self.assertEqual(str(caught.exception), "Out-of-order date at input row position 3.")
+                    ordered = DU._parse_and_set_datetime_index(rows.iloc[:3])
+                    self.assertEqual(ordered["TS_1"].tolist(), expected)
+
     def test_invalid_date_stops_without_discarding_row(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad-date.csv"

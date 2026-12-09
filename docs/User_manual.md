@@ -248,6 +248,7 @@ Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7
 
 - The first line is the header. Do not change it.
 - Each line after is one draw.
+- Keep draws in chronological order because loading stops at the first date earlier than the preceding draw and reports its row position (the first draw is position 0).
 - The date format is day/month/year (like `30/05/2017`).
 - `TS_1` to `TS_7` are the seven numbers of that draw.
 
