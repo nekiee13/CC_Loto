@@ -417,6 +417,47 @@ def _render_latest_scoreboard() -> None:
         )
 
 
+    _render_seed_sensitivity(view.raw)
+
+
+def _render_seed_sensitivity(report: dict) -> None:
+    check = report.get("seed_sensitivity")
+    if not check or not check.get("requested_count"):
+        return
+    st.subheader("Strategy seed sensitivity")
+    st.caption(f"Variation in historical net EUR per draw across strategy seeds. "
+               f"The advisory cutoff is a population SD above €{check['threshold_sd_eur_per_draw']:g} per draw.")
+    for strategy, measured in check["strategies"].items():
+        st.write(f"{strategy} · {measured['status']}")
+        if measured["status"] == "not_applicable":
+            continue
+        st.caption(f"{measured['completed_count']}/{check['requested_count']} complete seeds.")
+        if measured["sd_eur_per_draw"] is not None:
+            st.write(f"Population SD €{measured['sd_eur_per_draw']:.6g}/draw; "
+                     f"total-net population variance {measured['variance_eur2']:.6g} EUR².")
+        if measured.get("reason"):
+            st.caption(measured["reason"])
+        if measured["eligibility_flipped"] is None:
+            st.caption("Cross-fold eligibility comparison unavailable.")
+        else:
+            outcome = "changed" if measured["eligibility_flipped"] else "stayed the same"
+            st.write(f"Eligibility {outcome} across seeds.")
+            for name, seeds in measured["gate_flips"].items():
+                if seeds:
+                    st.caption(f"{name} changed at seeds {', '.join(map(str, seeds))}.")
+        observations = []
+        for sample in measured["observations"]:
+            row = {key: sample[key] for key in ("seed", "net_eur", "net_eur_per_draw", "eligible")}
+            row.update(sample.get("gates") or {})
+            reasons = [f"Fold {fold['fold']} · {fold['reason']}" for fold in sample["folds"] if fold.get("reason")]
+            if sample.get("reason"):
+                reasons.append(sample["reason"])
+            if reasons:
+                row["unavailable_reason"] = " / ".join(reasons)
+            observations.append(row)
+        st.dataframe(pd.DataFrame(observations), hide_index=True)
+
+
 def _render_walkforward(path: Path) -> None:
     import altair as alt
     import json
@@ -461,6 +502,7 @@ def _render_walkforward(path: Path) -> None:
     st.dataframe(rows, hide_index=True)
     st.download_button("Download fold results (CSV)", csv_bytes, file_name=path.with_suffix(".csv").name,
                        mime="text/csv")
+    _render_seed_sensitivity(report)
 
 
 def page_optimize(status: "project_state.ProjectStatus") -> None:
@@ -484,6 +526,9 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
         seed = st.number_input("Random seed — `--seed`", value=123, step=1, key="opt_seed")
         validation = st.selectbox("Evaluation", ["single-split", "walk-forward"])
         windows = {}
+        if st.checkbox("Check strategy seed sensitivity"):
+            windows["seed_check"] = st.number_input("Total strategy seeds (including primary)", min_value=2,
+                                                    max_value=32, value=2)
         if validation == "walk-forward":
             windows["fold_train_size"] = st.number_input("Training draws per fold", min_value=1, value=20)
             windows["fold_eval_size"] = st.number_input("Evaluation draws per fold", min_value=1, value=5)

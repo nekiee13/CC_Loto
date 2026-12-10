@@ -94,6 +94,7 @@ class WalkForwardPage(unittest.TestCase):
         cmd = runner.build_command("optimize", {"validation": "walk-forward", "fold_train_size": 3,
                                                 "fold_eval_size": 2})
         self.assertEqual(cmd[-6:], ["--validation", "walk-forward", "--fold-train-size", "3", "--fold-eval-size", "2"])
+        self.assertEqual(runner.build_command("optimize", {"seed_check": 3})[-2:], ["--seed-check", "3"])
         path = self.root / "job.log"
         path.write_text("[OPT][walk-forward] progress: 1/4\n[OPT][greedy] progress: 25/25 | eta=00:00:00\n")
         from unittest.mock import Mock
@@ -120,7 +121,7 @@ class WalkForwardPage(unittest.TestCase):
         from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
         from tests._util import chdir
         with chdir(self.root):
-            cfg = OptConfig(validation="walk-forward", fold_train_size=3, fold_eval_size=2, optimizer="greedy",
+            cfg = OptConfig(validation="walk-forward", fold_train_size=3, fold_eval_size=2, optimizer="bandit", seed_check=2,
                             max_tickets_per_draw=1, baseline_seeds=2, quiet=True)
             write_statgrid_run_shards(make_synthetic_statgrid(SyntheticGridSpec(n_steps=7)), cfg.exports_dir / "fixture")
             _run_optimize(cfg)
@@ -128,6 +129,14 @@ class WalkForwardPage(unittest.TestCase):
         self.check_chart(latest_walkforward(self.opt))
         self.assertTrue(any("Legacy scoreboard" in sub.value for sub in self.app.subheader))
         self.assertTrue(any("No strategy recommended" in item.value for item in self.app.info))
+        self.assertTrue(any(item.value == "Strategy seed sensitivity" for item in self.app.subheader))
+        self.assertTrue(any("Eligibility stayed the same" in item.value for item in self.app.markdown))
+        seed_table, = [table.value for table in self.app.dataframe if "net_eur_per_draw" in table.value]
+        self.assertEqual(list(seed_table.seed), [123, 124])
+        report = json.loads(latest_walkforward(self.opt).read_text())
+        observations = report["seed_sensitivity"]["strategies"]["bandit"]["observations"]
+        for row, sample in zip(seed_table.to_dict("records"), observations, strict=True):
+            self.assertEqual({name: row[name] for name in sample["gates"]}, sample["gates"])
         from tests.integration.test_u6_evaluation import run_three_hit_grid
         with chdir(self.root):
             run_three_hit_grid()

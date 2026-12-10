@@ -583,9 +583,16 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
     log.info("[OPT] Writing final summary...")
     t_sum = time.monotonic()
     distribution = baseline_distribution(cfg, value_pools, n_draws=len(eval_steps))
+    from opt.opt_seed_check import replay_slice, summarize_seed_check
+    replicas = {}
+    if getattr(cfg, "seed_check", None) is not None:
+        seeds = range(cfg.seed, cfg.seed + cfg.seed_check)
+        replicas = replay_slice(cfg, seeds, grid, engine, train_steps, eval_steps, all_diag_rows,
+                                state.get("seed"), resumed=bool(state.get("resuming")), baseline=baseline)
+    seed_summary = None if rolling else summarize_seed_check(cfg, [(1, len(eval_steps), replicas)])
     board = write_final_summary(
         cfg, opt_run_id, run_id, grid_fp, slice_info, results, diag_df, calib_df,
-        baseline=baseline, distribution=distribution, control_seed=int(cfg.seed),
+        baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 
@@ -601,6 +608,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
             "fit_rows": engine.fit_info.n_train_rows,
             "truth_history_ids": _truth_tables.steps_ordered,
             "baseline_pool_rows": sum(map(len, value_pools.values())),
+            **({"strategy_seed_observations": replicas} if replicas else {}),
         }
 
 

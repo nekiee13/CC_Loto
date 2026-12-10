@@ -9,6 +9,7 @@ from statistics import mean, median, pstdev
 import pandas as pd
 
 from .opt_stability import evaluate_strategies
+from .opt_seed_check import summarize_seed_check
 
 
 _METRICS = (
@@ -99,8 +100,10 @@ def publish_walkforward(cfg, invocation, run_id, grid_hash, plan, completed):
     planned = [fold["fold"] for fold in plan.get("folds", folds)]
     evaluation = evaluate_strategies(rows, planned, strategies, max_width_per_draw=cfg.max_edge_width_per_draw,
                                      max_ece=cfg.max_edge_ece)
+    seed_summary = summarize_seed_check(cfg, [(f["fold"], len(f["eval_steps_dataset_index"]),
+                                               f.pop("strategy_seed_observations", {})) for f in folds])
     return _write_completed(cfg.opt_dir, invocation, dict(
         validation="walk-forward", run_id=invocation, grid_run_id=run_id, expanded_grid_sha256=grid_hash,
         train_size=cfg.fold_train_size, eval_size=cfg.fold_eval_size, dropped_tail=plan["dropped_tail"],
-        folds=folds, rows=rows, aggregates=aggregates, strategy_evaluation=evaluation,
+        folds=folds, rows=rows, aggregates=aggregates, strategy_evaluation=evaluation, seed_sensitivity=seed_summary,
     ))

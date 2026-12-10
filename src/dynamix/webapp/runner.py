@@ -69,6 +69,8 @@ def _flags_for(action: str, o: Dict[str, object]) -> List[str]:
         if o.get("validation") == "walk-forward":
             flags += ["--validation", "walk-forward", "--fold-train-size", str(o["fold_train_size"]),
                       "--fold-eval-size", str(o["fold_eval_size"])]
+        if o.get("seed_check") is not None:
+            flags += ["--seed-check", str(o["seed_check"])]
         if o.get("seed") is not None:
             flags += ["--seed", str(int(o["seed"]))]
         return flags

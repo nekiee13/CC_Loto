@@ -160,9 +160,17 @@ class OptConfig:
     validation: str = "single-split"
     fold_train_size: Optional[int] = None
     fold_eval_size: Optional[int] = None
+    seed_check: Optional[int] = None
 
     def __post_init__(self) -> None:
         from math import isfinite
+        if self.seed_check is not None:
+            if self.action != "optimize":
+                raise ValueError("--seed-check requires --action optimize")
+            if type(self.seed_check) is not int or not 2 <= self.seed_check <= 32:
+                raise ValueError("--seed-check must be an integer from 2 to 32 total seeds")
+            if type(self.seed) is not int or not 0 <= self.seed <= 2**32 - self.seed_check:
+                raise ValueError("--seed-check sequence must fit unsigned 32-bit seeds")
         if self.validation == "walk-forward":
             if self.action != "optimize":
                 raise ValueError("--validation walk-forward requires --action optimize")
@@ -341,6 +349,11 @@ def parse_args() -> argparse.Namespace:
 
     # misc
     p.add_argument("--seed", type=int, default=123)
+    p.add_argument("--seed-check", type=int, metavar="N",
+                   help="Optimize only: check 2-32 consecutive strategy seeds including --seed. "
+                        "Works with single-split (including resume) and walk-forward. "
+                        "Reports population SD of net EUR per draw and walk-forward eligibility flips. "
+                        "Greedy and MILP are not rerun. Omit to disable.")
     p.add_argument("--max-edge-width-per-draw", type=float, default=OptConfig.max_edge_width_per_draw)
     p.add_argument("--max-edge-ece", type=float, default=OptConfig.max_edge_ece)
     p.add_argument("--baseline-seeds", type=int, default=OptConfig.baseline_seeds,
@@ -430,6 +443,7 @@ def build_config(args: argparse.Namespace) -> OptConfig:
 
         # misc
         seed=int(args.seed),
+        seed_check=getattr(args, "seed_check", None),
         max_edge_width_per_draw=getattr(args, "max_edge_width_per_draw", OptConfig.max_edge_width_per_draw),
         max_edge_ece=getattr(args, "max_edge_ece", OptConfig.max_edge_ece),
         baseline_seeds=getattr(args, "baseline_seeds", OptConfig.baseline_seeds),

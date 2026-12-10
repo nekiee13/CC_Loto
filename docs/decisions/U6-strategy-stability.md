@@ -90,3 +90,26 @@ Neither supplies a missing input to the three U6 gates.
   124. Both play two tickets on each of four EVAL draws with the same fit.
 
 All figures describe constructed historical evaluations.
+
+## Seed replay and checkpoint compatibility
+
+The observation for each seed is the sum of its strategy net EUR over the
+same planned EVAL draws. Dividing by the common draw count before comparing
+seeds gives the same population SD per draw as dividing their total-net
+population SD by that count. The report retains total-net variance (EUR²),
+variance of net per draw ((EUR/draw)²), per-draw SD, the seed sequence and
+the observations. The primary checkpoint identity stays unchanged. Resume
+verifies both the recorded seed and the primary draw diagnostics against a
+fresh replay before treating cached economics as the primary observation.
+Replica strategy state is private memory. A failed replica can leave its
+own observation unavailable while primary output, checkpoint and discovery
+continue normally.
+
+On the seven-draw two-candidate fixture with three TRAIN draws, two tickets,
+overlap cap 7, beam 25, evolutionary population 2 and one generation, seeds
+125 and 126 chose different TRAIN winners and returned €2,099,984 and
+€3,999,984 on the four EVAL draws. The fitted engine and both windows were
+identical. On a separate calibration fixture, two seeds with the same EVAL
+profits and success labels had different portfolio probabilities. U1
+recomputed ECE from the observations and U6 reported a calibration and
+eligibility flip even though net variance was zero.

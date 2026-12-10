@@ -191,6 +191,7 @@ def write_final_summary(
     baseline: Dict[str, Any] | None = None,
     distribution: Dict[str, Any] | None = None,
     control_seed: int | None = None,
+    seed_sensitivity: Dict[str, Any] | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
@@ -254,6 +255,8 @@ def write_final_summary(
         },
     }
 
+    if seed_sensitivity is not None:
+        summary["seed_sensitivity"] = seed_sensitivity
     out = cfg.opt_dir / "summary_current.json"
     out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 

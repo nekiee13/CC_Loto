@@ -164,6 +164,42 @@ edge. JSON includes fold-level inputs, exclusions, score components, gates
 and formula version. The fold table and CSV retain edge in total EUR.
 A historical recommendation can lose money. Forecast uses its configured portfolio.
 
+### Checking how much the strategy seed matters
+
+In Optimize & Score, open Advanced settings and enable **Check strategy seed
+sensitivity**, or add `--seed-check N` to an optimize command. For example,
+`--optimizer bandit --seed 123 --seed-check 3` checks 123, 124 and 125.
+N is the total number of seeds, from 2 through 32. The entire sequence must
+fit unsigned 32-bit integers. Omit the option for the ordinary evaluation.
+The option works on single-split and walk-forward optimize. Forecast rejects
+it. Direct Python callers use `OptConfig(seed_check=3)`.
+
+The check varies only bandit's arm sampling or evolutionary's TRAIN search.
+Each replay starts with fresh strategy state and shares the same grid, fit,
+draws, ticket budget, economics, original random control and bootstrap seed.
+Greedy and MILP (including its greedy fallback) are marked inapplicable.
+Select evo explicitly to check it. For a single-split resume, the check
+verifies the primary seed and reproduces cached primary selections before
+including them. Walk-forward continues to require a fresh run.
+
+For each seed the report sums strategy net EUR over all evaluated draws.
+It gives population variance in EUR² and population standard deviation
+divided by the evaluated draw count in EUR/draw. Above €0.05/draw it flags
+**SEED_SENSITIVE**. Across 80 draws, seed totals of −€2 and +€6 give
+16 EUR² variance and €4 standard deviation. At exactly €0.05/draw, the
+result is at the cutoff and remains unflagged. A large swing can justify caution even
+when every seed passes. Conversely, a seed can change a calibration decision
+even with identical profits. The walk-forward report shows each seed's gate
+results and any change from primary eligibility. Single-split and one-fold
+reports lack a cross-fold eligibility comparison.
+
+The check is advisory and measures dependence on the strategy's random
+choices for this historical replay. It cannot establish skill or luck.
+If a replica fails or its draw or ticket coverage differs, the primary
+evaluation stays available. Inspect the failed seed and fold in JSON. The
+run withholds dispersion across incomplete replicas. Retry the evaluation
+with the same seeds to repeat the check.
+
 ---
 
 ## 2. Words to know
