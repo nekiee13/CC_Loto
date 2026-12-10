@@ -737,6 +737,8 @@ def _run_forecast(cfg) -> None:
     report["slice_info"] = slice_info
     report["config_identity"] = cfg.config_identity()
     report["base_params"] = cfg.base_strategy_params()
+    report["historical_recommendation_status"] = "not_evaluated_forecast"
+    log.info("[OPT][forecast] Forecast uses the configured portfolio. Cross-fold evaluation requires optimize.")
     if state.get("resuming") and state.get("stages") and state.get("selection_policy") != SELECTION_POLICY:
         report["attached_backtest_policy"] = "legacy_truth_assisted"
         log.warning("[OPT][forecast] Attached checkpoint contains legacy truth-assisted backtest scores.")

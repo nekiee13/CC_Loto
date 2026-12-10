@@ -60,6 +60,35 @@ class WalkForwardPage(unittest.TestCase):
         path.write_text(json.dumps(dict(rows=rows, aggregates=[dict(strategy="greedy", mean_edge_eur=2)])))
         pd.DataFrame(rows).to_csv(path.with_suffix(".csv"), index=False)
         self.check_chart(path)
+        self.assertTrue(any("predates strategy recommendations" in item.value for item in self.app.info))
+
+    def test_historical_recommendation_and_reasons(self):
+        path = self.opt / "walkforward_summary_render.json"
+        row = dict(fold=1, strategy="bandit", edge_eur=3., verdict="ROBUST_EDGE")
+        pd.DataFrame([row]).to_csv(path.with_suffix(".csv"), index=False)
+        candidate = dict(strategy="bandit", score=.304, positive_votes=2, planned_folds=3,
+                         gates={"ci_majority": {"passed": True, "reason": "Two qualifying intervals."}})
+        evaluation = dict(recommended_strategies=["bandit"], reason="Highest eligible stability score.",
+                          candidates=[candidate])
+        report = dict(rows=[row], aggregates=[{"strategy": "bandit"}], strategy_evaluation=evaluation)
+        path.write_text(json.dumps(report))
+        self.check_chart(path)
+        self.assertTrue(any("Recommended historical strategy: bandit" in item.value for item in self.app.success))
+        self.assertTrue(any("Two qualifying intervals" in item.value for item in self.app.caption))
+        self.assertTrue(any("can lose money" in item.value for item in self.app.caption))
+        evaluation.update(recommended_strategies=["bandit", "greedy"],
+                          candidates=[candidate, dict(candidate, strategy="greedy")])
+        path.write_text(json.dumps(report))
+        self.app.run()
+        self.assertTrue(any("Tied historical recommendations: bandit, greedy" in item.value for item in self.app.success))
+        candidate.update(positive_votes=1)
+        candidate["gates"]["ci_majority"].update(passed=False, reason="Only one qualifying interval.")
+        evaluation.update(recommended_strategies=[], candidates=[candidate], reason="No candidate passed all gates.")
+        path.write_text(json.dumps(report))
+        self.app.run()
+        self.assertFalse(self.app.exception)
+        self.assertTrue(any("No strategy recommended" in item.value for item in self.app.info))
+        self.assertTrue(any("Only one qualifying interval" in item.value for item in self.app.caption))
 
     def test_subprocess_arguments_and_nested_progress(self):
         cmd = runner.build_command("optimize", {"validation": "walk-forward", "fold_train_size": 3,
@@ -98,3 +127,10 @@ class WalkForwardPage(unittest.TestCase):
         (self.opt / "summary_current.json").write_text(json.dumps({"scoreboard": {"greedy": {"edge_eur": 9}}}))
         self.check_chart(latest_walkforward(self.opt))
         self.assertTrue(any("Legacy scoreboard" in sub.value for sub in self.app.subheader))
+        self.assertTrue(any("No strategy recommended" in item.value for item in self.app.info))
+        from tests.integration.test_u6_evaluation import run_three_hit_grid
+        with chdir(self.root):
+            run_three_hit_grid()
+        self.app.run()
+        self.assertFalse(self.app.exception)
+        self.assertTrue(any("Recommended historical strategy: greedy" in item.value for item in self.app.success))

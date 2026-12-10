@@ -133,6 +133,37 @@ deviation of €4. A single included fold has zero dispersion; with none, all
 five measures are blank. Confidence intervals belong to individual folds.
 Adjacent folds may share training history.
 
+### Reading a historical strategy recommendation
+
+The walk-forward report compares only the strategies evaluated in that run.
+It names the highest-scoring strategy that passes all three checks. An exact
+tie names every passing leader. Display rounding can hide small differences.
+“No strategy recommended” means no candidate passed every check. An older
+report can predate this evaluation. A single split or one planned fold has
+insufficient evidence for a cross-fold recommendation.
+
+* **Positive intervals.** More than half of all planned folds must have a
+  strictly positive lower edge bound, at least ten draws, and a nonzero
+  interval width within the configured limit. Two qualifying folds out of
+  five do not pass. Each fold uses its original seed's random control.
+* **Calibration.** Every fold must have measured portfolio calibration.
+  The equally weighted mean of the strategy's fold ECE values must be at
+  most the run's ECE limit (default 0.10). Each draw uses the hit threshold
+  chosen for that portfolio, including a bandit's selected arm.
+* **Stability.** Each strategy needs valid, matched economics and measured
+  calibration on every planned fold, with at least two folds. Divide each
+  fold's total edge by its draw count and by €1 per draw to obtain x.
+  Convert x to x/(1+|x|). The dimensionless score is the mean of these
+  bounded values minus half their population standard deviation minus mean
+  fold ECE. It must exceed zero. This rewards steady historical gains and
+  limits the influence of a single jackpot. At +€4 per ten draws in every
+  fold and ECE 0.05, the score is about 0.236.
+
+Compare scores within the same run because stake and ticket count affect the
+edge. JSON includes fold-level inputs, exclusions, score components, gates
+and formula version. The fold table and CSV retain edge in total EUR.
+A historical recommendation can lose money. Forecast uses its configured portfolio.
+
 ---
 
 ## 2. Words to know

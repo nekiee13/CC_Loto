@@ -305,6 +305,7 @@ def _render_latest_tickets() -> None:
 def page_forecast(status: "project_state.ProjectStatus") -> None:
     st.header("3. Forecast")
     st.write("Make up to 5 tickets for the next draw (Steps 3 and 5b).")
+    st.caption("Forecast uses the configured portfolio. Use Optimize & Score to evaluate strategies across historical folds.")
 
     if not status.has_training:
         st.warning(
@@ -353,6 +354,10 @@ def _render_latest_scoreboard() -> None:
     else:
         st.subheader("Legacy scoreboard")
         st.caption("Historical selection used realized candidate errors. Rerun optimize to measure prospective performance.")
+    if view.raw.get("cross_fold_status") == "single_split":
+        st.caption("A single split supplies one evaluation window. Cross-fold recommendations require walk-forward evaluation.")
+    elif "cross_fold_status" not in view.raw:
+        st.caption("This scoreboard predates cross-fold recommendations.")
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
     for row in rows:
@@ -425,6 +430,26 @@ def _render_walkforward(path: Path) -> None:
     except (OSError, KeyError, ValueError) as exc:
         st.warning(f"Could not read walk-forward results: {exc}")
         return
+    evaluation = report.get("strategy_evaluation")
+    if evaluation is None:
+        st.info("This walk-forward report predates strategy recommendations.")
+    else:
+        leaders = evaluation["recommended_strategies"]
+        if not leaders:
+            st.info(f"No strategy recommended. {evaluation['reason']}")
+        elif len(leaders) > 1:
+            st.success(f"Tied historical recommendations: {', '.join(leaders)}. {evaluation['reason']}")
+        else:
+            st.success(f"Recommended historical strategy: {leaders[0]}. {evaluation['reason']}")
+        st.caption(f"Compared {len(evaluation['candidates'])} historical strategies. A recommended strategy can lose money. "
+                   "Forecast uses its own configured portfolio.")
+        for candidate in evaluation["candidates"]:
+            score = candidate["score"]
+            displayed = "unavailable" if score is None else f"{score:.6g}"
+            st.write(f"{candidate['strategy']} · stability {displayed} · "
+                     f"{candidate['positive_votes']}/{candidate['planned_folds']} positive folds")
+            for gate in candidate["gates"].values():
+                st.caption(gate["reason"])
     st.dataframe(aggregate, hide_index=True)
     chart = alt.Chart(rows).mark_point(size=70).encode(
         x=alt.X("fold:O", title="Fold"),

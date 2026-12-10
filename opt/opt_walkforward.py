@@ -8,6 +8,8 @@ from statistics import mean, median, pstdev
 
 import pandas as pd
 
+from .opt_stability import evaluate_strategies
+
 
 _METRICS = (
     "net_eur", "baseline_net_eur", "edge_eur", "net_eur_ci_low", "net_eur_ci_high",
@@ -94,8 +96,11 @@ def publish_walkforward(cfg, invocation, run_id, grid_hash, plan, completed):
             row.update(included=reason is None, exclusion_reason=reason)
         aggregates.append(dict(strategy=strategy, planned_folds=len(subset), observed_folds=observed,
                                included_folds=len(edges), **edge_statistics(edges)))
+    planned = [fold["fold"] for fold in plan.get("folds", folds)]
+    evaluation = evaluate_strategies(rows, planned, strategies, max_width_per_draw=cfg.max_edge_width_per_draw,
+                                     max_ece=cfg.max_edge_ece)
     return _write_completed(cfg.opt_dir, invocation, dict(
         validation="walk-forward", run_id=invocation, grid_run_id=run_id, expanded_grid_sha256=grid_hash,
         train_size=cfg.fold_train_size, eval_size=cfg.fold_eval_size, dropped_tail=plan["dropped_tail"],
-        folds=folds, rows=rows, aggregates=aggregates,
+        folds=folds, rows=rows, aggregates=aggregates, strategy_evaluation=evaluation,
     ))

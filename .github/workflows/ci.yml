@@ -68,7 +68,7 @@ jobs:
           }
           check_page test_health_page 2
           check_page test_optimize_page 4
-          check_page test_walkforward_page 3
+          check_page test_walkforward_page 4
           check_page test_range_warning 1
           check_page test_gui_smoke 2
 

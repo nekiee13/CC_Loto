@@ -221,6 +221,8 @@ def write_final_summary(
     summary = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "selection_policy": SELECTION_POLICY,
+        "cross_fold_status": "fold_component" if getattr(cfg, "validation", None) == "walk-forward"
+                             else "single_split",
         "opt_run_id": opt_run_id,
         "grid_run_id": grid_run_id,
         "code_version": cfg.code_version,
