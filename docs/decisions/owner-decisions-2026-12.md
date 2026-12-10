@@ -1,0 +1,72 @@
+# Owner decisions, 9–10 December 2026
+
+This file records the owner's decisions from the Claude Code owner session on 9 and 10 December 2026. Each entry quotes the owner's words exactly, then states what the decision means. Engineering detail lives in the per-epic decision records, `U2-walk-forward.md` and `U6-strategy-stability.md`.
+
+## U1 — scoreboard uncertainty
+
+> u1 accepted as finished
+
+U1 (scoreboard intervals, seeded baseline distributions, evidence verdicts and their display) is accepted as a finished milestone.
+
+## U2 — walk-forward evaluation
+
+> A. Fix both modes / B. Recommended solution accepted / C. Recommended solution accepted
+
+- **A.** Ticket selection must not use the outcome it is scored against, in both walk-forward and the normal single-split mode.
+- **B.** The evolutionary strategy is tuned on TRAIN draws only, and its winner is scored once on EVAL.
+- **C.** Fold totals combine only folds with matched exposure, a valid sample and a finite edge, and report counts and exclusion reasons.
+
+> Owner decision - fix both modes. Owner directly informed codex.
+
+This reaffirms A and settles an earlier reading that the single-split mode should stay unchanged.
+
+> 1. U2 first / 2. Apply that small fix / 3. Agree. Stop loading on out-of-order dates.
+
+Work order: U2 first, then decision 6, then decision 7.
+
+> Owner accepts U2 as finished.
+
+U2 is accepted as a finished milestone. It was published as `e698d02` with the follow-up fix `d99e148`.
+
+## scikit-learn version cap
+
+> Cap scilit-learn
+
+scikit-learn is limited to `>=1.3,<1.11` in `pyproject.toml` and `requirements.txt`. Moving to a newer release is a deliberate change made together with the lockfile. This was prompted by scikit-learn 1.10.0 removing a parameter the optimizer passed. Published as `0d67e64`.
+
+## Decision 6 — web page tests in hosted CI
+
+> yes, inform codex to start decision 6
+
+The blocking hosted Streamlit job runs the Health, Optimize, walk-forward, range-warning and GUI smoke page tests. It fails unless each module runs its exact expected number of tests with none skipped. Published as `cd00dcd`.
+
+## Decision 7 — out-of-order dates
+
+> yes, inform codex to start decision 7
+
+> yes  *(publication of the decision 7 commit)*
+
+Loading stops with an error when a draw's date is earlier than the previous draw's. The error gives only the row position, counted from 0, and never the date or values. Draws on the same date remain valid. Published as `a8afdea`.
+
+## U6 — strategy stability and recommendation
+
+> accept recommendations and write them down.
+
+The owner accepted these four recommendations:
+
+1. **Seed sensitivity.** Measure how much a seed-dependent strategy's total net varies across seeds, per evaluated draw (population SD divided by evaluated draws). Flag it when that exceeds €0.05 per draw (€4 total over 80 draws). Exactly €0.05 is not flagged. Also report whether any seed changes the strategy's pass/fail outcome. The flag is advisory.
+2. **Exact ties.** When every exactly tied leader passes all gates, recommend all of them as equivalent, with a distinct reason. "No recommendation" is reserved for runs in which no strategy passes.
+3. **Coverage.** A strategy is eligible only with complete matched economics and measured calibration on every planned fold. A missing fold counts against it.
+4. **Start U6.** U6 proceeds with these rules. Codex reports that the owner separately told it directly to "Implement the full U6 epic".
+
+U6 was published in two commits. `5842cb6` added strategy stability evaluation and walk-forward recommendations. `58b62d8` added the opt-in strategy seed sensitivity check.
+
+> yes, accept U6 and have codex commit the decisions file
+
+U6 is accepted as a finished milestone. Codex commits this decisions file as a separate, reviewed change.
+
+## Standing rule restated this session
+
+> All pushing is on codex
+
+Codex performs every push. Claude Code reviews and verifies and never pushes.
