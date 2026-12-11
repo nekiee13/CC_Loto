@@ -76,6 +76,23 @@ class TestOptimizeResults(unittest.TestCase):
                       "baseline_percentile"):
             self.assertEqual(parsed[field], row[field], field)
 
+    def test_positive_verdict_requires_finite_edge_bounds(self) -> None:
+        path = self._tmp() / "summary_current.json"
+        bounds = {"edge_eur_ci_low": 1.0, "edge_eur_ci_high": 3.0}
+        for field in bounds:
+            for value in (bounds[field], float("nan"), float("inf"), float("-inf")):
+                with self.subTest(field=field, value=value):
+                    metrics = dict(bounds, verdict="ROBUST_EDGE")
+                    metrics[field] = value
+                    path.write_text(json.dumps({"scoreboard": {"greedy": metrics}}), encoding="utf-8")
+                    view = opt_results.load_summary(path)
+                    self.assertTrue(view.ok, view.error)
+                    row, = view.scoreboard_rows()
+                    finite = value == bounds[field]
+                    self.assertEqual(row["verdict"], "ROBUST_EDGE" if finite else "Unavailable")
+                    self.assertEqual(view.any_edge(), finite)
+                    self.assertEqual(row[field], bounds[field] if finite else None)
+
     def test_missing_file(self) -> None:
         view = opt_results.load_summary(self._tmp() / "nope.json")
         self.assertFalse(view.ok)
