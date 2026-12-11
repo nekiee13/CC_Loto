@@ -1,0 +1,2 @@
+run_id,dataset_index,step_num,step_label,step_date,ts,model,rounding_id,pred,rounded,true,hit,abs_err,window_rounds,index_mode,export_mode,rounding_ids
+example,42,7,step_7,2026-01-01,TS_1,DynaMix,1,-1.25,-1,3,0,4.25,100,absolute,full,"1,2"

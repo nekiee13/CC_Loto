@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import bisect
-import gzip
 import hashlib
 import json
 import math
@@ -12,26 +11,14 @@ from numbers import Integral
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-import numpy as np
 import pandas as pd
 
 from dynamix.lottery_rules import validate_truth_value
+from dynamix.statgrid_schema import (
+    INT_COLS, REQUIRED_COLS, detect_schema, expand_deduped_grid, normalize_parts, read_part,
+)
 
 from .opt_config import OptConfig
-
-# Columns required by the optimizer pipeline
-REQUIRED_COLS: Set[str] = {
-    "dataset_index",
-    "ts",
-    "model",
-    "rounding_id",
-    "rounded",
-    "true",
-    "hit",
-    "pred",
-    "abs_err",
-}
-INT_COLS = ("dataset_index", "rounding_id", "rounded", "true", "hit", "step_num", "window_rounds")
 
 
 def list_run_ids(cfg: OptConfig) -> List[str]:
@@ -44,187 +31,18 @@ def list_run_ids(cfg: OptConfig) -> List[str]:
     return sorted([p.name for p in root.iterdir() if p.is_dir()])
 
 
-def expand_deduped_grid(grid: pd.DataFrame) -> pd.DataFrame:
-    """
-    Re-expand a distinct-value (E7.1) grid back to legacy per-rounding-mode rows.
-
-    A deduped grid (produced by ``build_candidate_grid_rows_deduped``) stores one row per
-    distinct ``(dataset_index, ts, model, rounded)`` value, carrying the set of rounding ids
-    that produced it in a ``rounding_ids`` column. The optimizer's candidate features
-    (``consensus_count``, abs_err percentile, rank) depend on row multiplicity, so the grid
-    must be expanded back to exactly one row per rounding id before scoring.
-
-    If ``rounding_ids`` is absent the grid is already legacy-shaped and is returned unchanged
-    (pass-through). Otherwise each row is exploded into one row per id, ``rounding_id`` is set
-    to that id, the ``rounding_ids`` column is dropped, and rows are re-sorted to the legacy
-    emission order: cells in first-appearance (TS_LIST x MODEL_NAMES) order, values ascending
-    by ``rounding_id`` within each cell. This reproduces the legacy grid byte-for-byte.
-    """
-    if "rounding_ids" not in grid.columns:
-        return grid
-
-    work = grid.copy()
-    work["rounding_id"] = work["rounding_ids"].apply(
-        lambda s: [int(x) for x in str(s).split(",") if str(x).strip() != ""]
-    )
-    work = work.drop(columns=["rounding_ids"])
-    work = work.explode("rounding_id", ignore_index=True)
-    work["rounding_id"] = pd.to_numeric(work["rounding_id"], errors="coerce").astype(int)
-
-    # Restore legacy ordering: group cells by first appearance, sort ids ascending within cell.
-    work["_grp"] = work.groupby(["dataset_index", "ts", "model"], sort=False).ngroup()
-    work = work.sort_values(["_grp", "rounding_id"], kind="stable").drop(columns=["_grp"])
-    work = work.reset_index(drop=True)
-    return work
-
-
 def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
-    """
-    Loads a StatGrid run folder:
-        Output/Reports/Exports/StatGrid/<run_id>/grid_part_*.csv.gz
-
-    Returns:
-        DataFrame containing concatenated parts.
-
-    Notes:
-        - Performs required-column validation.
-        - Applies numeric type coercions for critical columns.
-    """
+    """Load sorted gzip shards, falling back to plain CSV for historical runs."""
     run_dir = Path(cfg.exports_dir) / str(run_id)
-    if not run_dir.exists():
+    if not run_dir.is_dir():
         raise FileNotFoundError(f"StatGrid run dir not found: {run_dir}")
-
-    parts = sorted(run_dir.glob("grid_part_*.csv.gz"))
+    schema = detect_schema(run_dir, "optimizer")
+    parts = sorted(run_dir.glob("grid_part_*.csv.gz")) or sorted(run_dir.glob("grid_part_*.csv"))
     if not parts:
-        # Optional: allow uncompressed single-file fallback
-        parts_csv = sorted(run_dir.glob("grid_part_*.csv"))
-        if parts_csv:
-            parts = parts_csv  # type: ignore[assignment]
-        else:
-            raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
-
-    schema_path = run_dir / "schema.json"
-    schema = json.loads(schema_path.read_text(encoding="utf-8")) if schema_path.exists() else None
-    if schema is not None and "dedupe" in schema and not isinstance(schema["dedupe"], bool):
-        raise ValueError(f"Invalid StatGrid dedupe flag in {schema_path}: {schema['dedupe']!r}")
-
-    loaded_parts: List[Tuple[Path, pd.DataFrame]] = []
-    for p in parts:
-        if p.suffixes[-2:] == [".csv", ".gz"]:
-            with gzip.open(p, "rt", encoding="utf-8") as f:
-                loaded_parts.append((p, pd.read_csv(f)))
-        else:
-            loaded_parts.append((p, pd.read_csv(p)))
-
-    if schema is not None and "dedupe" in schema:
-        expected_ids = schema["dedupe"]
-        if ("rounding_ids" in schema.get("columns", [])) is not expected_ids:
-            raise ValueError(f"StatGrid schema dedupe/columns mismatch: {schema_path}")
-        for path, part in loaded_parts:
-            if ("rounding_ids" in part.columns) is not expected_ids:
-                raise ValueError(
-                    f"StatGrid shard does not match schema dedupe mode: file={path}, "
-                    "column=rounding_ids"
-                )
-    elif any("rounding_ids" in part.columns for _, part in loaded_parts):
-        for path, part in loaded_parts:
-            if "rounding_ids" not in part.columns:
-                raise ValueError(
-                    f"Mixed StatGrid shard headers: file={path}, column=rounding_ids missing"
-                )
-
-    present_int_cols = [c for c in INT_COLS if any(c in df.columns for _, df in loaded_parts)]
-    for path, part in loaded_parts:
-        for column in present_int_cols:
-            if column not in part.columns:
-                raise ValueError(
-                    f"Malformed integer StatGrid field: file={path}, row=header, "
-                    f"column={column}, value=<missing column>"
-                )
-            numeric = pd.to_numeric(part[column], errors="coerce")
-            values = numeric.to_numpy(dtype=float)
-            valid = np.isfinite(values) & (values == np.trunc(values)) & (
-                values >= -(2**63)
-            ) & (values < 2**63)
-            bad_rows = np.flatnonzero(~valid)
-            if len(bad_rows):
-                row = int(bad_rows[0])
-                raw_value = part.iloc[row][column]
-                if isinstance(raw_value, np.generic):
-                    raw_value = raw_value.item()
-                raise ValueError(
-                    f"Malformed integer StatGrid field: file={path}, row={row + 2}, "
-                    f"column={column}, value={raw_value!r}"
-                )
-            part[column] = numeric.astype("int64")
-        if "ts" in part.columns and "true" in part.columns:
-            for row, (ts, value) in enumerate(zip(part["ts"], part["true"])):
-                validate_truth_value(value, str(ts), context=f"file={path}, row={row + 2}, column=true")
-        for column in ("pred", "abs_err"):
-            if column not in part.columns:
-                continue
-            numeric = pd.to_numeric(part[column], errors="coerce")
-            values = numeric.to_numpy(dtype=float)
-            bad_rows = np.flatnonzero(~np.isfinite(values))
-            if len(bad_rows):
-                row = int(bad_rows[0])
-                raise ValueError(
-                    f"Invalid StatGrid float: file={path}, row={row + 2}, "
-                    f"column={column}, value={part.iloc[row][column]!r}"
-                )
-            part[column] = numeric.astype(float)
-        if "rounding_ids" in part.columns:
-            valid_ids = part["rounding_ids"].astype(str).str.fullmatch(
-                r"\s*[+-]?\d+(?:\s*,\s*[+-]?\d+)*\s*"
-            )
-            bad_rows = np.flatnonzero(~valid_ids.to_numpy())
-            if len(bad_rows):
-                row = int(bad_rows[0])
-                raise ValueError(
-                    f"Malformed integer StatGrid field: file={path}, row={row + 2}, "
-                    f"column=rounding_ids, value={part.iloc[row]['rounding_ids']!r}"
-                )
-
-    grid = pd.concat([df for _, df in loaded_parts], axis=0, ignore_index=True)
-    if (
-        schema is not None
-        and schema.get("schema_version") == "1.1"
-        and "dedupe" not in schema
-        and "rounding_ids" not in grid.columns
-        and {"dataset_index", "ts", "model", "rounding_id"}.issubset(grid.columns)
-    ):
-        # Older v1.1 writers silently dropped rounding_ids in dedupe mode. An ordinary
-        # export emits all seven rounding modes for every present (step, ts, model) cell.
-        # If any cell is incomplete, its lost ids cannot be reconstructed safely.
-        for _, cell in grid.groupby(["dataset_index", "ts", "model"], sort=False):
-            if set(cell["rounding_id"].tolist()) != set(range(1, 8)) or len(cell) != 7:
-                raise ValueError(
-                    f"Ambiguous legacy StatGrid export at {run_dir}: schema 1.1 has no "
-                    "dedupe flag or rounding_ids, and a cell lacks seven rounding modes; "
-                    "re-export this run"
-                )
-    grid = expand_deduped_grid(grid)
+        raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
+    grid = normalize_parts(run_dir, schema, [(path, read_part(path)) for path in parts])
     if grid.empty:
         raise ValueError(f"Loaded grid is empty for run_id={run_id} under {run_dir}")
-
-    missing = sorted(list(REQUIRED_COLS - set(grid.columns)))
-    if missing:
-        raise ValueError(f"Grid missing required columns: {missing}")
-
-    # --- Validated type conversions (no malformed value becomes zero) ---
-    for c in INT_COLS:
-        if c in grid.columns:
-            grid[c] = pd.to_numeric(grid[c], errors="raise").astype(int)
-
-    float_cols = ["pred", "abs_err"]
-    for c in float_cols:
-        if c in grid.columns:
-            grid[c] = pd.to_numeric(grid[c], errors="raise").astype(float)
-
-    str_cols = ["ts", "model", "step_label", "step_date", "run_id", "index_mode", "export_mode"]
-    for c in str_cols:
-        if c in grid.columns:
-            grid[c] = grid[c].astype(str)
 
     # --- Minimal sanity checks ---
     if cfg.ts_list:

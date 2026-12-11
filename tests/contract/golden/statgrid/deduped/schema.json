@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.1",
+  "dedupe": true,
+  "columns": [
+    "run_id",
+    "dataset_index",
+    "step_num",
+    "step_label",
+    "step_date",
+    "ts",
+    "model",
+    "rounding_id",
+    "pred",
+    "rounded",
+    "true",
+    "hit",
+    "abs_err",
+    "window_rounds",
+    "index_mode",
+    "export_mode",
+    "rounding_ids"
+  ]
+}

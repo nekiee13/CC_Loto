@@ -86,6 +86,8 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import pandas as pd
 
+from dynamix.statgrid_schema import detect_schema, normalize_parts, read_part, validate_list_headers
+
 
 # ------------------------
 # Defaults / Paths
@@ -209,35 +211,6 @@ def iter_run_parts(run_dir: Path) -> List[Path]:
 # ------------------------
 # Schema handling
 # ------------------------
-def read_schema_from_run(run_dir: Path) -> Optional[dict]:
-    schema_path = run_dir / "schema.json"
-    if schema_path.exists():
-        try:
-            return json.loads(schema_path.read_text(encoding="utf-8"))
-        except Exception:
-            return None
-    return None
-
-
-def normalize_types(df: pd.DataFrame) -> pd.DataFrame:
-    int_cols = ["dataset_index", "step_num", "rounding_id", "rounded", "true", "hit", "window_rounds"]
-    for c in int_cols:
-        if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype(int)
-
-    float_cols = ["pred", "abs_err"]
-    for c in float_cols:
-        if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce").astype(float)
-
-    str_cols = ["run_id", "step_label", "step_date", "ts", "model", "index_mode"]
-    for c in str_cols:
-        if c in df.columns:
-            df[c] = df[c].astype(str)
-
-    return df
-
-
 def validate_required_columns(cols: Iterable[str], context: str) -> None:
     colset = set(cols)
     missing = [c for c in REQUIRED_COLS if c not in colset]
@@ -321,71 +294,36 @@ class PartWriter:
 # ------------------------
 # Core merge logic
 # ------------------------
-def iter_rows_from_parts(parts: List[Path], keep_columns: List[str]) -> Iterable[pd.DataFrame]:
-    for p in parts:
-        with gzip.open(p, "rt", encoding="utf-8") as f:
-            df = pd.read_csv(f)
-        validate_required_columns(df.columns, context=str(p))
-        df = normalize_types(df)
-        df = df[[c for c in keep_columns if c in df.columns]].copy()
-        yield df
+@dataclass
+class Source:
+    name: str
+    directory: Path
+    schema: dict
+    parts: List[Path]
 
 
-def build_columns_presence_for_runs(
-    run_dirs: List[Path],
-    *,
-    include_db_existing: bool,
-    db_dir: Path,
-) -> Tuple[List[Set[str]], List[Tuple[str, Path]]]:
-    """
-    Returns:
-      - list of column sets for each dataset source (db baseline (optional) + each run)
-      - ordered list of sources for reading: (source_name, dir)
-    """
-    sources: List[Tuple[str, Path]] = []
-    colsets: List[Set[str]] = []
+def inspect_source(name: str, directory: Path, role: str):
+    schema = detect_schema(directory, role)
+    parts = iter_run_parts(directory)
+    headers = [(path, set(read_part(path, header_only=True).columns)) for path in parts]
+    validate_list_headers(schema, headers)
+    for path, columns in headers:
+        validate_required_columns(columns, str(path))
+    common = set.intersection(*(columns for _, columns in headers))
+    return common - {"rounding_ids"}, Source(name, directory, schema, parts)
 
-    if include_db_existing and db_dir.exists() and db_dir.is_dir():
-        sources.append(("__db__", db_dir))
 
-        schema = None
-        try:
-            schema_path = db_dir / "schema.json"
-            if schema_path.exists():
-                schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        except Exception:
-            schema = None
-
-        if schema and isinstance(schema.get("columns"), list):
-            cs = set(str(x) for x in schema["columns"])
-        else:
-            parts = sorted(db_dir.glob("grid_part_*.csv.gz"))
-            if not parts:
-                cs = set(REQUIRED_COLS)
-            else:
-                with gzip.open(parts[0], "rt", encoding="utf-8") as f:
-                    df0 = pd.read_csv(f, nrows=5)
-                cs = set(df0.columns)
-
-        colsets.append(cs)
-
-    for rd in run_dirs:
-        sources.append((rd.name, rd))
-        schema = read_schema_from_run(rd)
-        if schema and isinstance(schema.get("columns"), list):
-            cs = set(str(x) for x in schema["columns"])
-        else:
-            parts = iter_run_parts(rd)
-            with gzip.open(parts[0], "rt", encoding="utf-8") as f:
-                df0 = pd.read_csv(f, nrows=5)
-            cs = set(df0.columns)
-        colsets.append(cs)
-
-    return colsets, sources
+def iter_source_frames(source):
+    # A historical completeness check must see cells spanning shard boundaries.
+    if source.schema["schema_version"] == "1.1" and "dedupe" not in source.schema:
+        yield normalize_parts(source.directory, source.schema, [(p, read_part(p)) for p in source.parts])
+    else:
+        for path in source.parts:
+            yield normalize_parts(source.directory, source.schema, [(path, read_part(path))])
 
 
 def merge_sources_to_db(
-    sources: List[Tuple[str, Path]],
+    sources: List[Source],
     *,
     out_dir_tmp: Path,
     keep_columns: List[str],
@@ -404,20 +342,12 @@ def merge_sources_to_db(
 
     writer = PartWriter(out_dir_tmp, rows_per_part=rows_per_part, columns=keep_columns)
 
-    for source_name, src_dir in sources:
-        if source_name == "__db__":
-            parts = sorted(src_dir.glob("grid_part_*.csv.gz"))
-            if not parts:
-                print("[MERGE] DB baseline selected, but DB has no parts. Continuing.")
-                continue
-        else:
-            parts = iter_run_parts(src_dir)
-
-        print(f"[MERGE] Reading source={source_name} parts={len(parts)} dir={src_dir}")
-
-        sources_used.append({"source": source_name, "dir": str(src_dir), "parts": len(parts)})
-
-        for df in iter_rows_from_parts(parts, keep_columns):
+    for source in sources:
+        source_name = source.name
+        print(f"[MERGE] Reading source={source_name} parts={len(source.parts)} dir={source.directory}")
+        sources_used.append({"source": source_name, "dir": str(source.directory), "parts": len(source.parts)})
+        for frame in iter_source_frames(source):
+            df = frame[keep_columns]
             if df.empty:
                 continue
 
@@ -547,15 +477,11 @@ def main() -> None:
         include_db_existing = (args.mode == "append")
 
         # Compute schema columns as intersection across all inputs (plus required columns).
-        colsets, sources = build_columns_presence_for_runs(
-            run_dirs,
-            include_db_existing=include_db_existing,
-            db_dir=db_dir,
-        )
-
-        # Validate required columns exist in every source.
-        for (src_name, src_dir), cs in zip(sources, colsets):
-            validate_required_columns(cs, context=f"{src_name}:{src_dir}")
+        inputs = []
+        if include_db_existing and db_dir.exists():
+            inputs.append(inspect_source("__db__", db_dir, "append baseline"))
+        inputs.extend(inspect_source(rd.name, rd, "export") for rd in run_dirs)
+        colsets, sources = zip(*inputs)
 
         keep_columns = compute_common_schema_columns(colsets)
 
