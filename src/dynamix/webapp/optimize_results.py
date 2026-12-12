@@ -76,6 +76,16 @@ class SummaryView:
             rows.append(row)
         return rows
 
+    def detector_caption(self) -> str:
+        stamp = self.raw.get("detector_calibration")
+        if not isinstance(stamp, dict):
+            return "Detector calibration evidence unavailable for this historical summary."
+        return (f"Synthetic detector suite {stamp.get('suite', 'unknown')} · "
+                f"{stamp.get('state', 'unavailable')} at summary creation. "
+                f"Tested profile: {stamp.get('tested_profile', 'unknown')}. "
+                f"Last verified pair pass: {stamp.get('last_pass') or 'unavailable'}. "
+                f"Power report: {stamp.get('power_report', 'unavailable')}.")
+
     def any_edge(self) -> bool:
         return any(r["verdict"] in ("WEAK_EDGE", "ROBUST_EDGE") for r in self.scoreboard_rows())
 

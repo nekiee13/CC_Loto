@@ -36,6 +36,9 @@ jobs:
       - name: Measure offline naive demo on base installation
         run: python run_tests.py --layer integration --pattern test_naive_demo.py --verbosity 2
 
+      - name: Measure synthetic detector on base installation
+        run: python run_tests.py --layer integration --pattern test_detector_calibration.py --verbosity 2
+
       - name: Install MILP extra and coverage
         run: |
           python -m pip install --upgrade pip

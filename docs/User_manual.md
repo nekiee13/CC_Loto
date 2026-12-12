@@ -15,6 +15,53 @@ The base installation provides `naive-last` and `naive-freq`. Run
 the optional model families. The Stage 1 table and Stage 2 grid each derive from the
 configured draw history. Stage 3 consumes the grid identified by the demo command.
 
+### Checking a synthetic detector experiment
+
+From an empty working directory, this command writes 200 dated draws to a new file.
+Ball 7 appears in 13% of draws on average. A fair main ball appears in 10%.
+Each of the other 49 main balls shares the remaining four or five places equally.
+The two star positions come from a separate uniform sample.
+
+```powershell
+python -m dynamix.demo --output synthetic-ball7.csv --draws 200 --seed 14 --ball 7 --weight 1.3
+```
+
+Choose any main ball from 1 through 50. Weight zero excludes it, one reproduces
+the fair demo, and ten includes it in every draw. Each ticket pays for matches
+in sorted positions. Even a ball that always appears can contribute only one
+such match. The [detector power report](detector_power.md) gives the measured
+economic verdict and the exact command to replay each pilot arm.
+
+To reproduce the held-out truth check in the report, copy the planted pilot's
+CSV to a fresh run and replace its last row with
+`18/07/2000,1,35,43,46,50,4,5`. Keep the original seed, TRAIN and EVAL indices,
+and regenerate the grid before optimizing. The final greedy ticket stays
+`1-8-19-46-49-2-7`, while its positional hits change from one to two.
+
+Python callers can use `dynamix.demo.generate(path, draws, seed, ball=7, weight=1.3)`
+with a built-in Python integer for the ball and a finite built-in integer or
+float for the multiplier. Convert NumPy scalars before calling.
+
+The detector caption on Optimize & Score describes a synthetic suite and its
+tested profile. Its last-pass date requires recorded evidence for both fair and
+planted histories. Historical summaries retain the evidence available when they
+were written. Check the installed evidence offline with
+`python -m dynamix.detector_status`. The portfolio ECE on each scoreboard row
+still describes the agreement between predicted and observed portfolio success.
+Synthetic results provide no evidence of predictive efficacy on a genuine lottery.
+
+After any installed product source changes, run
+`python -m dynamix.detector_calibration --pair --directory synthetic-pair-recheck`
+from a temporary working directory in the base installation. Choose a directory
+that does not yet exist. The command records the source manifest, environment,
+history and grid fingerprints, elapsed times, and both ordinary rows in
+`synthetic-pair-recheck/pair.json`. Check the accompanying stage logs and
+diagnostics before submitting that file for review as the replacement for
+`src/dynamix/calibration_evidence/pair.json`. The power report packaged beside it
+must match the report digest in the record. A changed detector also needs a
+fresh power sweep to update the report. Record a completed plant miss even
+when the suite has no last-pass date.
+
 ### Reading the naive-only greedy control
 
 In the summary scoreboard, `naive_greedy` fits a separate greedy selector on TRAIN

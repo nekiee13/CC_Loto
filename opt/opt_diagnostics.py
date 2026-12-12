@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from dynamix.detector_status import instrument_status
+
 from .opt_config import SELECTION_POLICY, OptConfig
 from .opt_uncertainty import bootstrap_intervals, classify_edge
 from .opt_calibration import (
@@ -235,6 +237,7 @@ def write_final_summary(
         metrics["by_optimizer_H"] = by
 
     summary = {
+        "detector_calibration": instrument_status(),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "selection_policy": SELECTION_POLICY,
         "cross_fold_status": "fold_component" if getattr(cfg, "validation", None) == "walk-forward"

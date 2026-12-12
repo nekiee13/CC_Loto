@@ -57,8 +57,13 @@ class OptimizePageTests(unittest.TestCase):
         with chdir(self.root):
             _run_optimize(OptConfig(grid_run_id="u1", optimizer="greedy", seed_check=2,
                                     max_tickets_per_draw=1, quiet=True))
-        observed = json.loads(self.summary.read_text())["scoreboard"]["greedy"]
+        summary = json.loads(self.summary.read_text())
+        stamp = summary["detector_calibration"]
+        observed = summary["scoreboard"]["greedy"]
         table, exported = self.render()
+        self.assertTrue(any(stamp["suite"] in c.value and stamp["state"] in c.value
+                            and stamp["tested_profile"] in c.value and stamp["power_report"] in c.value
+                            for c in self.page.caption))
         self.assertTrue(any("greedy · not_applicable" in item.value for item in self.page.markdown))
         for field in ("net_eur", "edge_eur", "net_eur_ci_low", "net_eur_ci_high",
                       "edge_eur_ci_low", "edge_eur_ci_high", "baseline_percentile",

@@ -359,6 +359,7 @@ def _render_latest_scoreboard() -> None:
     elif "cross_fold_status" not in view.raw:
         st.caption("This scoreboard predates cross-fold recommendations.")
     df = pd.DataFrame(rows)
+    st.caption(view.detector_caption())
     st.dataframe(df, width="stretch", hide_index=True)
     for row in rows:
         label = f"{row['Optimizer']} · {row['verdict']}"

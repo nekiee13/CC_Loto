@@ -57,6 +57,9 @@ where = ["src", "."]
 include = ["dynamix*", "opt*"]
 namespaces = true
 
+[tool.setuptools.package-data]
+dynamix = ["calibration_evidence/*.json", "calibration_evidence/*.md"]
+
 [tool.coverage.run]
 branch = true
 source = ["src/dynamix", "opt"]
