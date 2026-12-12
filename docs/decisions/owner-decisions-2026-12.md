@@ -1,6 +1,6 @@
-# Owner decisions, 9–10 December 2026
+# Owner decisions, 9–11 December 2026
 
-This file records the owner's decisions from the Claude Code owner session on 9 and 10 December 2026. Each entry quotes the owner's words exactly, then states what the decision means. Engineering detail lives in the per-epic decision records, `U2-walk-forward.md` and `U6-strategy-stability.md`.
+This file records the owner's decisions from the Claude Code owner session on 9, 10 and 11 December 2026. Each entry quotes the owner's words exactly, then states what the decision means. Engineering detail lives in the per-epic decision records, `U2-walk-forward.md` and `U6-strategy-stability.md`.
 
 ## U1 — scoreboard uncertainty
 
@@ -64,6 +64,28 @@ U6 was published in two commits. `5842cb6` added strategy stability evaluation a
 > yes, accept U6 and have codex commit the decisions file
 
 U6 is accepted as a finished milestone. Codex commits this decisions file as a separate, reviewed change.
+
+## U4 — StatGrid format compatibility
+
+> read old DBs with a warning, as recommended
+
+Older merged StatGrid databases (`db-1.0`) are still read. The optimizer reads them by explicit path, and the merge tool reads one as the database it appends to. Every such read prints a warning that the database cannot prove its candidate list is complete, and that rebuilding it from the original exports gives that proof. They are not refused, and no rebuild is required.
+
+> yes, accept U4
+
+U4 is accepted as a finished milestone. It was published as `7e23072`.
+
+## U13 — naive baseline models and control row
+
+> 1. ok, so baseline models run is codexe's naive run? If so, then answer is no, as you recommended.
+
+The naive models ("naive-last", which repeats the last draw, and "naive-freq", which samples past values) run only when explicitly selected. The default set and order of the eight existing models stay unchanged.
+
+> go with option B. Record decision (*local path to* docs\decisions). Inform codex on owner decision.
+
+*(The owner's message named the full local folder path; it is shortened here to keep machine paths out of the repository.)*
+
+The naive control row on the strategy scoreboard uses option B. The control is the greedy optimizer, selecting only from naive candidates and trained on TRAIN draws in the same way as the other strategies. It is scored on the same EVAL draws with the same ticket count. The control row answers whether the real forecasting models add anything over trivial forecasts when the ticket selection is the same. It is descriptive only, and it never receives recommended status. The owner chose this over Claude Code's recommendation, option A, which was to bet the previous draw's numbers directly.
 
 ## Standing rule restated this session
 
