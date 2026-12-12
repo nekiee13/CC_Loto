@@ -1,6 +1,6 @@
-# Owner decisions, 9–11 December 2026
+# Owner decisions, 9–12 December 2026
 
-This file records the owner's decisions from the Claude Code owner session on 9, 10 and 11 December 2026. Each entry quotes the owner's words exactly, then states what the decision means. Engineering detail lives in the per-epic decision records, `U2-walk-forward.md` and `U6-strategy-stability.md`.
+This file records the owner's decisions from the Claude Code owner session on 9, 10, 11 and 12 December 2026. Each entry quotes the owner's words exactly, then states what the decision means. Engineering detail lives in the per-epic decision records, `U2-walk-forward.md` and `U6-strategy-stability.md`.
 
 ## U1 — scoreboard uncertainty
 
@@ -86,6 +86,21 @@ The naive models ("naive-last", which repeats the last draw, and "naive-freq", w
 *(The owner's message named the full local folder path; it is shortened here to keep machine paths out of the repository.)*
 
 The naive control row on the strategy scoreboard uses option B. The control is the greedy optimizer, selecting only from naive candidates and trained on TRAIN draws in the same way as the other strategies. It is scored on the same EVAL draws with the same ticket count. The control row answers whether the real forecasting models add anything over trivial forecasts when the ticket selection is the same. It is descriptive only, and it never receives recommended status. The owner chose this over Claude Code's recommendation, option A, which was to bet the previous draw's numbers directly.
+
+## U14 — detector calibration criterion
+
+The owner was asked: "Should Codex go with Option A: keep the money-based verdict, report the miss, and leave detecting the biased ball to U15.4?"
+
+> Option A
+
+The U14 pilot ran a fair synthetic history and a strongly biased one through the unmodified pipeline. In the biased history, main ball 1 appeared in all 200 draws. Both runs scored NO_EDGE. Claude Code reproduced the result independently at `0c60fab`. The strategy's net result was the same in both runs (−€48). The random-ticket control, which samples both its tickets and its simulated outcomes from the TRAIN value pools, rose from −€48 to −€18. The money-based edge therefore did not show the bias in this pilot. One pair of histories does not establish that it never could.
+
+- U14 keeps the ordinary scoreboard verdict as its detection criterion. A detection is a WEAK_EDGE or ROBUST_EDGE verdict, and observed misses are reported as they are.
+- U14 adds no separate measure of whether the biased ball is noticed. Identifying the ball stays with U15.4, the fairness diagnostic.
+- The plan's U14.3 condition ("at least WEAK_EDGE") is not met by the pilot. Its wording will be changed to match the measured behavior, as a separately reviewed change.
+- The power report states its uncertainty intervals and the fixed evaluation budget. Every run scores 24 EVAL draws, whatever the history length, so the report does not measure the effect of scoring more draws. How a longer forecast history affects detection is not established. The report does not present a minimum detectable bias.
+
+This decision does not accept U14. Formal acceptance remains with the owner.
 
 ## Standing rule restated this session
 
