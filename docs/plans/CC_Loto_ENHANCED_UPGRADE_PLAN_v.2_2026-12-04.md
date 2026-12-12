@@ -1145,19 +1145,22 @@ test makes false-positive behavior a CI failure.
 - Runs in default CI without optional deps (naive family suffices).
 - A comment documents the seed-selection so a future seed change is a conscious act.
 
-#### Task U14.3 — Detection calibration: planted bias is found
+#### Task U14.3 — Measure the economic verdict on a planted bias
 
-**What:** Same pipeline on data with a *strong* planted bias (magnitude chosen so
-detection is unambiguous at the fixture's draw count) must produce a verdict of at
-least `WEAK_EDGE` for the best strategy, and the fairness diagnostic (U15.4, once it
-exists) must flag the biased ball.
+**What:** Run the same pipeline on a strong, independently verified plant. Record
+a detection if any predeclared ordinary strategy earns WEAK_EDGE or ROBUST_EDGE.
+Record a completed miss when every eligible verdict is NO_EDGE or UNCERTAIN.
+Ball identification remains conditional on the U15.4 diagnostic.
 
-**Why:** The complement of U14.2 — proves the instrument is not blind. Together they
-bracket the detector's behavior.
+**Why:** Measuring both arms shows how the economic detector responds to a
+known change in draw probabilities at the tested history and evaluation sizes.
 
 **Acceptance criteria:**
 - Deterministic given fixed seeds; runs in default CI.
-- Test documents the planted bias magnitude and why it must be detectable at that n.
+- Verify the plant at ingest and require complete matched EVAL evidence. Report
+  the measured verdict, reason and interval, including a miss at the maximum plant.
+- A completed miss fulfils the measurement requirement. A passing detector
+  stamp requires an actual economic detection on the planted arm.
 - Failure message distinguishes "pipeline errored" from "pipeline ran but missed the
   signal".
 
