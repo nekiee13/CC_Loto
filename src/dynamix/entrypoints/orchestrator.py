@@ -30,6 +30,8 @@ from opt.opt_state import load_state_or_init, save_state, validate_resume_or_fai
 
 # Strategy runners (optimize action)
 from opt.opt_strategies import (
+    compute_portfolio_economics,
+    realized_hits,
     run_bandit,
     run_evolutionary,
     run_greedy,
@@ -125,6 +127,15 @@ def _print_scoreboard_verdict(board, cfg) -> None:
     )
     for opt in sorted(board.keys()):
         r = board[opt]
+        if r.get("role") == "descriptive_control":
+            if r["status"] == "measured":
+                log.info("[OPT] Naive-only greedy control: net EUR %.2f, cost EUR %.2f, exposure %s",
+                         r["net_eur"], r["cost_eur"], r["exposure"])
+            else:
+                log.info("[OPT] Naive-only greedy control unavailable: %s", r["reason"])
+            continue
+        if "naive_comparison" in r:
+            log.info("[OPT] %s versus naive-only greedy on EVAL: %s", opt, r["naive_comparison"])
         verdict = r["verdict"]
         calibration = f"{r['qany_ece']:9.4f}" if r["calibration_available"] else "      N/A"
         if r["sample_status"] != "valid":
@@ -404,6 +415,57 @@ def _write_forecast_report(
     return p
 
 
+def _evaluate_naive_control(cfg, run_id, grid, train_steps, eval_steps):
+    """Replay the greedy portfolio policy on the restricted TRAIN and EVAL candidates."""
+    from dynamix.naive_core import NAIVE_MODELS
+
+    naive = grid.loc[grid["model"].isin(NAIVE_MODELS)]
+    if naive.empty:
+        return None
+    train = naive.loc[naive.dataset_index.isin(train_steps)]
+    evaluation = naive.loc[naive.dataset_index.isin(eval_steps)]
+    control = {
+        "role": "descriptive_control", "selector": "greedy",
+        "candidate_filter": list(NAIVE_MODELS),
+        "models_present": sorted(set(train.model) | set(evaluation.model)),
+        "train_models": sorted(set(train.model)), "eval_models": sorted(set(evaluation.model)),
+        "train_draw_ids": list(train_steps), "eval_draw_ids": list(eval_steps),
+        "settings": {**cfg.base_strategy_params(), "max_tickets": cfg.max_tickets_per_draw,
+                     "enforce_exact_k": cfg.enforce_exact_k_tickets, "seed": cfg.seed,
+                     "baseline_seeds": cfg.baseline_seeds, "ticket_cost_eur": cfg.ticket_cost_eur,
+                     "naive_frequency_seed": grid.attrs.get("naive_frequency_seed"),
+                     "payout_by_hits": cfg.payout_by_hits},
+        "status": "unavailable",
+    }
+    cells = set(naive[["dataset_index", "ts"]].itertuples(index=False, name=None))
+    missing = [{"dataset_index": int(i), "ts": ts} for i in [*train_steps, *eval_steps]
+               for ts in cfg.ts_list if (i, ts) not in cells]
+    if missing:
+        return dict(control, reason="Incomplete naive candidate coverage", missing=missing)
+    counts = train.hit.value_counts()
+    if min(counts.get(0, 0), counts.get(1, 0)) < 3:
+        return dict(control, reason="Restricted TRAIN needs three observations of each hit class for calibration")
+    engine, _ = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=train, train_steps=train_steps)
+    draws = []
+    for index in eval_steps:
+        step = evaluation.loc[evaluation.dataset_index == index]
+        shortlists = engine.build_shortlists_for_step(step, shortlist_m=cfg.shortlist_m)
+        pool = engine.build_ticket_pool_beam(shortlists, beam=cfg.beam)
+        tickets, _, _ = select_portfolio_greedy(
+            cfg, engine, pool, shortlists, max_tickets=cfg.max_tickets_per_draw,
+            max_overlap_k=cfg.max_overlap_k, hit_threshold=cfg.hit_threshold,
+        )
+        truth = tuple(int(step.loc[step.ts == ts, "true"].iloc[0]) for ts in cfg.ts_list)
+        economics = compute_portfolio_economics(tickets, truth, payout_by_hits=cfg.payout_by_hits,
+                                                ticket_cost_eur=cfg.ticket_cost_eur)
+        draws.append({"dataset_index": int(index), "tickets": [list(t) for t in tickets],
+                      "hits": [realized_hits(t, truth) for t in tickets], **economics})
+    matched = all(len(draw["tickets"]) == cfg.max_tickets_per_draw for draw in draws)
+    totals = {key: sum(draw[key] for draw in draws) for key in ("cost_eur", "gross_eur", "net_eur")}
+    return dict(control, status="measured", exposure="matched" if matched else "underfilled",
+                draws=draws, **totals)
+
+
 def _run_optimize(cfg) -> None:
     t0 = time.monotonic()
 
@@ -590,9 +652,11 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
         replicas = replay_slice(cfg, seeds, grid, engine, train_steps, eval_steps, all_diag_rows,
                                 state.get("seed"), resumed=bool(state.get("resuming")), baseline=baseline)
     seed_summary = None if rolling else summarize_seed_check(cfg, [(1, len(eval_steps), replicas)])
+    naive_control = _evaluate_naive_control(cfg, run_id, grid, train_steps, eval_steps)
     board = write_final_summary(
         cfg, opt_run_id, run_id, grid_fp, slice_info, results, diag_df, calib_df,
         baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
+        naive_control=naive_control,
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 

@@ -30,49 +30,22 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 from dynamix import constants as C  # type: ignore
-from dynamix import dynamix_core as DCore  # type: ignore
-from dynamix import pce_narx  # type: ignore
 from dynamix.lottery_rules import validate_truth_value
+from dynamix.naive_core import NAIVE_MODELS, naive_seed, predict, selected_models
 
 log = logging.getLogger(__name__)
-
-
-# ----------------------------------------------------------------------
-# Darts Core import (with explicit diagnostics)
-# - Prefer src/dynamix/darts_core.py if present.
-# - If absent/unavailable, disable darts models.
-# ----------------------------------------------------------------------
-from typing import Any as _Any
-
-DartCore: _Any
-try:
-    from dynamix import darts_core as _DartCore  # type: ignore
-
-    DartCore = _DartCore
-    HAS_DARTS_CORE: bool = True
-except Exception as e:  # noqa: BLE001
-    DartCore = None  # type: ignore[assignment]
-    HAS_DARTS_CORE = False
-    log.warning(
-        "darts_core could not be imported. Darts models disabled. Error: %r", e
-    )
-
-
-# ----------------------------------------------------------------------
-# Series / model configuration (config-derived, no model runtime needed)
-# ----------------------------------------------------------------------
 TS_LIST: List[str] = list(getattr(C, "TS_COLUMNS", []))
+MODEL_NAMES: List[str] = list(selected_models())
+DartCore = None
+if "DynaMix" in MODEL_NAMES:
+    from dynamix import dynamix_core as DCore
+    from dynamix import pce_narx
+    try:
+        from dynamix import darts_core as DartCore
+    except Exception as exc:
+        log.warning("Darts models disabled: %r", exc)
 
-MODEL_NAMES: List[str] = [
-    "DynaMix",
-    "PCE",
-    "GRU",
-    "LSTM",
-    "TCN",
-    "NBEATS",
-    "Transformer",
-    "TFT",
-]
+HAS_DARTS_CORE = DartCore is not None
 DARTS_MODEL_TYPES: List[str] = ["GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT"]
 
 WorkerError = Dict[str, Any]
@@ -184,6 +157,14 @@ def _forecast_single_series(args: Tuple[str, pd.DataFrame, int]) -> Tuple[str, D
                 "history_len": int(ts_univariate_df.shape[0]),
             }
         )
+
+    for model in NAIVE_MODELS:
+        if model in MODEL_NAMES:
+            forecasts_for_ts[model] = float(predict(
+                model, ts_name, ts_univariate_df[ts_name], forecast_horizon, naive_seed()
+            )[0])
+    if "DynaMix" not in MODEL_NAMES:
+        return ts_name, forecasts_for_ts, errors
 
     if bool(getattr(C, "STATS_ENABLE_DYNAMIX", True)):
         try:

@@ -366,7 +366,7 @@ def _render_latest_scoreboard() -> None:
             st.badge(label)
         else:
             st.markdown(f"**{label}**")
-    labels = {row["verdict"] for row in rows}
+    labels = {row["verdict"] for row in rows if row.get("role") != "descriptive_control"}
     if "ROBUST_EDGE" in labels:
         st.success("At least one optimizer has a ROBUST_EDGE verdict on EVAL.")
     elif "WEAK_EDGE" in labels:

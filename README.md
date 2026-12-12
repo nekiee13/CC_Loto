@@ -32,6 +32,46 @@ Dependency surface:
   The Tkinter GUI needs `tkinter` (system `python3-tk` on Linux); the Streamlit GUI
   needs the `gui` extra. See the [installation guide](docs/installation_guide.md).
 
+## Try it without real data
+
+With the base package installed, open a fresh PowerShell session using that Python.
+The commands below create a new temporary directory for each run. Close this session
+after the demo so its environment settings apply only to the demo.
+
+```powershell
+$demo = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("dynamix-demo-" + [guid]::NewGuid()))
+Set-Location $demo.FullName
+$env:DYNAMIX_DATA_FILE = Join-Path $demo.FullName "demo.csv"
+$env:DYNAMIX_OUTPUT_DIR = Join-Path $demo.FullName "Output"
+$env:DYNAMIX_MODEL_CACHE_DIR = Join-Path $demo.FullName "cache"
+$env:DYNAMIX_MODELS = "naive"
+$env:DYNAMIX_NAIVE_SEED = "42"
+python -m dynamix.demo --output demo.csv --draws 200 --seed 42
+python -m dynamix.entrypoints.run_cli --horizon 1
+python -m dynamix.stat --warmup 194 --workers 1
+$grid = Get-ChildItem Output/Reports/Exports/StatGrid -Directory
+python -m dynamix.entrypoints.orchestrator --run-id $grid.Name --optimizer greedy --slice-mode index --train-end-step 197 --eval-start-step 198 --eval-end-step 199 --max-tickets 1 --shortlist-m 2 --beam 8 --baseline-seeds 3 --resume none
+Get-Item demo.csv, $grid.FullName, Output/Reports/Optimization/summary_current.json | Select-Object -ExpandProperty FullName
+```
+
+The generator samples five distinct main numbers and two distinct stars uniformly per
+draw, sorts each pool, and writes 200 dated rows. It refuses to overwrite an existing
+file. Stage 1 prints the forecast after draw 200. Stage 2 independently forecasts six
+historical draws at zero-based indices 194 through 199, using only earlier draws.
+Stage 3 fits on 194 through 197 and scores 198 and 199. Compare greedy and the naive-only greedy control (`naive_greedy`) in the scoreboard in
+`Output/Reports/Optimization/summary_current.json`.
+
+`python -m dynamix.entrypoints.run_cli --list-models` lists the model names.
+`DYNAMIX_MODELS=naive` selects both naive models, even with other families installed.
+Use `naive-last` or `naive-freq` for one model, or `mixed` to include naive alongside
+the ordinary families. The default `legacy` selects the original eight models. Health JSON lists the naive
+models under `built_in_models`. Its forecast capability and deep probes describe the
+optional model families.
+Persistence repeats the last value of each series. Frequency samples with replacement
+from the observations for that series in the effective history window, once per horizon
+step. Repeated observations have proportionally greater probability. The seed, series
+name and ordered window determine its random stream.
+
 ## Input data
 
 A single file `DATA.csv` at the repo root, one row per draw event:

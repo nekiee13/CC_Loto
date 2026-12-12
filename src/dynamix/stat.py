@@ -74,6 +74,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
+from dynamix.naive_core import LEGACY_MODELS, naive_seed
 from dynamix.range_diagnostics import new_range_summary, observe_step
 
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
@@ -270,6 +271,8 @@ def init_error_counts() -> Dict[str, int]:
 # Training window helpers
 # ----------------------------------------------------------------------
 def _min_required_history_for_enabled_models() -> int:
+    if "DynaMix" not in MODEL_NAMES:
+        return 1
     reqs: List[int] = [1]
 
     if bool(getattr(C, "STATS_ENABLE_DYNAMIX", True)):
@@ -398,6 +401,8 @@ class CandidateGridExporter:
                 "Candidate grid for optimization; one row per (step, ts, model, rounding)."
             ),
         }
+        if "naive-freq" in MODEL_NAMES:
+            schema["naive_frequency_seed"] = naive_seed()
         self.schema_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
 
     def add_rows(self, rows: Iterable[ExportRow]) -> None:
@@ -1081,6 +1086,8 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     try:
         _ts_array, _date_index, ts_df = DU.load_lottery_data()
     except Exception as e:  # noqa: BLE001
+        if "DynaMix" not in MODEL_NAMES:
+            raise
         log.exception("Data load failed: %r", e)
         return
 
@@ -1091,6 +1098,8 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
 
     n_obs = ts_df.shape[0]
     if n_obs <= MIN_STAT_HISTORY:
+        if "DynaMix" not in MODEL_NAMES:
+            raise ValueError(f"Need more than {MIN_STAT_HISTORY} draws for this warmup")
         log.error("Insufficient data for statistics: n_obs=%d min_history=%d", n_obs, MIN_STAT_HISTORY)
         return
 
@@ -1110,7 +1119,10 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     else:
         log.info(f"[STAT] Export grid: DISABLED (mode={export_mode})")
 
+    identity = {"models": MODEL_NAMES, "warmup": MIN_STAT_HISTORY,
+                "frequency_seed": naive_seed() if "naive-freq" in MODEL_NAMES else None}
     state: Dict[str, Any] = {
+        "forecast_identity": identity,
         "last_step": MIN_STAT_HISTORY - 1,
         "stats": init_stats(),
         "multi_hit": init_multi_hit_counts(),
@@ -1143,6 +1155,10 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             log.info("Resuming from checkpoint: %s", cp_path)
             saved = load_checkpoint(cp_path)
             if isinstance(saved, dict):
+                legacy_identity = {"models": list(LEGACY_MODELS), "warmup": C.STATS_MIN_HISTORY,
+                                   "frequency_seed": None}
+                if saved.get("forecast_identity", legacy_identity) != identity:
+                    raise ValueError("Checkpoint model selection, seed or warmup differs. Start a fresh run.")
                 state.update(saved)
 
             state.setdefault("overlay_witnesses", [])
@@ -1412,8 +1428,18 @@ def main() -> None:
         help="Store one row per distinct candidate value (carries rounding_ids); "
              "re-expanded losslessly on load. Cuts export I/O ~7x.",
     )
+    global MIN_STAT_HISTORY, STATS_MAX_WORKERS
+    parser.add_argument("--warmup", type=int, default=MIN_STAT_HISTORY, help="First evaluated dataset index.")
+    parser.add_argument("--workers", type=int, default=STATS_MAX_WORKERS)
     args = parser.parse_args()
-    run_statistics(args.resume, args.statgrid_export, dedupe=args.statgrid_dedupe)
+    if args.warmup < C.STATS_MIN_HISTORY or args.workers < 1:
+        parser.error(f"warmup must be >= {C.STATS_MIN_HISTORY} and workers >= 1")
+    previous = MIN_STAT_HISTORY, STATS_MAX_WORKERS
+    try:
+        MIN_STAT_HISTORY, STATS_MAX_WORKERS = args.warmup, args.workers
+        run_statistics(args.resume, args.statgrid_export, dedupe=args.statgrid_dedupe)
+    finally:
+        MIN_STAT_HISTORY, STATS_MAX_WORKERS = previous
 
 
 if __name__ == "__main__":

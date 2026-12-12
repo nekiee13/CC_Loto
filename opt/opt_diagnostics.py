@@ -192,6 +192,7 @@ def write_final_summary(
     distribution: Dict[str, Any] | None = None,
     control_seed: int | None = None,
     seed_sensitivity: Dict[str, Any] | None = None,
+    naive_control: Dict[str, Any] | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
@@ -200,6 +201,20 @@ def write_final_summary(
         max_width_per_draw=getattr(cfg, "max_edge_width_per_draw", 1.0),
         max_ece=getattr(cfg, "max_edge_ece", 0.10),
     )
+
+    if naive_control is not None:
+        for metrics in scoreboard.values():
+            if naive_control["status"] != "measured":
+                comparison = "unavailable: " + naive_control["reason"]
+            elif (naive_control["exposure"] != "matched" or metrics["exposure"] != "matched"
+                  or metrics["sample_status"] != "valid"):
+                comparison = "unavailable: unmatched exposure or incomplete strategy sample"
+            else:
+                delta = metrics["net_eur"] - naive_control["net_eur"]
+                comparison = "tied" if delta == 0 else ("higher" if delta > 0 else "lower")
+                metrics["observed_net_minus_naive_eur"] = delta
+            metrics["naive_comparison"] = comparison
+        scoreboard["naive_greedy"] = naive_control
 
     # Calibration metrics (overall, by optimizer/H)
     metrics = {}

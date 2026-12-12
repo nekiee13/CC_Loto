@@ -40,14 +40,28 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore
 from dynamix.domain import round_clamp_ball
 from dynamix import data_utils as DU  # type: ignore
-from dynamix import dynamix_core as DCore  # type: ignore
-from dynamix import pce_narx as PCE  # type: ignore
+from dynamix.naive_core import LEGACY_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
 
-# Optional: Darts core
-try:
-    from dynamix import darts_core as DartCore  # type: ignore
-except Exception:
-    DartCore = None  # type: ignore[assignment]
+ACTIVE_MODELS = selected_models()
+
+if "DynaMix" in ACTIVE_MODELS:
+    from dynamix import dynamix_core as DCore
+    from dynamix import pce_narx as PCE
+    try:
+        from dynamix import darts_core as DartCore
+    except Exception:
+        DartCore = None
+
+
+def _naive_rows(frame: pd.DataFrame, horizon: int) -> List[List[str]]:
+    rows = []
+    for model in ACTIVE_MODELS:
+        if model in NAIVE_MODELS:
+            forecasts = [predict(model, col, frame[col], horizon, naive_seed()) for col in frame]
+            for step in range(horizon):
+                values = [str(int(forecast[step])) for forecast in forecasts]
+                rows.append([model, f"t+{step + 1}", *values])
+    return rows
 
 
 # ----------------------------------------------------------------------
@@ -180,7 +194,11 @@ def run_single_mode(ts_df: pd.DataFrame, target_col: str, fh: int, effective_win
 
     ts_win = _apply_training_window(ts_df[[target_col]], effective_window)
 
-    rows: List[List[str]] = []
+    rows = _naive_rows(ts_win, fh)
+    if "DynaMix" not in ACTIVE_MODELS:
+        print("\n[Final Forecast Result]")
+        DU.print_markdown_table(["Model", "Step", target_col], rows)
+        return
 
     # 1) DynaMix
     log.info("Running DynaMix...")
@@ -244,7 +262,11 @@ def run_batch_mode(ts_df: pd.DataFrame, fh: int, effective_window: int) -> None:
 
     ts_win = _apply_training_window(ts_df, effective_window)
 
-    rows: List[List[str]] = []
+    rows = _naive_rows(ts_win, fh)
+    if "DynaMix" not in ACTIVE_MODELS:
+        print("\n[Batch Forecast Matrix]")
+        DU.print_markdown_table(["Model", "Step"] + ts_cols, rows)
+        return
 
     # 1) DynaMix (Multivariate baseline — but your wrapper signature is univariate target_col;
     # we call it with one target and then read all cols from forecast_df if available)
@@ -330,13 +352,18 @@ def run_batch_mode(ts_df: pd.DataFrame, fh: int, effective_window: int) -> None:
 # Main
 # ----------------------------------------------------------------------
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DynaMix Lottery Forecast CLI")
+    parser = argparse.ArgumentParser(description="DynaMix Lottery Forecast CLI",
+        epilog="DYNAMIX_MODELS selects legacy (default), mixed, naive, naive-last or naive-freq.")
     parser.add_argument("--target", type=str, help="Target series (e.g. TS_1). If omitted, runs batch.")
     parser.add_argument("--horizon", type=int, default=int(getattr(C, "FH", 1)))
     parser.add_argument("--window", type=int, default=None, help="Row-based training window.")
     parser.add_argument("--no-window", action="store_true", help="Force full history.")
 
+    parser.add_argument("--list-models", action="store_true", help="List selectable model names.")
     args = parser.parse_args()
+    if args.list_models:
+        print(", ".join(LEGACY_MODELS + NAIVE_MODELS))
+        return
     eff_win = resolve_effective_training_window(args.window, args.no_window)
 
     if args.horizon <= 0:
@@ -346,6 +373,8 @@ def main() -> None:
     try:
         _arr, _idx, ts_df = DU.load_lottery_data()
     except Exception as e:
+        if set(ACTIVE_MODELS).intersection(NAIVE_MODELS):
+            parser.exit(1, f"Data load error: {e}\n")
         log.error(f"Data load error: {e}")
         return
 

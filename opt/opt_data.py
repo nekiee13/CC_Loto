@@ -53,6 +53,8 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
     if int(grid["dataset_index"].max()) == 0 and int(grid["dataset_index"].min()) == 0:
         print("[opt_data] WARNING: dataset_index appears to be all zeros after type coercion.", flush=True)
 
+    if "naive_frequency_seed" in schema:
+        grid.attrs["naive_frequency_seed"] = schema["naive_frequency_seed"]
     return grid
 
 

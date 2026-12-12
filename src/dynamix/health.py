@@ -12,6 +12,7 @@ from importlib import metadata, util
 from pathlib import Path
 
 from dynamix import constants as C
+from dynamix.naive_core import NAIVE_MODELS
 
 
 CORE = ("numpy", "pandas", "scipy", "scikit-learn", "plotly")
@@ -154,6 +155,7 @@ def _collect_installation() -> dict:
                    "platform": sys.platform, "environment": environment},
         "package": package,
         "core": core,
+        "built_in_models": list(NAIVE_MODELS),
         "optional": optional,
         "device": {"status": "unverified" if torch_found else "unavailable",
                    "reason": "CUDA has not been probed." if torch_found else "CUDA requires a working PyTorch installation."},

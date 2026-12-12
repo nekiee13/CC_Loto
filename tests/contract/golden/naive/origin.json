@@ -1,0 +1,18 @@
+{
+  "dataset_index": 194,
+  "step_num": 1,
+  "step_label": "EventIndex=194 (Date=2000-07-13)",
+  "step_date": "2000-07-13T00:00:00",
+  "window_rounds": 235,
+  "index_mode": "event",
+  "export_mode": "incremental",
+  "rounding_ids": [1, 2, 3, 4, 5, 6, 7],
+  "series": ["TS_1", "TS_2", "TS_3", "TS_4", "TS_5", "TS_6", "TS_7"],
+  "naive-last": [13, 15, 23, 40, 41, 5, 11],
+  "naive-freq": [8, 16, 31, 12, 36, 1, 9],
+  "truth": [43, 44, 47, 49, 50, 3, 11],
+  "last_hit": [0, 0, 0, 0, 0, 0, 1],
+  "last_error": [30, 29, 24, 9, 9, 2, 0],
+  "freq_hit": [0, 0, 0, 0, 0, 0, 0],
+  "freq_error": [35, 28, 16, 37, 14, 2, 2]
+}

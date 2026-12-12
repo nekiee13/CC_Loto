@@ -50,6 +50,16 @@ class SummaryView:
                 "planned_draws": m.get("planned_draws"),
                 "verdict_reason": m.get("verdict_reason"),
             }
+            if m.get("role") == "descriptive_control":
+                row.update(role="descriptive_control", cost_eur=_f(m.get("cost_eur")),
+                           gross_eur=_f(m.get("gross_eur")))
+                row["Optimizer"] = "Naive-only greedy control"
+                row["verdict"] = "Descriptive" if m.get("status") == "measured" else "Unavailable"
+                row["verdict_reason"] = m.get("reason")
+                rows.append(row)
+                continue
+            if "naive_comparison" in m:
+                row["Observed vs naive"] = m["naive_comparison"]
             for metric in ("net_eur", "edge_eur", "realized_rate"):
                 for side in ("low", "high"):
                     key = f"{metric}_ci_{side}"

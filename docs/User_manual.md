@@ -5,6 +5,40 @@ Follow the steps in order. Copy each command and run it.
 
 ---
 
+## Offline synthetic workflow
+
+Follow **Try it without real data** in the root README from a fresh PowerShell session.
+The base installation provides `naive-last` and `naive-freq`. Run
+`python -m dynamix.entrypoints.run_cli --list-models` for the names and use
+`DYNAMIX_MODELS=naive` to select both. The health JSON lists them under
+`built_in_models`. Its forecast capability and deep probe results still describe
+the optional model families. The Stage 1 table and Stage 2 grid each derive from the
+configured draw history. Stage 3 consumes the grid identified by the demo command.
+
+### Reading the naive-only greedy control
+
+In the summary scoreboard, `naive_greedy` fits a separate greedy selector on TRAIN
+using only available `naive-last` and `naive-freq` candidates. On EVAL it uses the
+same shortlist, beam, ticket limit, price and payout schedule as ordinary greedy.
+Each ticket earns the payout for its own number of matching positions. The control
+records the selected tickets, hits, cost, gross and net for every evaluated draw.
+Check `settings` for the run seed and the frequency forecast seed. A null frequency
+seed means it was unavailable in the source metadata or the run omitted frequency.
+
+For full greedy, a higher observed net means its candidate pool earned more than
+the restricted pool on those draws at equal cost. A tie means equal net. A lower
+net means the restricted pool earned more. For another optimizer, the comparison
+also reflects the different selection strategy. These are sample outcomes. U1's
+edge, intervals and calibration still refer to the strategy and its random control.
+Only eligible optimizer strategies can receive a U6 recommendation.
+
+A missing positional candidate on any required draw or insufficient restricted
+TRAIN labels makes the control unavailable. If it can buy fewer distinct tickets
+than requested, its actual economics are shown with underfilled exposure. Relative
+net is available only for identical EVAL draws with full matched exposure. Seven
+rounding modes predicting the same numbers do not buy seven tickets. Historical
+grids without naive rows retain their ordinary scoreboard.
+
 ## 1. What this app does
 
 The app looks at past lottery draws. It learns from them. Then it guesses the
