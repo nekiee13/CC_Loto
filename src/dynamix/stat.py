@@ -58,7 +58,7 @@ import sys
 import time
 import traceback
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_DOWN, ROUND_HALF_UP
 from enum import Enum, auto
 from pathlib import Path
@@ -74,7 +74,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
-from dynamix.naive_core import LEGACY_MODELS, naive_seed
+from dynamix.naive_core import LEGACY_MODELS, NAIVE_MODELS, naive_seed
 from dynamix.range_diagnostics import new_range_summary, observe_step
 
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
@@ -231,7 +231,19 @@ def _make_export_run_id(export_mode: str) -> str:
             return base
         return base
 
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    now = datetime.now()
+    if any(model in MODEL_NAMES for model in NAIVE_MODELS) and export_mode != "none":
+        # All automatic naive exports share one namespace, including full and incremental.
+        # Reserve before opening the writer so concurrent processes cannot reuse a shard.
+        while True:
+            run_id = "statgrid_" + now.strftime("%Y%m%d_%H%M%S_naive_%f")
+            try:
+                (EXPORT_ROOT_DIR / run_id).mkdir(exist_ok=False)
+                return run_id
+            except FileExistsError:
+                now += timedelta(microseconds=1)
+
+    ts = now.strftime("%Y%m%d_%H%M%S")
     suffix = "full" if export_mode == "full" else "inc"
     return f"statgrid_{ts}_{suffix}"
 
@@ -1026,7 +1038,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
 
     # Decide whether export is enabled.
     export_enabled = STATS_EXPORT_GRID_DEFAULT and (export_mode != "none")
-    export_run_id = _make_export_run_id(export_mode)
+    export_run_id = _make_export_run_id(export_mode if export_enabled else "none")
 
     exporter: Optional[CandidateGridExporter] = None
     if export_enabled:

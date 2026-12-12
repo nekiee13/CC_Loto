@@ -13,6 +13,27 @@ from dynamix.naive_core import predict, selected_models
 
 
 class NaiveFamily(unittest.TestCase):
+    def test_fast_naive_runs_get_distinct_export_ids_at_the_same_clock_tick(self):
+        from dynamix import stat
+        from opt.opt_config import OptConfig
+        from dynamix.entrypoints.orchestrator import _resolve_latest_grid_run_id
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(stat, "EXPORT_ROOT_DIR", root))
+        with patch.object(stat, "datetime") as clock, patch.object(stat, "_EXPLICIT_RUN_ID", None):
+            clock.now.return_value = datetime(2026, 12, 12, 9, 49, 31, 123456)
+            with patch.object(stat, "MODEL_NAMES", ["naive-last"]):
+                first = stat._make_export_run_id("incremental")
+                marker = root / first / "existing-shard"
+                marker.write_bytes(b"first export")
+                second = stat._make_export_run_id("incremental")
+                third = stat._make_export_run_id("full")
+                self.assertLess(first, second)
+                self.assertLess(second, third)
+                self.assertEqual(marker.read_bytes(), b"first export")
+                self.assertEqual(_resolve_latest_grid_run_id(OptConfig(exports_dir=root))[0], third)
+            with patch.object(stat, "MODEL_NAMES", ["DynaMix"]):
+                self.assertEqual(stat._make_export_run_id("full"), "statgrid_20261212_094931_full")
+
     def test_seeded_empirical_sampling_and_persistence(self):
         for i in range(1, 8):
             series = f"TS_{i}"
