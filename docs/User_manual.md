@@ -150,6 +150,51 @@ that draw several times and others miss it. A short history cannot show the
 effect of a prize it never contained. Its nominal 95% interval can therefore
 understate the uncertainty in future results.
 
+### Permutation control on a fixed StatGrid
+
+From the working directory containing the StatGrid export, run the ordinary
+optimize command first to create its scoreboard. Repeat the same command with
+the control options. For the six-event synthetic alignment fixture the tested
+control command is
+
+```console
+dynamix-opt --run-id synthetic-u16-alignment --optimizer greedy --train-end-step 3 --max-tickets 1 --beam 8 --baseline-seeds 3 --seed 123 --control permutation --control-seed 410 --control-replicates 9
+```
+
+For each configured strategy, the optimizer refits on TRAIN and scores EVAL using
+the original forecasts, settings, ticket budget and random-ticket seed. It first
+measures the observed edge in EUR, then independently shuffles complete
+seven-position outcomes among TRAIN events and among EVAL events. This asks how
+often the same optimizer matches or exceeds its observed edge when draw assignments
+are exchangeable within each partition. Forecasts can still encode the original
+history. A small upper-tail p-value indicates an unusual alignment under that
+assumption. It cannot establish future profitability or isolate the forecasting
+model's contribution.
+
+The default is nine Monte Carlo shuffles. Identities, repeated assignments,
+duplicate outcomes and ties count. The one-sided p-value is (1 + the number
+of shuffled edges at least as large as observed) / (1 + shuffles). Nine shuffles
+give a minimum of 0.10. Set `--control-replicates 99` for 0.01 resolution.
+In the constructed fixture, greedy's observed edge was €2,999,900. All nine
+comparisons were valid and two tied the observation. The p-value was 3/10 =
+0.30. The Windows command took 12.53 seconds including startup, with 3.39
+seconds spent running and publishing the control after loading the grid.
+Runtime depends on grid size, strategy and machine.
+
+The completed `control_*.json` in the Optimization directory contains each
+strategy's edges, mapping and seed provenance, counts and reasons. A failed
+fit, missing strategy, invalid draw or underfilled portfolio makes the affected
+strategy's headline unavailable. Optimize & Score displays the matching p-value
+beside the random-ticket baseline percentile. If several controls match, the
+page shows the newest and gives its master seed and the number of matching
+runs. Choose the seed and shuffle count before looking at the results.
+The control requires a fixed split and rejects walk-forward validation.
+Historical summaries without a
+matching identity show a blank. Control invocations start fresh and write
+their intermediate artifacts under `Permutation/`. The p-values apply to
+individual prespecified strategies. Choosing the largest edge afterwards
+requires a different comparison.
+
 ### Walk-forward evaluation
 
 Single-split and walk-forward scoring now hide realized candidate errors when

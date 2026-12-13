@@ -51,16 +51,27 @@ class OptimizePageTests(unittest.TestCase):
         return table, exported
 
     def test_reads_real_optimize_output(self):
+        from dataclasses import replace
         from dynamix.entrypoints.orchestrator import _run_optimize
         from opt.opt_config import OptConfig
 
         with chdir(self.root):
-            _run_optimize(OptConfig(grid_run_id="u1", optimizer="greedy", seed_check=2,
-                                    max_tickets_per_draw=1, quiet=True))
+            cfg = OptConfig(grid_run_id="u1", optimizer="greedy", seed_check=2,
+                            max_tickets_per_draw=1, quiet=True)
+            _run_optimize(cfg)
+            _run_optimize(replace(cfg, control="permutation", control_seed=77, control_replicates=2))
+            _run_optimize(replace(cfg, control="permutation", control_seed=123, control_replicates=1))
         summary = json.loads(self.summary.read_text())
         stamp = summary["detector_calibration"]
         observed = summary["scoreboard"]["greedy"]
         table, exported = self.render()
+        self.assertTrue(any("Matching controls: 2. Showing newest. Master seed 123." in c.value
+                            for c in self.page.caption))
+        control = max(self.summary.parent.glob("control_*.json"), key=lambda p: p.stat().st_mtime_ns)
+        shuffle = json.loads(control.read_text())["scientific"]["scoreboard"]["greedy"]
+        self.assertEqual(shuffle["valid"], 1)
+        self.assertEqual(table["permutation_p"], shuffle["permutation_p"])
+        self.assertEqual(float(exported["permutation_p"]), shuffle["permutation_p"])
         self.assertTrue(any(stamp["suite"] in c.value and stamp["state"] in c.value
                             and stamp["tested_profile"] in c.value and stamp["power_report"] in c.value
                             for c in self.page.caption))

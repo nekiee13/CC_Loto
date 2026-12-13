@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import hashlib
 import logging
 import sys
 import time
@@ -27,6 +26,7 @@ from opt.opt_diagnostics import (
 from opt.opt_engine import ConditionalProbEngine, Ticket
 from opt.opt_features import build_truth_history_tables
 from opt.opt_state import load_state_or_init, save_state, validate_resume_or_fail
+from opt.opt_permutation import expanded_grid_digest, experiment, run_permutation
 
 # Strategy runners (optimize action)
 from opt.opt_strategies import (
@@ -470,7 +470,8 @@ def _run_optimize(cfg) -> None:
     t0 = time.monotonic()
 
     rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
-    if not rolling:
+    control = getattr(cfg, "control", None) == "permutation"
+    if not rolling and not control:
         ensure_dirs(cfg)
 
     # Resolve grid run id
@@ -495,6 +496,8 @@ def _run_optimize(cfg) -> None:
         f"[OPT] Steps discovered: n_steps={len(steps_all):,d} min={int(steps_all[0])} max={int(steps_all[-1])} (elapsed={_fmt_hms(time.monotonic() - t_steps)})"
     )
 
+    if rolling and control:
+        raise ValueError("permutation control requires single-split validation")
     if rolling:
         _run_walk_forward(cfg, run_id, grid, steps_all)
         return
@@ -513,10 +516,15 @@ def _run_optimize(cfg) -> None:
     _print_slice_interpretation(slice_info=slice_info, cfg=cfg, steps_all=[int(x) for x in steps_all])
     log.info(f"[OPT] Slicing elapsed={_fmt_hms(time.monotonic() - t_slice)}")
 
-    _optimize_slice(cfg, run_id, grid, slice_info, t0)
+    if control:
+        path = run_permutation(cfg, run_id, grid, slice_info, _optimize_slice)
+        log.info("[OPT] Permutation report: %s", path)
+    else:
+        identity = experiment(cfg, run_id, grid, slice_info)["identity"] if cfg.resume == "none" else None
+        _optimize_slice(cfg, run_id, grid, slice_info, t0, experiment_identity=identity)
 
 
-def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
+def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experiment_identity=None):
     train_steps = slice_info["train_steps_dataset_index"]
     eval_steps = slice_info["eval_steps_dataset_index"]
     if not eval_steps:
@@ -656,7 +664,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None):
     board = write_final_summary(
         cfg, opt_run_id, run_id, grid_fp, slice_info, results, diag_df, calib_df,
         baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
-        naive_control=naive_control,
+        naive_control=naive_control, experiment_identity=experiment_identity,
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 
@@ -683,8 +691,7 @@ def _run_walk_forward(cfg, run_id, grid, steps_all):
     grid_fp = compute_grid_fingerprint(grid, cfg.ts_list)
     # Identity of all expanded rows, including order and column names. The normal
     # resume fingerprint intentionally samples only part of the grid.
-    digest = hashlib.sha256(json.dumps(list(grid.columns)).encode())
-    digest.update(pd.util.hash_pandas_object(grid, index=False).to_numpy(dtype="<u8").tobytes())
+    digest = expanded_grid_digest(grid)
     invocation = datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid4().hex
     run_root = cfg.opt_dir / "WalkForward" / invocation
     run_root.mkdir(parents=True, exist_ok=False)
@@ -703,7 +710,7 @@ def _run_walk_forward(cfg, run_id, grid, steps_all):
         provenance = _optimize_slice(fold_cfg, run_id, grid, membership, time.monotonic(), grid_fp=grid_fp)
         completed.append((membership, provenance, fold_dir / "summary_current.json"))
         log.info(f"[OPT][walk-forward] progress: {number}/{len(folds)}")
-    summary = publish_walkforward(cfg, invocation, run_id, digest.hexdigest(), plan, completed)
+    summary = publish_walkforward(cfg, invocation, run_id, digest, plan, completed)
     log.info(f"[OPT] Walk-forward summary: {summary}")
 
 

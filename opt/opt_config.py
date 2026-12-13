@@ -161,9 +161,26 @@ class OptConfig:
     fold_train_size: Optional[int] = None
     fold_eval_size: Optional[int] = None
     seed_check: Optional[int] = None
+    control: Optional[str] = None
+    control_seed: Optional[int] = None
+    control_replicates: Optional[int] = None
 
     def __post_init__(self) -> None:
         from math import isfinite
+        if self.control is None:
+            if self.control_seed is not None or self.control_replicates is not None:
+                raise ValueError("control options require --control permutation")
+        else:
+            if self.control != "permutation" or self.action != "optimize":
+                raise ValueError("permutation control requires optimize")
+            if type(self.control_seed) is not int:
+                raise ValueError("permutation control requires an integer --control-seed")
+            if self.control_replicates is not None and (
+                type(self.control_replicates) is not int or self.control_replicates < 1
+            ):
+                raise ValueError("--control-replicates must be a positive integer")
+            if self.resume != "none" or self.opt_run_id:
+                raise ValueError("permutation controls require fresh isolated state")
         if self.seed_check is not None:
             if self.action != "optimize":
                 raise ValueError("--seed-check requires --action optimize")
@@ -382,6 +399,9 @@ def parse_args() -> argparse.Namespace:
                         "every invocation starts fresh (--resume none). Omit single-split options.")
     p.add_argument("--fold-train-size", type=int, help="Walk-forward training window in unique draws.")
     p.add_argument("--fold-eval-size", type=int, help="Walk-forward evaluation window and stride in draws.")
+    p.add_argument("--control", choices=["permutation"], help="Run the conditional StatGrid permutation test.")
+    p.add_argument("--control-seed", type=int, help="Master seed for whole-draw permutations.")
+    p.add_argument("--control-replicates", type=int, help="Number of Monte Carlo permutations (default 9).")
     p.set_defaults(slice_mode=None, train_frac=None)
     args = p.parse_args()
     if args.validation == "walk-forward" and (args.train_frac is not None or args.slice_mode is not None):
@@ -399,6 +419,9 @@ def build_config(args: argparse.Namespace) -> OptConfig:
     return OptConfig(
         # action
         action=str(action),
+        control=getattr(args, "control", None),
+        control_seed=getattr(args, "control_seed", None),
+        control_replicates=getattr(args, "control_replicates", None),
         validation=getattr(args, "validation", "single-split"),
         fold_train_size=getattr(args, "fold_train_size", None),
         fold_eval_size=getattr(args, "fold_eval_size", None),

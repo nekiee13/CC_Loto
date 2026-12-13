@@ -203,6 +203,8 @@ def validate_resume_or_fail(
         )
 
     fp0 = loaded_state.get("grid_fingerprint", {})
+    if fp0.get("permutation_arm") != grid_fingerprint.get("permutation_arm"):
+        raise RuntimeError("Resume refused: permutation arm identity mismatch.")
     for k in ["steps_hash", "schema_hash", "sample_true_hash", "n_steps"]:
         if str(fp0.get(k)) != str(grid_fingerprint.get(k)):
             raise RuntimeError(f"Resume refused: grid fingerprint mismatch at {k}.")
