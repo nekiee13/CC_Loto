@@ -11,6 +11,12 @@ shims over implementations in `src/dynamix/` (see [AS-IS.md](AS-IS.md) / the pro
 The default input is `DATA.csv` at the repo root (`Date,TS_1..TS_7`, one row per draw
 event). `DYNAMIX_DATA_FILE` can override that path.
 
+The current game model treats `TS_1..TS_5` as five distinct main balls from
+1–50 in ascending order, and `TS_6..TS_7` as two distinct stars from 1–12 in
+ascending order. Values can repeat across pools. On 13 December 2026 both
+pools were strictly increasing in all 613 committed draws at `f1235f3`. Historical
+star-pool eligibility requires independent evidence of the rules in effect.
+
 ## Package layout
 
 The project retains `dynamix` as a namespace package under `src/` and `opt` as a

@@ -288,6 +288,17 @@ def _convert_to_numeric_and_align_frequency(ts_df: pd.DataFrame, freq: Optional[
     if out.empty:
         raise ValueError("No TS rows to process.")
 
+    for pool in (("TS_1", "TS_2", "TS_3", "TS_4", "TS_5"), ("TS_6", "TS_7")):
+        positions = [column for column in pool if column in out]
+        for left, right in zip(positions, positions[1:]):
+            invalid_order = out[left].to_numpy() >= out[right].to_numpy()
+            if invalid_order.any():
+                row = int(np.flatnonzero(invalid_order)[0])
+                raise ValueError(
+                    f"Invalid draw order at processed row position {row}: "
+                    f"expected {left} < {right}."
+                )
+
     index_mode = str(getattr(C, "INDEX_MODE", "calendar")).lower().strip()
 
     if index_mode == "calendar" and freq:

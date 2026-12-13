@@ -123,6 +123,11 @@ on the intended Windows runtime; portable to Linux/macOS subject to dependency a
 
 ### 4.1 Data management
 - **FR-1** Load, validate, and normalize `DATA.csv`, selecting `TS_1..TS_7`.
+  Within a draw the five main positions (1–50) and the two star positions
+  (1–12) must each increase strictly. The pools may share numbers. Reject
+  inversions and duplicates within either pool with the row and position pair.
+  Within-pool ordering was verified on 13 December 2026 for all 613 committed
+  draws at `f1235f3`.
 - **FR-2** Support `INDEX_MODE` `"event"` (row-order identity, duplicate dates allowed) and
   `"calendar"` (daily frequency); event mode is the default.
 - **FR-3** Stop and report non-integer or out-of-domain historical truth values before

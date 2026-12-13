@@ -69,6 +69,39 @@ C = _import_first(("Constants", "constants", "dynamix.constants"))
 class TestDataUtils(unittest.TestCase):
     """Test suite for data utility functions."""
 
+    def test_ingest_requires_strict_order_separately_in_each_pool(self):
+        header = "Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7\n"
+        valid = "01/01/2023,2,4,7,10,20,2,6\n"
+        path = self.tmp_path
+        path.write_text(header + valid, encoding="utf-8")
+        values, _, _ = DU.load_lottery_data(path, min_history=1)
+        self.assertEqual(values.tolist(), [[2, 4, 7, 10, 20, 2, 6]])
+        for balls, pair in (
+            ("4,2,7,10,20,2,6", "TS_1 < TS_2"),
+            ("2,2,7,10,20,2,6", "TS_1 < TS_2"),
+            ("2,7,4,10,20,2,6", "TS_2 < TS_3"),
+            ("2,4,10,7,20,2,6", "TS_3 < TS_4"),
+            ("2,4,7,20,10,2,6", "TS_4 < TS_5"),
+            ("2,4,7,10,20,6,2", "TS_6 < TS_7"),
+            ("2,4,7,10,20,6,6", "TS_6 < TS_7"),
+        ):
+            with self.subTest(balls=balls):
+                path.write_text(header + valid + "02/01/2023," + balls + "\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "row position 1: expected " + pair):
+                    DU.load_lottery_data(path, min_history=1)
+
+    def test_committed_input_diagnostic_reports_only_order_failure_location(self):
+        from tools.ci.validate_committed_draws import validation_failure
+
+        self.tmp_path.write_text(
+            "Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7\n"
+            "01/01/2023,11,13,17,29,23,8,9\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError) as caught:
+            DU.load_lottery_data(self.tmp_path, min_history=1)
+        self.assertEqual(validation_failure(caught.exception),
+                         "draw order, processed row position 0, columns TS_4 and TS_5")
+
     def test_date_order_and_equal_date_policy(self) -> None:
         dates = ["02/01/2023", "02/01/2023", "03/01/2023", "01/01/2023", "01/12/2022"]
         frame = pd.DataFrame({"Date": dates, "TS_1": range(len(dates))}, index=[8, 3, 5, 1, 0])

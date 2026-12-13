@@ -14,6 +14,9 @@ def validation_failure(exc: Exception) -> str:
     # Only emit locations from the loader's fixed diagnostic prefixes. A
     # rejected cell or an unexpected column name can contain arbitrary text.
     message = str(exc)
+    pair = re.fullmatch(r"Invalid draw order at processed row position (\d+): expected (TS_[1-7]) < (TS_[1-7])\.", message)
+    if pair:
+        return f"draw order, processed row position {pair[1]}, columns {pair[2]} and {pair[3]}"
     order = re.fullmatch(r"Out-of-order date at input row position ([0-9]+)\.", message)
     if order:
         return f"out-of-order date, input row position {order[1]}"
