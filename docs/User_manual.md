@@ -110,6 +110,24 @@ identified by the run’s seed. Earning €8 against a control that lost €8 gi
 an edge of €16. Losing €3 against a control that lost €8 gives a positive
 edge of €5 while leaving you €3 out of pocket.
 
+**Could the strategy beat random tickets on fair draws?** Yes. The app scores
+matches by position after sorting the balls. A small number occurs more often
+in the first main-ball position than in the last. A strategy that favors common
+values in each position can earn more than the random tickets even when every
+draw is independent. In 100 fair synthetic histories, greedy received
+`ROBUST_EDGE` three times and lost money in all 100. Read the verdict as a
+comparison of the tickets played. Use net EUR to see what they actually earned.
+
+**Did the forecasts line up with the right draws?** Run the permutation control
+from the command line using the command in [Permutation control on a fixed StatGrid](#permutation-control-on-a-fixed-statgrid).
+Optimize & Score then displays the matching result in the `permutation_p` column.
+The test keeps the forecasts at their original events and
+shuffles complete draw outcomes within TRAIN and EVAL separately. It then
+refits and scores the same strategy. A small `permutation_p` means few shuffled
+runs achieved an edge at least as large as the observed one, counting ties.
+That is evidence about alignment on this saved grid. Forecasts for future
+draws require their own evaluation.
+
 The scoreboard estimates uncertainty by resampling whole evaluated draws. It
 samples as many draws as the strategy evaluated, with replacement, 2,000 times.
 Each draw carries its portfolio profit and its success at the hit threshold

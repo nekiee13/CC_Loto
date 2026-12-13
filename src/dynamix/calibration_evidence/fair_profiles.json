@@ -1,0 +1,6267 @@
+{
+  "product_commit": "270f9881d46ce989942e3c91633fc007f08b15b5",
+  "comparator_version": "train-pool-same-eval-paired-v2",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.18",
+    "packages": {
+      "numpy": "2.5.0",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "strategy": "greedy",
+  "model_seed": 42,
+  "optimizer_seed": 123,
+  "bootstrap_seed": 123,
+  "baseline_seeds": [
+    0,
+    1,
+    2
+  ],
+  "bootstrap_resamples": 2000,
+  "timing_pilot": {
+    "seed": 152000,
+    "valid": true,
+    "underfilled_draws": 0,
+    "elapsed": {
+      "generate": 0.1398220000010042,
+      "forecast": 0.8523881999972218,
+      "export": 10.877369900001213,
+      "optimize": 65.33299520000219
+    },
+    "greedy": {
+      "realized_ge_H_rate": 0.0275,
+      "base_rate_ge_H": 0.0325,
+      "qany_ece": 0.07673001272426384,
+      "qany_brier": 0.034892725786039,
+      "net_eur": -3760.0,
+      "baseline_net_eur": -3860.0,
+      "edge_eur": 100.0,
+      "net_eur_ci_low": -3940.0,
+      "net_eur_ci_high": -3520.0,
+      "edge_eur_ci_low": -100.0,
+      "edge_eur_ci_high": 350.0,
+      "realized_rate_ci_low": 0.0125,
+      "realized_rate_ci_high": 0.045,
+      "baseline_percentile": 33.333333333333336,
+      "sample_status": "valid",
+      "exposure": "matched",
+      "evaluated_draws": 400,
+      "planned_draws": 400,
+      "actual_tickets": 2000,
+      "control_tickets_per_draw": 5,
+      "baseline_rate_threshold": 3,
+      "verdict": "NO_EDGE",
+      "verdict_reason": "Interval includes a nonpositive edge",
+      "calibration_available": true,
+      "observed_net_minus_naive_eur": 0.0,
+      "naive_comparison": "tied"
+    }
+  },
+  "trigger_count": 8,
+  "trigger_reached": true,
+  "profiles": [
+    {
+      "seed_first": 150000,
+      "seed_last": 150099,
+      "history_length": 200,
+      "warmup": 156,
+      "train": 20,
+      "eval": 24,
+      "tickets": 1,
+      "shortlist": 2,
+      "beam": 8,
+      "planned": 100,
+      "valid": 100,
+      "failed": 0,
+      "unavailable": 0,
+      "positive_lower_bounds": 0,
+      "positive_lower_wilson_95": [
+        0.0,
+        0.03699349820698566
+      ],
+      "positive_verdicts": 0,
+      "positive_verdict_wilson_95": [
+        0.0,
+        0.03699349820698566
+      ],
+      "verdicts": {
+        "NO_EDGE": 100
+      },
+      "edge_eur": {
+        "min": -50.0,
+        "p25": 0.0,
+        "median": 0.0,
+        "p75": 0.0,
+        "max": 40.0
+      },
+      "records": [
+        {
+          "seed": 150000,
+          "valid": true,
+          "history_sha256": "04bbb1ac2d6df81a49c0e47a2d60570b7382f14575717054cf78bfa12db02e37",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1344509000009566,
+            "forecast": 0.9079052999986743,
+            "export": 2.3379213999978674,
+            "optimize": 6.310388599998987
+          }
+        },
+        {
+          "seed": 150001,
+          "valid": true,
+          "history_sha256": "5d3337aca2217f66876d09db2964a11bbdc8eefd9aaab3ca883e178828b985fd",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13543769999887445,
+            "forecast": 0.941728099998727,
+            "export": 2.505963800002064,
+            "optimize": 6.600142799998139
+          }
+        },
+        {
+          "seed": 150002,
+          "valid": true,
+          "history_sha256": "8b828b5bd9f781c6997375f69329c7a3ad5d8e1740f22d070e7918e04121b102",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13823129999946104,
+            "forecast": 0.9762521000011475,
+            "export": 2.4603695000005246,
+            "optimize": 6.439994600001228
+          }
+        },
+        {
+          "seed": 150003,
+          "valid": true,
+          "history_sha256": "27f44b0dc2a3884f65cbc52f812132a2cae97c1c0c5f2db5608ba05a6327b588",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13834569999744417,
+            "forecast": 0.9898910000010801,
+            "export": 2.5724145999993198,
+            "optimize": 6.420385099998384
+          }
+        },
+        {
+          "seed": 150004,
+          "valid": true,
+          "history_sha256": "019274d972580ac6040131ab426757727139ba9ed82aea65de026113b8455f05",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1408211999987543,
+            "forecast": 0.9725667999991856,
+            "export": 2.5737852999991446,
+            "optimize": 6.628789800000959
+          }
+        },
+        {
+          "seed": 150005,
+          "valid": true,
+          "history_sha256": "17611eeab526c7616b741ee32eeb72d2334c7e7e0506569b61134fae9984f3a3",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14061020000008284,
+            "forecast": 0.9852042999991681,
+            "export": 2.3629075000026205,
+            "optimize": 6.5120470999972895
+          }
+        },
+        {
+          "seed": 150006,
+          "valid": true,
+          "history_sha256": "8058c2aa28d773827c276e85ed03e9907c4f71384d199dcb586e31d19eb04d0a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13565939999898546,
+            "forecast": 0.9846013000023959,
+            "export": 2.5527756000010413,
+            "optimize": 6.295444100000168
+          }
+        },
+        {
+          "seed": 150007,
+          "valid": true,
+          "history_sha256": "d329e56804facf6ca807471bccb867675031d772ad7f59f4545b99095bc314bb",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15479839999898104,
+            "forecast": 1.018616800000018,
+            "export": 2.4026757999999973,
+            "optimize": 6.637950100001035
+          }
+        },
+        {
+          "seed": 150008,
+          "valid": true,
+          "history_sha256": "35df9e4bd18acb289d4e0ba2aa28c57f562f532f18d2f8da9af8437d336ae1d5",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13053539999964414,
+            "forecast": 0.9064096000001882,
+            "export": 2.3712740000009944,
+            "optimize": 6.275359299997945
+          }
+        },
+        {
+          "seed": 150009,
+          "valid": true,
+          "history_sha256": "4fc850b95f85506c32aca325d1f1a62a0d4ccfacfef95b21261be389a06bb8a1",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14403149999998277,
+            "forecast": 0.9303504999988945,
+            "export": 2.4234730000025593,
+            "optimize": 6.409184700001788
+          }
+        },
+        {
+          "seed": 150010,
+          "valid": true,
+          "history_sha256": "e602350295730b413eb9194afc5f05312c9ef83f81e0d5b704b522cb35a314ae",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14790310000171303,
+            "forecast": 0.9570265999973344,
+            "export": 2.4973432999977376,
+            "optimize": 6.5940777999967395
+          }
+        },
+        {
+          "seed": 150011,
+          "valid": true,
+          "history_sha256": "a29fd417131233f3665ba109b91f33b1698fecc98129b5514fb83f5f06cdbdde",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15642289999959758,
+            "forecast": 1.0177239000004192,
+            "export": 2.553638299999875,
+            "optimize": 6.36786089999805
+          }
+        },
+        {
+          "seed": 150012,
+          "valid": true,
+          "history_sha256": "25966be7ffe59db4c2f5865c83bbbc4286e525e27df5e4689778b5d0906aa1d5",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.158849100000225,
+            "forecast": 1.000695700000506,
+            "export": 2.4477909999986878,
+            "optimize": 6.422219899999618
+          }
+        },
+        {
+          "seed": 150013,
+          "valid": true,
+          "history_sha256": "c5f523de30975baca5e8e7db07f488c509348d4c83d24520b19c0fdf27aba060",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15224319999833824,
+            "forecast": 0.9892835999999079,
+            "export": 2.5223855000003823,
+            "optimize": 6.479022700001224
+          }
+        },
+        {
+          "seed": 150014,
+          "valid": true,
+          "history_sha256": "3b03bd45241ed0977fd882417a58abd52b6198de20a2d43fac628f9ef688417c",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13730049999867333,
+            "forecast": 0.9849824000011722,
+            "export": 2.4795309000001,
+            "optimize": 6.393435300000419
+          }
+        },
+        {
+          "seed": 150015,
+          "valid": true,
+          "history_sha256": "afcaaf68b90f05f2c203e93b30e83827def6ee9bed7f9e9dcdaf3bc5cdeed78d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14629129999957513,
+            "forecast": 1.0069855000001553,
+            "export": 2.508384599997953,
+            "optimize": 6.28384819999701
+          }
+        },
+        {
+          "seed": 150016,
+          "valid": true,
+          "history_sha256": "377b175d5441e4e45f67c076dc556a6b319915d613f7ad3ce42ec03260fe40d0",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14903039999990142,
+            "forecast": 0.9037392999998701,
+            "export": 2.3617902000005415,
+            "optimize": 6.338895999997476
+          }
+        },
+        {
+          "seed": 150017,
+          "valid": true,
+          "history_sha256": "e600e07c0f45fbb6722b138f41ae735c232664b00ea5f101e83238ce0d7ae12a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14131210000050487,
+            "forecast": 0.9583532999968156,
+            "export": 2.552369199998793,
+            "optimize": 6.340581000000384
+          }
+        },
+        {
+          "seed": 150018,
+          "valid": true,
+          "history_sha256": "8c76b8e3d1b685970e12a05695a709ef5b02d454cb4a12485a87009e2c5ce4ce",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1355427000016789,
+            "forecast": 1.0635758999997051,
+            "export": 2.496452199997293,
+            "optimize": 6.373405499998626
+          }
+        },
+        {
+          "seed": 150019,
+          "valid": true,
+          "history_sha256": "8fb849dca5b09c1ff18a730b06d83b8a417f2b2eecf529a9287e1a133a108a6e",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1361445000002277,
+            "forecast": 1.0721498000020802,
+            "export": 2.5106880999992427,
+            "optimize": 6.387914800001454
+          }
+        },
+        {
+          "seed": 150020,
+          "valid": true,
+          "history_sha256": "d961b900a6d8e77b7b7311041f44c4b00d54abee5c510caa22b947bc0113834e",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1343540000016219,
+            "forecast": 1.0000022999993234,
+            "export": 2.5080809999999474,
+            "optimize": 6.426853900000424
+          }
+        },
+        {
+          "seed": 150021,
+          "valid": true,
+          "history_sha256": "e63068f8c3f8e215c942f3bde7eb7cb37e83021b4772b94c82f1c2fea13feb8c",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13737989999935962,
+            "forecast": 1.0020971999983885,
+            "export": 2.471370900002512,
+            "optimize": 6.376224399999046
+          }
+        },
+        {
+          "seed": 150022,
+          "valid": true,
+          "history_sha256": "a1145df792b771eeb1b31d6ad137edf75e81b1836a5ab8dd898a4fc425da2c95",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14522330000181682,
+            "forecast": 0.9631150999994134,
+            "export": 2.4817288000012923,
+            "optimize": 6.317930299999716
+          }
+        },
+        {
+          "seed": 150023,
+          "valid": true,
+          "history_sha256": "477d140a1d919d737e38a624cbf5f5dd4775bf01013ef4ea5c9367ced7a90e06",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13735729999825708,
+            "forecast": 0.9767247999989195,
+            "export": 2.4709297999979754,
+            "optimize": 6.288774900000135
+          }
+        },
+        {
+          "seed": 150024,
+          "valid": true,
+          "history_sha256": "2a141f1d8acb6d1470a36d5988e00aa4adc8e4626e6e25b0dfdf666b758fe85c",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": 2.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": 40.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 120.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.155555599998479,
+            "forecast": 0.8985413999980665,
+            "export": 2.385779399999592,
+            "optimize": 6.297366599999805
+          }
+        },
+        {
+          "seed": 150025,
+          "valid": true,
+          "history_sha256": "3ef498acecf22af72fbcb4be282d43c3cd05618a417bc8c2074dbfa1b1891eac",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13306980000197655,
+            "forecast": 1.0144810999991023,
+            "export": 2.602064700000483,
+            "optimize": 6.337295500001346
+          }
+        },
+        {
+          "seed": 150026,
+          "valid": true,
+          "history_sha256": "a900be74d7e8160db55017b9cb69cb65b12ee2578acd0fca3cb9cf7cd786394f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12759100000039325,
+            "forecast": 0.9430828000004112,
+            "export": 2.5882904999998573,
+            "optimize": 6.313082199998462
+          }
+        },
+        {
+          "seed": 150027,
+          "valid": true,
+          "history_sha256": "99deaef2647dc1d5264cfb31e11e7df11606330fcf70cbd5f306b5a6da12170d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15016429999741376,
+            "forecast": 0.9960829999981797,
+            "export": 2.5573489000016707,
+            "optimize": 6.462865099998453
+          }
+        },
+        {
+          "seed": 150028,
+          "valid": true,
+          "history_sha256": "be7e40aff9e318bd06bb77ebe069cf80ab6be5538698d05835535aa20fa75403",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": 2.0,
+          "edge_eur": -50.0,
+          "edge_eur_ci_low": -150.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12955990000045858,
+            "forecast": 1.0318353999973624,
+            "export": 2.514998699996795,
+            "optimize": 6.641657499996654
+          }
+        },
+        {
+          "seed": 150029,
+          "valid": true,
+          "history_sha256": "bb2413de8c52fc2cb5bdba7685e895bfd020bf98cd64347d2fe935fd68157146",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15127100000245264,
+            "forecast": 1.047368400002597,
+            "export": 2.4193326000022353,
+            "optimize": 6.367794500001764
+          }
+        },
+        {
+          "seed": 150030,
+          "valid": true,
+          "history_sha256": "6a46c4239b8e57fc8f78f19e6a139d928c06ce036931a7b4867c6b38dad27630",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15759629999956815,
+            "forecast": 1.020779999998922,
+            "export": 2.594817099998181,
+            "optimize": 6.433444800000871
+          }
+        },
+        {
+          "seed": 150031,
+          "valid": true,
+          "history_sha256": "d9e7a86bca7820d85bd5a6a3c5abdae08c8e53ca68db9f256bf5cacda141d0e4",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -28.0,
+          "edge_eur": -20.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1481852999968396,
+            "forecast": 0.9600271000017528,
+            "export": 2.5126000000018394,
+            "optimize": 6.2073855999988155
+          }
+        },
+        {
+          "seed": 150032,
+          "valid": true,
+          "history_sha256": "ffee1dfa17dd3a1505f50d2d0d101e0ee7527aeaec7c694e5e19e8bc9d8c103d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13187489999836544,
+            "forecast": 0.9849778999996488,
+            "export": 2.248365899999044,
+            "optimize": 6.951736200000596
+          }
+        },
+        {
+          "seed": 150033,
+          "valid": true,
+          "history_sha256": "c7ef7ce0598fcea6b131b4adbdfab78fd701dbd439aa6252918d4be49a83eb92",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14768240000194055,
+            "forecast": 1.045767600000545,
+            "export": 2.7704711000005773,
+            "optimize": 6.869402399999672
+          }
+        },
+        {
+          "seed": 150034,
+          "valid": true,
+          "history_sha256": "4df67fda1384e7046fb1a88c805b5ac022af617a2abdefd33fbcaed717ec2ccb",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1376616000015929,
+            "forecast": 0.9003580000025977,
+            "export": 2.8157431999970868,
+            "optimize": 7.12486010000066
+          }
+        },
+        {
+          "seed": 150035,
+          "valid": true,
+          "history_sha256": "5c99d945156febef024643ee8f15c845fd4d8df88dce0d993961fd161d315615",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14553829999931622,
+            "forecast": 1.0448820000019623,
+            "export": 2.5722420000020065,
+            "optimize": 6.691540800002258
+          }
+        },
+        {
+          "seed": 150036,
+          "valid": true,
+          "history_sha256": "114c78b7d39ec5832dfd0a2e854b190f26765636fefb2977f8dbf18f3419b80f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1488826999993762,
+            "forecast": 1.0454390000013518,
+            "export": 2.4458290000002307,
+            "optimize": 6.361781700001302
+          }
+        },
+        {
+          "seed": 150037,
+          "valid": true,
+          "history_sha256": "2408430f9ed669d70518ec51eaf149d16436dab3fe174d062df5e460e67bf47a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15556620000279509,
+            "forecast": 0.9604641999976593,
+            "export": 2.4840172000003804,
+            "optimize": 6.844357199999649
+          }
+        },
+        {
+          "seed": 150038,
+          "valid": true,
+          "history_sha256": "7d81f14c7daa335962f7e6708c2e9b7d4115b9474c3513456a8289a8276de869",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13605140000072424,
+            "forecast": 0.9644363999977941,
+            "export": 2.85355619999973,
+            "optimize": 6.790527999997721
+          }
+        },
+        {
+          "seed": 150039,
+          "valid": true,
+          "history_sha256": "fae255c593b2af01c9261e22545f7bafe3157dbf6079ff7bf4fd2942e0626dd4",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16020280000157072,
+            "forecast": 0.9997471999995469,
+            "export": 2.4394695999981195,
+            "optimize": 7.010443600000144
+          }
+        },
+        {
+          "seed": 150040,
+          "valid": true,
+          "history_sha256": "3ea253687e1a596d58afbd3d9b02d8e4748d4b03be59b3751545d071caaea2e5",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14590419999876758,
+            "forecast": 0.9756324999980279,
+            "export": 2.4345184000012523,
+            "optimize": 6.736732099998335
+          }
+        },
+        {
+          "seed": 150041,
+          "valid": true,
+          "history_sha256": "407fe97e9f956a38f9b43aef99ed38fc01d2924f801233400adc7247c301649e",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13206609999906505,
+            "forecast": 0.8803015000012238,
+            "export": 2.6394180999996024,
+            "optimize": 6.446890899998834
+          }
+        },
+        {
+          "seed": 150042,
+          "valid": true,
+          "history_sha256": "23b9ccd2d18236cc619ef36ecc02f74a3abb85ec4ceb9740da36db839a92c6c1",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1410567999992054,
+            "forecast": 0.920073000001139,
+            "export": 2.4562232000025688,
+            "optimize": 6.352723699998023
+          }
+        },
+        {
+          "seed": 150043,
+          "valid": true,
+          "history_sha256": "6c75130cf903883e67a000d9f80baf97eb876c3a089b8c766de3002c448bb410",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12837840000065626,
+            "forecast": 1.02925999999934,
+            "export": 2.4740213000004587,
+            "optimize": 6.409161299998232
+          }
+        },
+        {
+          "seed": 150044,
+          "valid": true,
+          "history_sha256": "496782902465ad6676af6755b5305204aa093344f155c571338849db75845a9f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13845500000024913,
+            "forecast": 0.9141682999979821,
+            "export": 2.5552156000012474,
+            "optimize": 6.776248399997712
+          }
+        },
+        {
+          "seed": 150045,
+          "valid": true,
+          "history_sha256": "85f997479d7c5b3e980ed888a094929933ffe823634ce42b06e3fce5c1719614",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.132614599999215,
+            "forecast": 0.98776149999685,
+            "export": 2.5401696000008087,
+            "optimize": 6.569237699997757
+          }
+        },
+        {
+          "seed": 150046,
+          "valid": true,
+          "history_sha256": "9644b61cea2b468a7497a1c49fe86bef8839f682967bee3f0809f384265e19e3",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13761479999811854,
+            "forecast": 0.9963609000005818,
+            "export": 2.501257500000065,
+            "optimize": 6.224841100000049
+          }
+        },
+        {
+          "seed": 150047,
+          "valid": true,
+          "history_sha256": "10a3513a733be4432cbe28b51adbc642b9d255fc6ce619963a452081d074f4f9",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13521269999910146,
+            "forecast": 1.021838700002263,
+            "export": 2.4784634999996342,
+            "optimize": 6.241662700002053
+          }
+        },
+        {
+          "seed": 150048,
+          "valid": true,
+          "history_sha256": "0f2589c87f533284451075c42a12a947b4d0a4994dacb67f8c2a41c61fdb1cdf",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14367219999985537,
+            "forecast": 0.9116211000000476,
+            "export": 2.308297200001107,
+            "optimize": 6.6146023999972385
+          }
+        },
+        {
+          "seed": 150049,
+          "valid": true,
+          "history_sha256": "879e5f717b8c91048200ee5da3b2956427b7ba068740da6a7f0eefda23efdc8f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12644409999847994,
+            "forecast": 0.9681730000011157,
+            "export": 2.556885699999839,
+            "optimize": 6.2335270999974455
+          }
+        },
+        {
+          "seed": 150050,
+          "valid": true,
+          "history_sha256": "71cce7348dcd545712bf3c906bb4792f6087c0c4cb41b2e91dc047c69a67f9f1",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1296954999997979,
+            "forecast": 0.9071752000018023,
+            "export": 2.522834799998236,
+            "optimize": 6.459695599998668
+          }
+        },
+        {
+          "seed": 150051,
+          "valid": true,
+          "history_sha256": "5e8cb623d58a286fa80fe76b7f15c60a9e48b816b59865b6abe3f229498f115d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1259940000018105,
+            "forecast": 1.0075212000010652,
+            "export": 2.6623159999981,
+            "optimize": 6.3562598999997135
+          }
+        },
+        {
+          "seed": 150052,
+          "valid": true,
+          "history_sha256": "1362b11b7eedb058e880b68b4ee7ce4fee7eb08c3fea7a1b4c2d86a0c1e2d099",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1375860999978613,
+            "forecast": 0.9217224000021815,
+            "export": 2.635964699999022,
+            "optimize": 6.2941915999981575
+          }
+        },
+        {
+          "seed": 150053,
+          "valid": true,
+          "history_sha256": "02d0b60e773485bf93fb3e486edc25efee484e67761421250f0df7b528073d6a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1419917000021087,
+            "forecast": 0.9804093999991892,
+            "export": 2.580705100001069,
+            "optimize": 6.401165700001002
+          }
+        },
+        {
+          "seed": 150054,
+          "valid": true,
+          "history_sha256": "9a6f6085c96be9f5b0431781db1116635d9ae4c00b4c51f3a4c68667736dd7db",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -28.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 50.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13721540000187815,
+            "forecast": 1.00740130000122,
+            "export": 2.4994144000011147,
+            "optimize": 6.387404400000378
+          }
+        },
+        {
+          "seed": 150055,
+          "valid": true,
+          "history_sha256": "1e9698e5131c83b570f552bf1f43539be80a72cba70271d327c58ac8c9a6f13d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.17483139999967534,
+            "forecast": 0.9982085000010557,
+            "export": 2.46769040000072,
+            "optimize": 6.594831599999452
+          }
+        },
+        {
+          "seed": 150056,
+          "valid": true,
+          "history_sha256": "292aa409425545a97434e7bf61dd24d0eda48ce369303157d4131c0ffba92e45",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.133002899998246,
+            "forecast": 0.9772158000014315,
+            "export": 2.363189700001385,
+            "optimize": 6.338145300000178
+          }
+        },
+        {
+          "seed": 150057,
+          "valid": true,
+          "history_sha256": "1ad3dac7bbd2cb188af94248ae9754b412b7423acbd46547d1a39210c5fb079f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1303827999981877,
+            "forecast": 0.9364077999998699,
+            "export": 2.497188199999073,
+            "optimize": 6.524519300000975
+          }
+        },
+        {
+          "seed": 150058,
+          "valid": true,
+          "history_sha256": "d48c98977b817a474dae0fe7ae75768ebcebce4f9a9a26d4d665260ccd6389a0",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13270049999846378,
+            "forecast": 0.9554121999972267,
+            "export": 2.5216529999997874,
+            "optimize": 6.429788599998574
+          }
+        },
+        {
+          "seed": 150059,
+          "valid": true,
+          "history_sha256": "8a4df6b5626a2990945878425371ff27fe29b769a3d08bb13821014117afd8b7",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1390882000014244,
+            "forecast": 0.9580024999995658,
+            "export": 2.3837813999998616,
+            "optimize": 6.439536199999566
+          }
+        },
+        {
+          "seed": 150060,
+          "valid": true,
+          "history_sha256": "0e3e1325fd0760c7e2e5253f83f567ead7d3ac2d229341ed2a29b23873a666d6",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13317219999953522,
+            "forecast": 1.0139120000021649,
+            "export": 2.4723032000001695,
+            "optimize": 6.160661699999764
+          }
+        },
+        {
+          "seed": 150061,
+          "valid": true,
+          "history_sha256": "199ff53098e91754a31688515c57a6f7bde10d6b1bc8eae0baa3956bcde9ab57",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14284670000051847,
+            "forecast": 0.9800316000000748,
+            "export": 2.5324002999986988,
+            "optimize": 6.506714099999954
+          }
+        },
+        {
+          "seed": 150062,
+          "valid": true,
+          "history_sha256": "f0dee2794e34fe46b9acbabb9cab67d6b011b6661af508d5e541c0b1da20b791",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14185880000150064,
+            "forecast": 0.9511320000019623,
+            "export": 2.4409184000032838,
+            "optimize": 6.3717734000019846
+          }
+        },
+        {
+          "seed": 150063,
+          "valid": true,
+          "history_sha256": "f248ad868c2e88bab168b01d4c6cfc8764090c52f078412161c03baed6366145",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1335142000025371,
+            "forecast": 1.014849300001515,
+            "export": 2.490832600000431,
+            "optimize": 6.13496909999958
+          }
+        },
+        {
+          "seed": 150064,
+          "valid": true,
+          "history_sha256": "92f6842d2863aee5c644314dfe0f21d041fe05b39ba449ff2540c1bba89b4a6a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1339241999994556,
+            "forecast": 0.9478273000022455,
+            "export": 2.4765322000021115,
+            "optimize": 6.402090799998405
+          }
+        },
+        {
+          "seed": 150065,
+          "valid": true,
+          "history_sha256": "f2db7cf09f9f345e858f62d92a511391e6871910bedb3f3ab0608ef1f117115f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1338804999977583,
+            "forecast": 0.9495429000016884,
+            "export": 2.530402700002014,
+            "optimize": 6.342308000002959
+          }
+        },
+        {
+          "seed": 150066,
+          "valid": true,
+          "history_sha256": "dac39f606011beaf008e0ff050b507ee14904bdb2920f8870a02c5b11cc3c618",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13391190000038478,
+            "forecast": 0.931261399997311,
+            "export": 2.53091570000106,
+            "optimize": 6.247197199998482
+          }
+        },
+        {
+          "seed": 150067,
+          "valid": true,
+          "history_sha256": "ef19050aeff043c1d54cc315df7808fb9679c365c0269af23ffd7c55844652b2",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14373360000172397,
+            "forecast": 0.9458787000003213,
+            "export": 2.5305842999987362,
+            "optimize": 6.379402399998071
+          }
+        },
+        {
+          "seed": 150068,
+          "valid": true,
+          "history_sha256": "869ec2eef9858dd9eb130ce5b7d01b18757c24808915c806051777e5d128ceea",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13376229999994393,
+            "forecast": 0.926651400000992,
+            "export": 2.5326247999983025,
+            "optimize": 6.570209099998465
+          }
+        },
+        {
+          "seed": 150069,
+          "valid": true,
+          "history_sha256": "7f3cacf6efb90d68af3539154e8626100f65224e0248375ce6fc2035893bf56c",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13766340000074706,
+            "forecast": 0.9532361000019591,
+            "export": 2.5443491999976686,
+            "optimize": 6.297052000001713
+          }
+        },
+        {
+          "seed": 150070,
+          "valid": true,
+          "history_sha256": "bf56b3649671942ebc365fb9cfd6379a142ebafcb7d6fb2a77403674e6b189ef",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14006549999976414,
+            "forecast": 0.9639132999982394,
+            "export": 2.5092502999978024,
+            "optimize": 6.382464900001651
+          }
+        },
+        {
+          "seed": 150071,
+          "valid": true,
+          "history_sha256": "4b271c1c55fa6cbe0876146cf26844fbecb74c7eb28eb1fb82584b6d4a42685e",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13461670000106096,
+            "forecast": 0.9444766999986314,
+            "export": 2.592677699998603,
+            "optimize": 6.386346700001013
+          }
+        },
+        {
+          "seed": 150072,
+          "valid": true,
+          "history_sha256": "e524852890aa59dd03ef78b20ff1c217c09567d44ab9b88745f55550f56534f8",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -28.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 50.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13977710000108345,
+            "forecast": 0.9332475000010163,
+            "export": 2.419696599998133,
+            "optimize": 6.208306500000617
+          }
+        },
+        {
+          "seed": 150073,
+          "valid": true,
+          "history_sha256": "9b93f3f7bba3bbbccf4a8b2c6fdfb2707757b8b05e09dfbb0ca04c58592f318e",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1201638999991701,
+            "forecast": 0.9098723999995855,
+            "export": 2.536952599999495,
+            "optimize": 6.357500999998592
+          }
+        },
+        {
+          "seed": 150074,
+          "valid": true,
+          "history_sha256": "330f29f38733d1c85455e3999af1e4742ada8802cc4dd5b2c45303b0359e3862",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12085420000221347,
+            "forecast": 0.9620739000019967,
+            "export": 2.4849033999998937,
+            "optimize": 6.2312133999985235
+          }
+        },
+        {
+          "seed": 150075,
+          "valid": true,
+          "history_sha256": "59c97db3b879bd58c3c1d31ca5a4e62001803ee91fcc1fa7cc2c6de94c0e2b7b",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14917000000059488,
+            "forecast": 0.9981134999979986,
+            "export": 2.541820100002951,
+            "optimize": 6.389842500000668
+          }
+        },
+        {
+          "seed": 150076,
+          "valid": true,
+          "history_sha256": "3b4b417c7a9832895dd09693395304e835bfe918ec5df70c37a7cd3bcc9313a8",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1400777000017115,
+            "forecast": 0.9908256000016991,
+            "export": 2.5424037000011595,
+            "optimize": 6.372228600001108
+          }
+        },
+        {
+          "seed": 150077,
+          "valid": true,
+          "history_sha256": "e6de521464093db750a92be83f0e83f8d2b0d09af78fc4bf0d120f62ffc58311",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14896069999667816,
+            "forecast": 0.9454479000014544,
+            "export": 2.490940200001205,
+            "optimize": 6.207606100000703
+          }
+        },
+        {
+          "seed": 150078,
+          "valid": true,
+          "history_sha256": "bd3ff3744a6a527f9224dca92b45b323e235ee1e35272932fdc51a03f9363710",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14127530000041588,
+            "forecast": 1.014465399999608,
+            "export": 2.475514800000383,
+            "optimize": 6.467160199998034
+          }
+        },
+        {
+          "seed": 150079,
+          "valid": true,
+          "history_sha256": "c3bf5923806153fee389d347be3276f2d0942930425075b197cba3f99364a829",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13922160000220174,
+            "forecast": 0.9528010000030918,
+            "export": 2.4283571999985725,
+            "optimize": 6.360478400001739
+          }
+        },
+        {
+          "seed": 150080,
+          "valid": true,
+          "history_sha256": "5353ca251342a015026cfd49cf256247979f706cf3ed28dc23e7a5d3d0fc790f",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1408709000024828,
+            "forecast": 0.9697527999996964,
+            "export": 2.3772245999971346,
+            "optimize": 6.461772200000269
+          }
+        },
+        {
+          "seed": 150081,
+          "valid": true,
+          "history_sha256": "aef6db2f97d57cf58b3de02c96b0fb8cfad565f363092c81a3e624c4edad7341",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13949829999910435,
+            "forecast": 0.933377900000778,
+            "export": 2.468876900002215,
+            "optimize": 6.437377999998716
+          }
+        },
+        {
+          "seed": 150082,
+          "valid": true,
+          "history_sha256": "92e371ba7b091b0b47c3d12819b06e770af551e36bcbd0c0444c84faff885c9a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13514109999960056,
+            "forecast": 0.9164830000008806,
+            "export": 2.6272185999987414,
+            "optimize": 6.306659199999558
+          }
+        },
+        {
+          "seed": 150083,
+          "valid": true,
+          "history_sha256": "65daa60e688fc6327eb1ef79b1aa136f22678fd43d0fad0d67e89358c74310c8",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13129769999795826,
+            "forecast": 0.9276224999994156,
+            "export": 2.604177000001073,
+            "optimize": 6.366575600000942
+          }
+        },
+        {
+          "seed": 150084,
+          "valid": true,
+          "history_sha256": "4c039f3bf81999b97d3a9302b816f0336a1288b54e6d138954a57b8ac380ebf6",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13674650000029942,
+            "forecast": 0.9698535999996238,
+            "export": 2.531191199999739,
+            "optimize": 6.425300200000493
+          }
+        },
+        {
+          "seed": 150085,
+          "valid": true,
+          "history_sha256": "57623da2c84c1185726aa56b3189be8703498041385a86ec8aa75d3afa1bd3ee",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13657619999867165,
+            "forecast": 1.0481356999989657,
+            "export": 2.6929916000008234,
+            "optimize": 6.593551699999807
+          }
+        },
+        {
+          "seed": 150086,
+          "valid": true,
+          "history_sha256": "482af75f723894f95ae02fc35f41395f45ec7ba4821260f1e50ae677258f873a",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -38.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13853739999831305,
+            "forecast": 1.0795011999980488,
+            "export": 2.678576999998768,
+            "optimize": 6.505304999998771
+          }
+        },
+        {
+          "seed": 150087,
+          "valid": true,
+          "history_sha256": "96ebd531f8f82c8d2f5825b04402d4b8b33b3f401aedc7c2cbea59125a217375",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14763130000210367,
+            "forecast": 1.0388614000003145,
+            "export": 2.5003920999988622,
+            "optimize": 6.479793000002246
+          }
+        },
+        {
+          "seed": 150088,
+          "valid": true,
+          "history_sha256": "6374dc00844d916b7f962e4ccfc14559143eefb36f30cac0a73dffd0de560ec3",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14798479999808478,
+            "forecast": 1.0435895000009623,
+            "export": 2.5319536000024527,
+            "optimize": 6.5723600999990595
+          }
+        },
+        {
+          "seed": 150089,
+          "valid": true,
+          "history_sha256": "a1b152aaacb304533e3385bbb58667f985adb0042e13b3c58f23f5f736d46956",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1366539999980887,
+            "forecast": 0.9909875999983342,
+            "export": 2.583921699999337,
+            "optimize": 6.6202474999990955
+          }
+        },
+        {
+          "seed": 150090,
+          "valid": true,
+          "history_sha256": "95d8ffa3ba29b24437f866e08f311a9245214c0517c29806b41810b943b390e0",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14301260000138427,
+            "forecast": 1.0068437000008998,
+            "export": 2.6643280999996932,
+            "optimize": 6.427288700000645
+          }
+        },
+        {
+          "seed": 150091,
+          "valid": true,
+          "history_sha256": "4d1a8554ed884dd9e8fabf31e2dbb88c81992b561f1f11c9b7f34b68546ebdaa",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15303420000054757,
+            "forecast": 1.0246193999992101,
+            "export": 2.5940934000027482,
+            "optimize": 6.577252800001588
+          }
+        },
+        {
+          "seed": 150092,
+          "valid": true,
+          "history_sha256": "bd0f6be8bf2add0d45e07f06cb36f42eb1e2846b1ed3c36ae623f1320a453463",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14738020000004326,
+            "forecast": 1.0856840999986161,
+            "export": 2.597320099997887,
+            "optimize": 6.781945700000506
+          }
+        },
+        {
+          "seed": 150093,
+          "valid": true,
+          "history_sha256": "54c96de17ad63736cfe01478c07582603ccd65e5b044966b38c63bd63c070ddf",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13427170000068145,
+            "forecast": 1.0343319000021438,
+            "export": 2.7506543999988935,
+            "optimize": 6.295893200000137
+          }
+        },
+        {
+          "seed": 150094,
+          "valid": true,
+          "history_sha256": "d513b87fafb8614e7504ce076fa5d30fc295de2ab62cfab980ecb94549dbf346",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14321230000132346,
+            "forecast": 1.01587070000096,
+            "export": 2.6160349999991013,
+            "optimize": 6.479111600001488
+          }
+        },
+        {
+          "seed": 150095,
+          "valid": true,
+          "history_sha256": "ee28078231021e6be0e9903e7aee93459c88fa53c5e20b738b07e7d618f78d9d",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14353610000034678,
+            "forecast": 1.0245764999999665,
+            "export": 2.594151099998271,
+            "optimize": 6.427084399998421
+          }
+        },
+        {
+          "seed": 150096,
+          "valid": true,
+          "history_sha256": "48f893e5a3819978b5948dd0e456e6f6a7403d5ff6f4026b21ee1f640ff65e35",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14302300000053947,
+            "forecast": 1.0659282000015082,
+            "export": 2.4961077999978443,
+            "optimize": 6.44482810000045
+          }
+        },
+        {
+          "seed": 150097,
+          "valid": true,
+          "history_sha256": "a9514f7540c2fed911a391305fd6b19620fec784f96553ea7d9ab696d84090a0",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15099029999691993,
+            "forecast": 1.0510895000006713,
+            "export": 2.5813906000003044,
+            "optimize": 6.116524100001698
+          }
+        },
+        {
+          "seed": 150098,
+          "valid": true,
+          "history_sha256": "e7edc18cc8f4de39889d069a5bd8e4a7a0f30da297b3c359fe581c4983a40370",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -38.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13639530000000377,
+            "forecast": 0.928329099999246,
+            "export": 2.437959700000647,
+            "optimize": 6.725835900000675
+          }
+        },
+        {
+          "seed": 150099,
+          "valid": true,
+          "history_sha256": "bc84347dbcbb6055388d8ea46d3d5bccc079b962684a861c98f4a13daf850f34",
+          "underfilled_draws": 0,
+          "actual_tickets": 24,
+          "net_eur": -48.0,
+          "baseline_net_eur": -48.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": 0.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14102180000190856,
+            "forecast": 0.9907745000018622,
+            "export": 2.3824334000019007,
+            "optimize": 6.310132999999041
+          }
+        }
+      ]
+    },
+    {
+      "seed_first": 151000,
+      "seed_last": 151099,
+      "history_length": 956,
+      "warmup": 156,
+      "train": 400,
+      "eval": 400,
+      "tickets": 5,
+      "shortlist": 5,
+      "beam": 64,
+      "planned": 100,
+      "valid": 100,
+      "failed": 0,
+      "unavailable": 0,
+      "positive_lower_bounds": 8,
+      "positive_lower_wilson_95": [
+        0.041093461484380624,
+        0.14998107700948732
+      ],
+      "positive_verdicts": 3,
+      "positive_verdict_wilson_95": [
+        0.010254524024038928,
+        0.08451936429052759
+      ],
+      "verdicts": {
+        "NO_EDGE": 92,
+        "UNCERTAIN": 5,
+        "ROBUST_EDGE": 3
+      },
+      "edge_eur": {
+        "min": -1970.0,
+        "p25": -32.5,
+        "median": 25.0,
+        "p75": 90.0,
+        "max": 340.0
+      },
+      "records": [
+        {
+          "seed": 151000,
+          "valid": true,
+          "history_sha256": "c4307b51d0a056986e8a0ab1d754530ef1b7fcdf829ae22020dc5a204a8f4780",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3830.0,
+          "baseline_net_eur": -3880.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -120.0,
+          "edge_eur_ci_high": 250.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.17295780000131344,
+            "forecast": 1.0257621999990079,
+            "export": 11.266753799998696,
+            "optimize": 65.7040550999991
+          }
+        },
+        {
+          "seed": 151001,
+          "valid": true,
+          "history_sha256": "99086f734c7d76be6fb0466b2cf23ac1613f267b0ae9ad8146c71a5bc4b870dd",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3890.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -100.0,
+          "edge_eur_ci_high": 230.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1630812999974296,
+            "forecast": 1.0252294999991136,
+            "export": 11.034725400000752,
+            "optimize": 64.91340559999662
+          }
+        },
+        {
+          "seed": 151002,
+          "valid": true,
+          "history_sha256": "0d36a2a8a522163301172d7927dd4f415f92babee7e0879f48f1668fb88e5c94",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 220.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1714429999992717,
+            "forecast": 0.9870289999998931,
+            "export": 11.221887700001389,
+            "optimize": 65.52179539999997
+          }
+        },
+        {
+          "seed": 151003,
+          "valid": true,
+          "history_sha256": "627b388eb44530bd2361a3b50e198f3cf23b11806704243bb38be7c5c3b17bbd",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3900.0,
+          "baseline_net_eur": -3780.0,
+          "edge_eur": -120.0,
+          "edge_eur_ci_low": -300.0,
+          "edge_eur_ci_high": 50.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16747159999795258,
+            "forecast": 0.9729056999967725,
+            "export": 11.368875999996817,
+            "optimize": 68.61901620000208
+          }
+        },
+        {
+          "seed": 151004,
+          "valid": true,
+          "history_sha256": "c99deb00962eac267310826045f47a6f39d92e9796f2bce5518f6e204eeccc8f",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3770.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 90.0,
+          "edge_eur_ci_low": -60.0,
+          "edge_eur_ci_high": 270.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.169782099997974,
+            "forecast": 1.0256332000026305,
+            "export": 11.444588199999998,
+            "optimize": 65.96427570000014
+          }
+        },
+        {
+          "seed": 151005,
+          "valid": true,
+          "history_sha256": "e830d5dbbef9045898f9bd0b71f9a948556150bb7db56bded7df54bcf6938bd8",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3740.0,
+          "edge_eur": -120.0,
+          "edge_eur_ci_low": -290.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16606980000142357,
+            "forecast": 1.057245400003012,
+            "export": 11.240529499998956,
+            "optimize": 65.38965889999963
+          }
+        },
+        {
+          "seed": 151006,
+          "valid": true,
+          "history_sha256": "844d64b906fbb89c5bdbf9e36a45ab8ff074df8a48c0fa67c8a79a302e7653d8",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -20.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 90.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13937580000128946,
+            "forecast": 0.8784181000009994,
+            "export": 10.868851999999606,
+            "optimize": 64.74435259999882
+          }
+        },
+        {
+          "seed": 151007,
+          "valid": true,
+          "history_sha256": "3ca50e0656c2e91bab31ee76593e71080ede3397015799bd8e8146e0096980b5",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3790.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 70.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 250.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1375739999966754,
+            "forecast": 0.8919615999984671,
+            "export": 11.417156600000453,
+            "optimize": 66.57705989999886
+          }
+        },
+        {
+          "seed": 151008,
+          "valid": true,
+          "history_sha256": "25b556dee1a974f4d9f6283a0deea1469fcc354c613620d743029bd8ec81c2f4",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -30.0,
+          "edge_eur_ci_low": -230.0,
+          "edge_eur_ci_high": 190.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15049639999779174,
+            "forecast": 0.9339521000001696,
+            "export": 11.105245299997478,
+            "optimize": 66.85058429999845
+          }
+        },
+        {
+          "seed": 151009,
+          "valid": true,
+          "history_sha256": "1867eb0a46a8d8242102a74cd5ac0b7c82b4a024a028c90be477351542574b54",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3690.0,
+          "baseline_net_eur": -3930.0,
+          "edge_eur": 240.0,
+          "edge_eur_ci_low": 30.0,
+          "edge_eur_ci_high": 490.0,
+          "verdict": "UNCERTAIN",
+          "verdict_reason": "Interval exceeds the width limit",
+          "stage_seconds": {
+            "generate": 0.13573080000060145,
+            "forecast": 1.0087034999996831,
+            "export": 11.363683299998229,
+            "optimize": 65.51286489999984
+          }
+        },
+        {
+          "seed": 151010,
+          "valid": true,
+          "history_sha256": "ebc9e6c79e455b193dad2c31bdacd98f34e9419ca5961d31fcd3530c96896bfe",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3940.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -130.0,
+          "edge_eur_ci_low": -280.0,
+          "edge_eur_ci_high": 0.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15384849999827566,
+            "forecast": 0.9328181000018958,
+            "export": 10.73551210000005,
+            "optimize": 66.70243820000178
+          }
+        },
+        {
+          "seed": 151011,
+          "valid": true,
+          "history_sha256": "002a5bb7f4c011c668b827729eed57d4224209385d8984287e55edd27deed7b4",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3870.0,
+          "baseline_net_eur": -3820.0,
+          "edge_eur": -50.0,
+          "edge_eur_ci_low": -220.0,
+          "edge_eur_ci_high": 120.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14621050000278046,
+            "forecast": 0.9785771999995632,
+            "export": 11.216601000000082,
+            "optimize": 65.50699029999669
+          }
+        },
+        {
+          "seed": 151012,
+          "valid": true,
+          "history_sha256": "3adb78a900f1fae3d9e09a8a3ae8b5b5acf237b9bb4566a3e444f49487b19bb8",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3690.0,
+          "baseline_net_eur": -3790.0,
+          "edge_eur": 100.0,
+          "edge_eur_ci_low": -140.0,
+          "edge_eur_ci_high": 360.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15622409999923548,
+            "forecast": 0.9630108999990625,
+            "export": 11.149723200000153,
+            "optimize": 67.93211639999936
+          }
+        },
+        {
+          "seed": 151013,
+          "valid": true,
+          "history_sha256": "b23ee218a6f207d3cf0be38be2ba894ea87c35e7b2337fdcb91ea6dc0e685464",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3950.0,
+          "baseline_net_eur": -3830.0,
+          "edge_eur": -120.0,
+          "edge_eur_ci_low": -300.0,
+          "edge_eur_ci_high": 20.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13059040000007371,
+            "forecast": 0.9740525000015623,
+            "export": 10.913503200001287,
+            "optimize": 64.9109709000004
+          }
+        },
+        {
+          "seed": 151014,
+          "valid": true,
+          "history_sha256": "5aaf46a68a3f30698c0ff57d4402d3efa5582443609797d2a8ee34455a038118",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3950.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -80.0,
+          "edge_eur_ci_low": -170.0,
+          "edge_eur_ci_high": 10.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13566309999805526,
+            "forecast": 0.9676355999981752,
+            "export": 10.753924000000552,
+            "optimize": 68.63669520000258
+          }
+        },
+        {
+          "seed": 151015,
+          "valid": true,
+          "history_sha256": "ef63691039e133c3c1430ea9d1056a3ccc7d01b0310ccd51e24b3452cd21dd69",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3930.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 90.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14328309999837074,
+            "forecast": 0.9239821000010124,
+            "export": 11.092514500000107,
+            "optimize": 67.9204811999989
+          }
+        },
+        {
+          "seed": 151016,
+          "valid": true,
+          "history_sha256": "81d719c29c5c4d5c0ccc4b99084cc648f27b185442d22b8193283f249d402bbc",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3810.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -210.0,
+          "edge_eur_ci_high": 160.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16274949999933597,
+            "forecast": 1.028257099998882,
+            "export": 11.04967680000118,
+            "optimize": 68.88186719999794
+          }
+        },
+        {
+          "seed": 151017,
+          "valid": true,
+          "history_sha256": "dede9e6536a8d39af10fc8c2a9eb51553f7e449b9ce168377866355cec6ff84e",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": -60.0,
+          "edge_eur_ci_low": -240.25,
+          "edge_eur_ci_high": 110.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16437339999902179,
+            "forecast": 1.0339262000015879,
+            "export": 10.68526440000278,
+            "optimize": 65.23372720000043
+          }
+        },
+        {
+          "seed": 151018,
+          "valid": true,
+          "history_sha256": "c1a048ac1632eb2ef0fffbc272129d45f3f4d19db1df6e67d6753e10d0bee736",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3740.0,
+          "baseline_net_eur": -3880.0,
+          "edge_eur": 140.0,
+          "edge_eur_ci_low": -20.0,
+          "edge_eur_ci_high": 330.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14036019999912241,
+            "forecast": 1.0131397000004654,
+            "export": 10.873360999998113,
+            "optimize": 68.32838909999919
+          }
+        },
+        {
+          "seed": 151019,
+          "valid": true,
+          "history_sha256": "c1288b411075f18228d652ee5bcea052158c06310421586a865b586d9c9cda5a",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3630.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 240.0,
+          "edge_eur_ci_low": 20.0,
+          "edge_eur_ci_high": 500.0,
+          "verdict": "UNCERTAIN",
+          "verdict_reason": "Interval exceeds the width limit",
+          "stage_seconds": {
+            "generate": 0.1597397000005003,
+            "forecast": 0.9816539000021294,
+            "export": 11.23126019999836,
+            "optimize": 67.62963689999742
+          }
+        },
+        {
+          "seed": 151020,
+          "valid": true,
+          "history_sha256": "c3f1a5a70fa3c23fedb711047f33452f896e72d6497820280ec8e2e1fb6693b6",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3750.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 110.0,
+          "edge_eur_ci_low": -60.0,
+          "edge_eur_ci_high": 310.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14233769999918877,
+            "forecast": 0.9251110999975936,
+            "export": 10.823169100000086,
+            "optimize": 68.81567369999902
+          }
+        },
+        {
+          "seed": 151021,
+          "valid": true,
+          "history_sha256": "c3249e733d9cde5b8828ca4b245fb907b72b563073d4ac18543605825c3ebdd3",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3830.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 10.0,
+          "edge_eur_ci_low": -180.0,
+          "edge_eur_ci_high": 230.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14906150000024354,
+            "forecast": 1.2326240000002144,
+            "export": 11.386170999998285,
+            "optimize": 65.7801666000014
+          }
+        },
+        {
+          "seed": 151022,
+          "valid": true,
+          "history_sha256": "86f8fc0585315150623dbdc164d58eb7ed087b58f6b771b70df678c8615a767e",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3640.0,
+          "baseline_net_eur": -3780.0,
+          "edge_eur": 140.0,
+          "edge_eur_ci_low": -120.0,
+          "edge_eur_ci_high": 430.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.138965800000733,
+            "forecast": 0.916307899999083,
+            "export": 11.452271099999052,
+            "optimize": 66.97960179999791
+          }
+        },
+        {
+          "seed": 151023,
+          "valid": true,
+          "history_sha256": "83352691b52a54fb270a88e9b6319a5310b22c581e6ae04b5d99156eea448b06",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3870.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -160.0,
+          "edge_eur_ci_high": 130.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14433740000094986,
+            "forecast": 0.950802700001077,
+            "export": 10.920847800000047,
+            "optimize": 68.15476750000016
+          }
+        },
+        {
+          "seed": 151024,
+          "valid": true,
+          "history_sha256": "3b41672daa9e23ac9f0f9631b4966ba387d547d6116ff62b42cb129b1a75dd6c",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3800.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 100.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 260.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16097010000157752,
+            "forecast": 0.9750151000007463,
+            "export": 11.438094699999056,
+            "optimize": 67.52938650000215
+          }
+        },
+        {
+          "seed": 151025,
+          "valid": true,
+          "history_sha256": "d92a18d2e7f2c251fb7f41bed05d01667a646b33c92af4b6f36fffd6e3fe4bb7",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3790.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -210.0,
+          "edge_eur_ci_high": 260.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15532159999929718,
+            "forecast": 0.9779570999999123,
+            "export": 11.281355899998744,
+            "optimize": 66.49578780000229
+          }
+        },
+        {
+          "seed": 151026,
+          "valid": true,
+          "history_sha256": "e3489caf229906ee0a8cc675baf9ffbe22740daa40852080859c42fb733cdbcb",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3660.0,
+          "baseline_net_eur": -3770.0,
+          "edge_eur": 110.0,
+          "edge_eur_ci_low": -160.25,
+          "edge_eur_ci_high": 430.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1475696000015887,
+            "forecast": 1.0607368999990285,
+            "export": 10.821724399997038,
+            "optimize": 68.02643530000205
+          }
+        },
+        {
+          "seed": 151027,
+          "valid": true,
+          "history_sha256": "deb89faac05ff802f7b6679416682f1b9ae19bbbbd68b10450ff61aed46931cb",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3670.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 200.0,
+          "edge_eur_ci_low": -10.0,
+          "edge_eur_ci_high": 420.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1319340000009106,
+            "forecast": 0.9457131000017398,
+            "export": 10.826606700000411,
+            "optimize": 66.93557209999926
+          }
+        },
+        {
+          "seed": 151028,
+          "valid": true,
+          "history_sha256": "c13bede1cc53214852fb30f82adcfc7df2e6f77766eeb9cadf5262db5e7eaa8b",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3650.0,
+          "baseline_net_eur": -3820.0,
+          "edge_eur": 170.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 420.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14287809999950696,
+            "forecast": 0.881578399999853,
+            "export": 10.42809219999981,
+            "optimize": 65.23682480000207
+          }
+        },
+        {
+          "seed": 151029,
+          "valid": true,
+          "history_sha256": "1385f53a72f40ad5dc6a133af3e94d4a4f417e731dda8a06ac1db2f7c12c7d8a",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3780.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 90.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 300.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.136281200000667,
+            "forecast": 0.9031212999980198,
+            "export": 10.557345799999894,
+            "optimize": 65.38907280000058
+          }
+        },
+        {
+          "seed": 151030,
+          "valid": true,
+          "history_sha256": "20b8849b3d4537258c8ffd7953b05e45ef4b565a2f021b79b27b7a98830b5862",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -120.0,
+          "edge_eur_ci_high": 210.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1460716000001412,
+            "forecast": 0.8919926999988093,
+            "export": 10.947892799998954,
+            "optimize": 67.69763210000019
+          }
+        },
+        {
+          "seed": 151031,
+          "valid": true,
+          "history_sha256": "86f4be5556ebe91fcca52902640b4a897bb55e5144db4385185af2e19d161ba8",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3770.0,
+          "baseline_net_eur": -3920.0,
+          "edge_eur": 150.0,
+          "edge_eur_ci_low": -10.0,
+          "edge_eur_ci_high": 350.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1437804999986838,
+            "forecast": 0.9520528000030026,
+            "export": 10.93909899999926,
+            "optimize": 65.31888880000042
+          }
+        },
+        {
+          "seed": 151032,
+          "valid": true,
+          "history_sha256": "e05da0c4dc75124e45c8c438f19e3d11d36cb6770ea4b536e10f13ab739c5b79",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3930.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -60.0,
+          "edge_eur_ci_high": 120.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14528769999742508,
+            "forecast": 0.9635596000007354,
+            "export": 10.838885400000436,
+            "optimize": 65.06884749999881
+          }
+        },
+        {
+          "seed": 151033,
+          "valid": true,
+          "history_sha256": "dc1cddbc23e1c4567dcdab9ab7c9f8acbd50893830ef726f7a1669b79e9a774a",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -3750.0,
+          "edge_eur": -140.0,
+          "edge_eur_ci_low": -300.0,
+          "edge_eur_ci_high": -10.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14651120000053197,
+            "forecast": 0.9587849999988975,
+            "export": 11.134234500001185,
+            "optimize": 65.1587228999997
+          }
+        },
+        {
+          "seed": 151034,
+          "valid": true,
+          "history_sha256": "7d184603851cce9ae94b2c7d02620b309bec98350c5760e52f35570c8481877e",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3620.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 290.0,
+          "edge_eur_ci_low": 80.0,
+          "edge_eur_ci_high": 550.0,
+          "verdict": "UNCERTAIN",
+          "verdict_reason": "Interval exceeds the width limit",
+          "stage_seconds": {
+            "generate": 0.14483319999999367,
+            "forecast": 0.9924148000027344,
+            "export": 10.687835800003086,
+            "optimize": 65.06849750000038
+          }
+        },
+        {
+          "seed": 151035,
+          "valid": true,
+          "history_sha256": "e5774274c747a06a5884822f5dfcbd73cf142c70421c14f83167de320e3aeb51",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3890.0,
+          "edge_eur": 30.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 140.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15693219999957364,
+            "forecast": 0.9328285999981745,
+            "export": 10.791689800000313,
+            "optimize": 65.21338230000038
+          }
+        },
+        {
+          "seed": 151036,
+          "valid": true,
+          "history_sha256": "eb9265970b3258c00fb78d38a9d7fd4d295765d71376a1afbedf26ddbfa20000",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3810.0,
+          "baseline_net_eur": -3830.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -100.0,
+          "edge_eur_ci_high": 160.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14048259999981383,
+            "forecast": 0.8861386999997194,
+            "export": 10.438464200000453,
+            "optimize": 65.33958770000027
+          }
+        },
+        {
+          "seed": 151037,
+          "valid": true,
+          "history_sha256": "3535dbc9a27a78c93adbcd52ab28bd344584595844be887f3794877ae6e51fd2",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3730.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 170.0,
+          "edge_eur_ci_low": 10.0,
+          "edge_eur_ci_high": 370.0,
+          "verdict": "ROBUST_EDGE",
+          "verdict_reason": "Positive interval within width and calibration limits",
+          "stage_seconds": {
+            "generate": 0.14772660000016913,
+            "forecast": 0.8972539999995206,
+            "export": 11.274711099998967,
+            "optimize": 66.8198235000018
+          }
+        },
+        {
+          "seed": 151038,
+          "valid": true,
+          "history_sha256": "08cd128d6fa4d7cf1452160fec2b482c4d8c3bb34d3ca425a33976ca784ab923",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3800.0,
+          "baseline_net_eur": -3790.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -200.0,
+          "edge_eur_ci_high": 170.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14257910000014817,
+            "forecast": 0.9186805999997887,
+            "export": 11.118383600001835,
+            "optimize": 64.99846409999736
+          }
+        },
+        {
+          "seed": 151039,
+          "valid": true,
+          "history_sha256": "f64cdc5d99a9a80afafe7261de1f3cc267f8ad3fe9642825a71d39fba85390dd",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3800.0,
+          "baseline_net_eur": -3890.0,
+          "edge_eur": 90.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 220.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14247529999920516,
+            "forecast": 0.9542051999997057,
+            "export": 10.740168600001198,
+            "optimize": 67.32779579999988
+          }
+        },
+        {
+          "seed": 151040,
+          "valid": true,
+          "history_sha256": "e056afab1fe8484ff6571c9cf51cf2e3e0cab3da8bf2651ae919495121ce077d",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3810.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 90.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 260.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1456971000006888,
+            "forecast": 1.0060285999970802,
+            "export": 11.190661100001307,
+            "optimize": 65.19203189999826
+          }
+        },
+        {
+          "seed": 151041,
+          "valid": true,
+          "history_sha256": "747f1f85d2facbdb8296bba3e5e6d8295125040f214ef81adfea14e7ed6705ca",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3820.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 40.0,
+          "edge_eur_ci_low": -140.0,
+          "edge_eur_ci_high": 220.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.145705300001282,
+            "forecast": 0.9792906000002404,
+            "export": 10.808260800000426,
+            "optimize": 65.41664980000132
+          }
+        },
+        {
+          "seed": 151042,
+          "valid": true,
+          "history_sha256": "3b2c9c62c8030e3fc52c38914e1ad7dddab9001cd8446e90097d30c015281039",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3720.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": 90.0,
+          "edge_eur_ci_low": -110.24999999999999,
+          "edge_eur_ci_high": 290.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1440437999990536,
+            "forecast": 0.9987075999997614,
+            "export": 11.203508300000976,
+            "optimize": 67.64192560000083
+          }
+        },
+        {
+          "seed": 151043,
+          "valid": true,
+          "history_sha256": "43c2038986c4069aa568914f6dfc234a4c6aa2f098b05513a1f7f33c99c80ea7",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": -60.0,
+          "edge_eur_ci_low": -230.0,
+          "edge_eur_ci_high": 90.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13479350000125123,
+            "forecast": 0.9064609999986715,
+            "export": 10.31865359999938,
+            "optimize": 67.81245379999746
+          }
+        },
+        {
+          "seed": 151044,
+          "valid": true,
+          "history_sha256": "c7700f4734ddc2e7768430624d218eeea0e1b14cb1c856d9876befa96f8c5577",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3710.0,
+          "baseline_net_eur": -3850.0,
+          "edge_eur": 140.0,
+          "edge_eur_ci_low": -40.249999999999986,
+          "edge_eur_ci_high": 350.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.12968519999776618,
+            "forecast": 1.177815200000623,
+            "export": 10.719360099999903,
+            "optimize": 65.10391130000062
+          }
+        },
+        {
+          "seed": 151045,
+          "valid": true,
+          "history_sha256": "402fb723897b958b8bbe426531ac8ab97adc2a97d790e77ca6be60de9bfd99e4",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3600.0,
+          "baseline_net_eur": -3940.0,
+          "edge_eur": 340.0,
+          "edge_eur_ci_low": 90.0,
+          "edge_eur_ci_high": 680.0,
+          "verdict": "UNCERTAIN",
+          "verdict_reason": "Interval exceeds the width limit",
+          "stage_seconds": {
+            "generate": 0.14071910000347998,
+            "forecast": 0.8939393000000564,
+            "export": 10.747428599999694,
+            "optimize": 65.83988700000191
+          }
+        },
+        {
+          "seed": 151046,
+          "valid": true,
+          "history_sha256": "8d3f64066e17fddd6c8b644919a565ab4c6586b08836d55bde5d93f2a26f7396",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3900.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -30.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 70.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13243209999927785,
+            "forecast": 0.9224619999986317,
+            "export": 10.978179000001546,
+            "optimize": 69.7291796999998
+          }
+        },
+        {
+          "seed": 151047,
+          "valid": true,
+          "history_sha256": "cbd349de9313670307ac4791d03191edbf09d404267b8529da91d99ebeb08911",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3940.0,
+          "baseline_net_eur": -3920.0,
+          "edge_eur": -20.0,
+          "edge_eur_ci_low": -100.0,
+          "edge_eur_ci_high": 50.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14311810000072,
+            "forecast": 0.9726360000022396,
+            "export": 11.075669400001061,
+            "optimize": 67.27908699999898
+          }
+        },
+        {
+          "seed": 151048,
+          "valid": true,
+          "history_sha256": "b2229d0302666b96885a9a784e4a301fc4fb859a69dab36f82d0fbf4e8339602",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3800.0,
+          "baseline_net_eur": -3920.0,
+          "edge_eur": 120.0,
+          "edge_eur_ci_low": 10.0,
+          "edge_eur_ci_high": 240.0,
+          "verdict": "ROBUST_EDGE",
+          "verdict_reason": "Positive interval within width and calibration limits",
+          "stage_seconds": {
+            "generate": 0.14815810000072815,
+            "forecast": 0.9708675000001676,
+            "export": 11.094017700001132,
+            "optimize": 66.24706530000185
+          }
+        },
+        {
+          "seed": 151049,
+          "valid": true,
+          "history_sha256": "7769b94c36cc4f458a25bf279f3e2d244a40849ee307a2cc40fdb71e4940bbfe",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3790.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 260.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1524496000020008,
+            "forecast": 0.9948832999980368,
+            "export": 12.345638899998448,
+            "optimize": 65.5509118000009
+          }
+        },
+        {
+          "seed": 151050,
+          "valid": true,
+          "history_sha256": "d0e6d627bc0397db050c504ad889ca827f9005152696fdd1b3a9179334a8f847",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3850.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -40.0,
+          "edge_eur_ci_low": -230.0,
+          "edge_eur_ci_high": 160.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16951820000031148,
+            "forecast": 1.0721427999997104,
+            "export": 11.75330060000124,
+            "optimize": 66.02155189999758
+          }
+        },
+        {
+          "seed": 151051,
+          "valid": true,
+          "history_sha256": "94f3c06e25c7f63b0be5cfc2f71763711935380e7b72e8254414bbee9e75b85b",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3780.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 60.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 270.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13997790000212262,
+            "forecast": 0.9560297999996692,
+            "export": 11.03671210000175,
+            "optimize": 65.13792950000061
+          }
+        },
+        {
+          "seed": 151052,
+          "valid": true,
+          "history_sha256": "dc68cd057636777b0fb93fd0d49abbdb0ccffbea9339cc27ab4bfcfca12f239a",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3850.0,
+          "baseline_net_eur": -3750.0,
+          "edge_eur": -100.0,
+          "edge_eur_ci_low": -290.0,
+          "edge_eur_ci_high": 70.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15459270000064862,
+            "forecast": 0.9663813000006485,
+            "export": 11.045107399997505,
+            "optimize": 68.12566869999864
+          }
+        },
+        {
+          "seed": 151053,
+          "valid": true,
+          "history_sha256": "248164466b30f82dcd6c942782163640f400cc000305531a7ed6fb7c45c53bab",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3650.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 190.0,
+          "edge_eur_ci_low": -40.0,
+          "edge_eur_ci_high": 450.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14009789999909117,
+            "forecast": 0.9808975999985705,
+            "export": 12.160142000000633,
+            "optimize": 67.07573950000005
+          }
+        },
+        {
+          "seed": 151054,
+          "valid": true,
+          "history_sha256": "230a2e39afab1af2ac56861ef5e47f49e55ec9c189fab9aa1e4d7495373d1132",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3760.0,
+          "baseline_net_eur": -3790.0,
+          "edge_eur": 30.0,
+          "edge_eur_ci_low": -260.0,
+          "edge_eur_ci_high": 440.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14449819999936153,
+            "forecast": 1.107527799998934,
+            "export": 11.185913400000572,
+            "optimize": 66.04365730000063
+          }
+        },
+        {
+          "seed": 151055,
+          "valid": true,
+          "history_sha256": "8f4b239c77b6ee4cef9511c376e8a94e6eb0c022a46a5624c50934a83ef992c5",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3770.0,
+          "baseline_net_eur": -3770.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -220.0,
+          "edge_eur_ci_high": 260.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15305789999911212,
+            "forecast": 1.0460373999994772,
+            "export": 11.913912100000744,
+            "optimize": 65.24623599999904
+          }
+        },
+        {
+          "seed": 151056,
+          "valid": true,
+          "history_sha256": "d8090c6d8ffe3e865ed84f7b7bc7c790816ab2286f22e1e982bb3e0fb8dcdad2",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 210.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1509126999990258,
+            "forecast": 1.0250907000008738,
+            "export": 11.55171849999897,
+            "optimize": 68.07904540000163
+          }
+        },
+        {
+          "seed": 151057,
+          "valid": true,
+          "history_sha256": "2241d6e8f260b55d8ee14e4212238a8db42944f1e46dc4d24da2358c620ee189",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3670.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 190.0,
+          "edge_eur_ci_low": -40.0,
+          "edge_eur_ci_high": 450.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15229959999851417,
+            "forecast": 1.0225241000007372,
+            "export": 11.4449855999992,
+            "optimize": 65.45318440000119
+          }
+        },
+        {
+          "seed": 151058,
+          "valid": true,
+          "history_sha256": "419a8530804186a99c61bb482a617f4f185f0c80db44dab6aff2c4f440616740",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 60.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 180.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15330090000134078,
+            "forecast": 1.0156079000007594,
+            "export": 11.589791900001728,
+            "optimize": 65.75622039999871
+          }
+        },
+        {
+          "seed": 151059,
+          "valid": true,
+          "history_sha256": "baccdc0a245810deeb775b8238c0714742df5f8a483f72b45173c286ec6231a9",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3750.0,
+          "baseline_net_eur": -3850.0,
+          "edge_eur": 100.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 310.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.151507099999435,
+            "forecast": 0.978787399999419,
+            "export": 10.851319099998364,
+            "optimize": 65.3863973999978
+          }
+        },
+        {
+          "seed": 151060,
+          "valid": true,
+          "history_sha256": "104fd0abc26280fc74a993e2762a5a1a36bdb09af6f023d873987186c105cd00",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -100.0,
+          "edge_eur_ci_low": -250.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1336778000004415,
+            "forecast": 0.9505936999994447,
+            "export": 10.73710790000041,
+            "optimize": 65.56534319999992
+          }
+        },
+        {
+          "seed": 151061,
+          "valid": true,
+          "history_sha256": "1d9d833b1f4cc5704fc2668a12681c61a45f9a2147b2ad1a2e49f7984995af88",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3820.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 80.0,
+          "edge_eur_ci_low": -90.0,
+          "edge_eur_ci_high": 260.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14312359999894397,
+            "forecast": 0.9898283000002266,
+            "export": 11.256517099998746,
+            "optimize": 65.69964450000043
+          }
+        },
+        {
+          "seed": 151062,
+          "valid": true,
+          "history_sha256": "60ac305373c22086ddf7530d4bc512368a6ec80c9fe624de26d1c760c6be899a",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3930.0,
+          "baseline_net_eur": -3920.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -80.0,
+          "edge_eur_ci_high": 70.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13769850000244332,
+            "forecast": 0.9817941000001156,
+            "export": 11.736839400000463,
+            "optimize": 67.5533448999995
+          }
+        },
+        {
+          "seed": 151063,
+          "valid": true,
+          "history_sha256": "429c76898bcf4ee753b77ab3d09b750bd3f7b9cfa08bf662380d7570223c2672",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3770.0,
+          "baseline_net_eur": -3760.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -220.0,
+          "edge_eur_ci_high": 310.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13803000000189058,
+            "forecast": 0.9695947999971395,
+            "export": 11.49190820000149,
+            "optimize": 68.26346159999957
+          }
+        },
+        {
+          "seed": 151064,
+          "valid": true,
+          "history_sha256": "b39fbf1ed93750b1eccf7bd7e433d4682acc60fbcbcb4d2786a21d5865eef7e3",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3800.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 40.0,
+          "edge_eur_ci_low": -100.24999999999999,
+          "edge_eur_ci_high": 230.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14680959999896004,
+            "forecast": 0.9615932000015164,
+            "export": 11.612619600000471,
+            "optimize": 66.15523969999776
+          }
+        },
+        {
+          "seed": 151065,
+          "valid": true,
+          "history_sha256": "c905d12c843621946fd29be631c1fd9a7a33fde9a1eb739ef6bfb3fb8e885019",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -40.0,
+          "edge_eur_ci_low": -140.0,
+          "edge_eur_ci_high": 60.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1534391000022879,
+            "forecast": 1.085195299998304,
+            "export": 11.237378199999512,
+            "optimize": 67.96643260000201
+          }
+        },
+        {
+          "seed": 151066,
+          "valid": true,
+          "history_sha256": "06082d7d37f6c18f4dc3e34e359c89dbfc84f4018ae1d70614749548727f6eda",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3750.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 120.0,
+          "edge_eur_ci_low": -40.0,
+          "edge_eur_ci_high": 320.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15002819999790518,
+            "forecast": 1.0405169000005117,
+            "export": 11.414873999998235,
+            "optimize": 65.39253809999718
+          }
+        },
+        {
+          "seed": 151067,
+          "valid": true,
+          "history_sha256": "dc8b17a04e29d37e242e57cccf10b3d7dd6a6018fb5eff458fb8707d78f7db75",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 30.0,
+          "edge_eur_ci_low": -110.0,
+          "edge_eur_ci_high": 220.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15739549999852898,
+            "forecast": 0.9767102000005252,
+            "export": 11.363451399996848,
+            "optimize": 66.4109497999998
+          }
+        },
+        {
+          "seed": 151068,
+          "valid": true,
+          "history_sha256": "1d1baa646c82a151094b35dac15d90e959d3ded53da8d827c5a2c0e8841b6fea",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -50.0,
+          "edge_eur_ci_high": 150.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.17584789999818895,
+            "forecast": 1.0764345999996294,
+            "export": 10.686003800001345,
+            "optimize": 65.02381009999954
+          }
+        },
+        {
+          "seed": 151069,
+          "valid": true,
+          "history_sha256": "3b4ffab523c3a42420cf56faee0620e0a487776676c7a6d032710a3c8313ab17",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -1920.0,
+          "edge_eur": -1970.0,
+          "edge_eur_ci_low": -6050.25,
+          "edge_eur_ci_high": 120.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1883410999980697,
+            "forecast": 1.0793788000009954,
+            "export": 11.296410000002652,
+            "optimize": 64.58829759999935
+          }
+        },
+        {
+          "seed": 151070,
+          "valid": true,
+          "history_sha256": "438fe9e2208f417c64c4e3d96cc6cd6fabad3ccb2cafa1b9f716eee834c79a46",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3830.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -20.0,
+          "edge_eur_ci_low": -210.0,
+          "edge_eur_ci_high": 140.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.17405800000051386,
+            "forecast": 1.0908020999995642,
+            "export": 11.07639299999937,
+            "optimize": 64.57666439999957
+          }
+        },
+        {
+          "seed": 151071,
+          "valid": true,
+          "history_sha256": "6b173f3b7acf05bfc7a1f84ae15d635a3e88e8f25cec43c9631518c75a2555f9",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -3740.0,
+          "edge_eur": -150.0,
+          "edge_eur_ci_low": -350.0,
+          "edge_eur_ci_high": 30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1640847999988182,
+            "forecast": 0.9892706999999064,
+            "export": 10.874035499997262,
+            "optimize": 65.0643428000003
+          }
+        },
+        {
+          "seed": 151072,
+          "valid": true,
+          "history_sha256": "70cc863d95461707766d6e3a4b15c881c678564558223f61be57a8ddf0b7381b",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3660.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": 210.0,
+          "edge_eur_ci_low": 10.0,
+          "edge_eur_ci_high": 450.24999999999864,
+          "verdict": "UNCERTAIN",
+          "verdict_reason": "Interval exceeds the width limit",
+          "stage_seconds": {
+            "generate": 0.1814723999996204,
+            "forecast": 1.0586212999987765,
+            "export": 11.563720000001922,
+            "optimize": 64.71785499999896
+          }
+        },
+        {
+          "seed": 151073,
+          "valid": true,
+          "history_sha256": "d09f954f8675d73e6f11b15ecb093b9d24a87cdb140a5bf5eda35015a5a641de",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -40.0,
+          "edge_eur_ci_low": -180.0,
+          "edge_eur_ci_high": 70.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.17503260000012233,
+            "forecast": 1.0456496000006155,
+            "export": 10.890133799999603,
+            "optimize": 65.30829350000204
+          }
+        },
+        {
+          "seed": 151074,
+          "valid": true,
+          "history_sha256": "676a534339b9d7e8afd4b49a0ff7483d759111fe7135dac7a18d208b2532d599",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3820.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": 40.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 220.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1756409999979951,
+            "forecast": 1.0882082000025548,
+            "export": 11.096909399999277,
+            "optimize": 65.52600040000107
+          }
+        },
+        {
+          "seed": 151075,
+          "valid": true,
+          "history_sha256": "c567601f221f50cefc64d4ad859af9b44711cb9a78f09148422871355ccef16e",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3870.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 40.0,
+          "edge_eur_ci_low": -60.0,
+          "edge_eur_ci_high": 150.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16698420000102487,
+            "forecast": 1.0941148999991128,
+            "export": 11.151702399998612,
+            "optimize": 65.52789449999909
+          }
+        },
+        {
+          "seed": 151076,
+          "valid": true,
+          "history_sha256": "bd6642415352e8d95386508a4ac7077811444bdac13bc33d9e868cb6231baee6",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -120.0,
+          "edge_eur_ci_high": 120.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14942470000096364,
+            "forecast": 1.0126915000000736,
+            "export": 11.286324900000182,
+            "optimize": 66.08117689999926
+          }
+        },
+        {
+          "seed": 151077,
+          "valid": true,
+          "history_sha256": "cc122291f1da6b80a5658e93f4ac1a6a2979a268f51da3f442dc762107d6a83c",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3870.0,
+          "baseline_net_eur": -3830.0,
+          "edge_eur": -40.0,
+          "edge_eur_ci_low": -210.0,
+          "edge_eur_ci_high": 100.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14741499999945518,
+            "forecast": 1.000500900001498,
+            "export": 11.073518099998182,
+            "optimize": 66.58943729999737
+          }
+        },
+        {
+          "seed": 151078,
+          "valid": true,
+          "history_sha256": "78216339ae8a8783e8b59ff6e7ecc353c7b0c54d937a2f857523b31f76a8650f",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3740.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": 60.0,
+          "edge_eur_ci_low": -140.25,
+          "edge_eur_ci_high": 270.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1431488000016543,
+            "forecast": 1.011217499999475,
+            "export": 11.353832600001624,
+            "optimize": 66.49801450000086
+          }
+        },
+        {
+          "seed": 151079,
+          "valid": true,
+          "history_sha256": "8f1dec632840bec86a4705d7491e89512430b102e82b1ef636ad42379016add4",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3740.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": 70.0,
+          "edge_eur_ci_low": -160.0,
+          "edge_eur_ci_high": 290.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14116809999904945,
+            "forecast": 1.0042815000015253,
+            "export": 10.935072500000388,
+            "optimize": 64.09670489999917
+          }
+        },
+        {
+          "seed": 151080,
+          "valid": true,
+          "history_sha256": "b624deb4d1c1882c1d966a53ba4b51b9221f4f2da9a88604a9d7e020f95cb0d2",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": -60.0,
+          "edge_eur_ci_low": -210.0,
+          "edge_eur_ci_high": 80.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15416419999746722,
+            "forecast": 1.0060902999975951,
+            "export": 11.299404199999117,
+            "optimize": 65.24495899999965
+          }
+        },
+        {
+          "seed": 151081,
+          "valid": true,
+          "history_sha256": "6a8ef213b13a07cc641fd239b3c596e21bab4563a2692c98acc1ee9ce289a0dd",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3900.0,
+          "baseline_net_eur": -3820.0,
+          "edge_eur": -80.0,
+          "edge_eur_ci_low": -250.0,
+          "edge_eur_ci_high": 60.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14741399999911664,
+            "forecast": 0.9913594999998168,
+            "export": 11.543310399996699,
+            "optimize": 65.6914059999981
+          }
+        },
+        {
+          "seed": 151082,
+          "valid": true,
+          "history_sha256": "b66706aeada6a741ca1ba33fdd8446e72c97116290927a0c105dd005348a521d",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3850.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -60.0,
+          "edge_eur_ci_high": 160.24999999999864,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.16362189999927068,
+            "forecast": 0.9762986000023375,
+            "export": 11.890041400001792,
+            "optimize": 65.2356888999966
+          }
+        },
+        {
+          "seed": 151083,
+          "valid": true,
+          "history_sha256": "384373945cc95c276f30b5198ffe5d4a0e039f9ddb04d2ecd2601a830c45db1b",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3750.0,
+          "baseline_net_eur": -3930.0,
+          "edge_eur": 180.0,
+          "edge_eur_ci_low": 10.0,
+          "edge_eur_ci_high": 410.0,
+          "verdict": "ROBUST_EDGE",
+          "verdict_reason": "Positive interval within width and calibration limits",
+          "stage_seconds": {
+            "generate": 0.1508594999977504,
+            "forecast": 0.9662825999985216,
+            "export": 11.253430100001424,
+            "optimize": 66.40477640000245
+          }
+        },
+        {
+          "seed": 151084,
+          "valid": true,
+          "history_sha256": "ae536d6c1802a3fa0c158eb875ee56577ea1538a95a23374fee692cb55ec5c38",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3820.0,
+          "baseline_net_eur": -3790.0,
+          "edge_eur": -30.0,
+          "edge_eur_ci_low": -240.0,
+          "edge_eur_ci_high": 170.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13840930000151275,
+            "forecast": 0.9628349999984493,
+            "export": 11.63167319999775,
+            "optimize": 64.47736040000018
+          }
+        },
+        {
+          "seed": 151085,
+          "valid": true,
+          "history_sha256": "eb8538ec9a2b3c847ae1888bd237a5e83433cbbf20a58b9f7fc4116fd54f36b0",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3840.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -150.0,
+          "edge_eur_ci_high": 190.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14722579999943264,
+            "forecast": 1.0149858000004315,
+            "export": 11.514201500001946,
+            "optimize": 67.23029719999977
+          }
+        },
+        {
+          "seed": 151086,
+          "valid": true,
+          "history_sha256": "b55eebb5973d614abea8389232c5e809d7b437063ce6fdbdc5d373ee898aa6e8",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3600.0,
+          "baseline_net_eur": -3750.0,
+          "edge_eur": 150.0,
+          "edge_eur_ci_low": -170.0,
+          "edge_eur_ci_high": 500.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14573539999764762,
+            "forecast": 0.9454220999978133,
+            "export": 11.133547999997973,
+            "optimize": 65.35461299999952
+          }
+        },
+        {
+          "seed": 151087,
+          "valid": true,
+          "history_sha256": "84181e7008934fe54262e1c0b24ca837adad769a26b45b059a8f80db35d02b8f",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3800.0,
+          "edge_eur": -110.0,
+          "edge_eur_ci_low": -250.0,
+          "edge_eur_ci_high": 10.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14089059999969322,
+            "forecast": 1.0210135000015725,
+            "export": 11.179923900002905,
+            "optimize": 65.11669080000138
+          }
+        },
+        {
+          "seed": 151088,
+          "valid": true,
+          "history_sha256": "3b61462d95db95ef9458a3bf08d42c118fda53840b54b7ae7ac277d859dd3c6d",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3950.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": -50.0,
+          "edge_eur_ci_low": -130.0,
+          "edge_eur_ci_high": 20.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13690839999981108,
+            "forecast": 1.015035299998999,
+            "export": 10.928762199997436,
+            "optimize": 65.11407090000284
+          }
+        },
+        {
+          "seed": 151089,
+          "valid": true,
+          "history_sha256": "f3508060f46da8fc2657e6a32a4dd913581da12c0e890caa1d52cd469ec5bc99",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -3870.0,
+          "edge_eur": -20.0,
+          "edge_eur_ci_low": -180.0,
+          "edge_eur_ci_high": 140.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15439119999791728,
+            "forecast": 0.9971316999981354,
+            "export": 11.07288349999726,
+            "optimize": 64.30878890000167
+          }
+        },
+        {
+          "seed": 151090,
+          "valid": true,
+          "history_sha256": "c37f1fba42608d092bae22b15bf463c8f927694bfde54822e3b276746309839d",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3950.0,
+          "baseline_net_eur": -3790.0,
+          "edge_eur": -160.0,
+          "edge_eur_ci_low": -330.0,
+          "edge_eur_ci_high": -30.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15713659999892116,
+            "forecast": 1.0126426999995601,
+            "export": 11.227578299996821,
+            "optimize": 66.02201340000101
+          }
+        },
+        {
+          "seed": 151091,
+          "valid": true,
+          "history_sha256": "1f6e1e56a11b7419eb711b6ece76dacb4b3ddb9b2bfcc5049664af9204f3c4d3",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3780.0,
+          "baseline_net_eur": -3910.0,
+          "edge_eur": 130.0,
+          "edge_eur_ci_low": -30.0,
+          "edge_eur_ci_high": 340.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15169160000004922,
+            "forecast": 0.9822941000020364,
+            "export": 11.089236699997855,
+            "optimize": 65.31839239999681
+          }
+        },
+        {
+          "seed": 151092,
+          "valid": true,
+          "history_sha256": "4fd6c1d15b6dbde4ddcef0f63a7465fd3595389489b81e564d23d12517293cb4",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3850.0,
+          "baseline_net_eur": -3850.0,
+          "edge_eur": 0.0,
+          "edge_eur_ci_low": -160.0,
+          "edge_eur_ci_high": 140.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13971959999980754,
+            "forecast": 0.9003303999998025,
+            "export": 11.098413300001994,
+            "optimize": 64.70903550000003
+          }
+        },
+        {
+          "seed": 151093,
+          "valid": true,
+          "history_sha256": "17b1afe953b143c14b3bf0e1019ffb0e218e2dd90a6d16aa885cc0e93253a9cc",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3810.0,
+          "edge_eur": -50.0,
+          "edge_eur_ci_low": -240.0,
+          "edge_eur_ci_high": 110.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.1350973000007798,
+            "forecast": 0.992630900000222,
+            "export": 11.003147200000967,
+            "optimize": 65.53818390000015
+          }
+        },
+        {
+          "seed": 151094,
+          "valid": true,
+          "history_sha256": "2afc30089637bd8f9bfec097778aef320a5f827154c08ecda15da488580b5a98",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3910.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": -10.0,
+          "edge_eur_ci_low": -110.0,
+          "edge_eur_ci_high": 90.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14234100000248873,
+            "forecast": 0.920529399998486,
+            "export": 11.143280799999047,
+            "optimize": 65.12610109999878
+          }
+        },
+        {
+          "seed": 151095,
+          "valid": true,
+          "history_sha256": "deb8f877f1493766651c0e805d21eea3beb1a5819587afd0a8951bf8aa0e1e1d",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3820.0,
+          "baseline_net_eur": -3840.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -150.0,
+          "edge_eur_ci_high": 170.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15426120000120136,
+            "forecast": 0.9883685999993759,
+            "export": 11.035818100001052,
+            "optimize": 64.70382089999839
+          }
+        },
+        {
+          "seed": 151096,
+          "valid": true,
+          "history_sha256": "bc7dabbfcb4bf1a9bb78523f8158c9c734a376d5dea218d9a2ad32a00d43f225",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3890.0,
+          "baseline_net_eur": -3780.0,
+          "edge_eur": -110.0,
+          "edge_eur_ci_low": -290.0,
+          "edge_eur_ci_high": 40.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15447689999928116,
+            "forecast": 0.9982194000003801,
+            "export": 11.06834979999985,
+            "optimize": 65.46158569999898
+          }
+        },
+        {
+          "seed": 151097,
+          "valid": true,
+          "history_sha256": "c65c39ea257892676f6bf8478e7a5438e79fab211cf0d1376a4eb234b50fe7e7",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3860.0,
+          "baseline_net_eur": -3880.0,
+          "edge_eur": 20.0,
+          "edge_eur_ci_low": -90.0,
+          "edge_eur_ci_high": 130.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.15678739999930258,
+            "forecast": 1.0016293999979098,
+            "export": 10.898036800001137,
+            "optimize": 65.13756199999989
+          }
+        },
+        {
+          "seed": 151098,
+          "valid": true,
+          "history_sha256": "6cff3024896d4d0ed5b6d64af4faa86a13e81b909959b3d3332b57ac1004a86b",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3850.0,
+          "baseline_net_eur": -3900.0,
+          "edge_eur": 50.0,
+          "edge_eur_ci_low": -70.0,
+          "edge_eur_ci_high": 200.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.13855039999907603,
+            "forecast": 0.9979362999984005,
+            "export": 10.90770629999679,
+            "optimize": 67.23255679999784
+          }
+        },
+        {
+          "seed": 151099,
+          "valid": true,
+          "history_sha256": "0a4c7987d5352400aca2d59a9f7d0a4b43bef56e4a9d01299dd79f8355cb9230",
+          "underfilled_draws": 0,
+          "actual_tickets": 2000,
+          "net_eur": -3900.0,
+          "baseline_net_eur": -3860.0,
+          "edge_eur": -40.0,
+          "edge_eur_ci_low": -180.0,
+          "edge_eur_ci_high": 80.0,
+          "verdict": "NO_EDGE",
+          "verdict_reason": "Interval includes a nonpositive edge",
+          "stage_seconds": {
+            "generate": 0.14644310000221594,
+            "forecast": 0.9867771999997785,
+            "export": 11.112396100001206,
+            "optimize": 64.80523079999693
+          }
+        }
+      ]
+    }
+  ],
+  "interruption": {
+    "interrupted_first_attempt": [
+      151068,
+      151069,
+      151070,
+      151071,
+      151072,
+      151073,
+      151074,
+      151075
+    ],
+    "remaining": 132,
+    "reason": "Original batch process stopped before a result was persisted. Same seeds and settings resumed."
+  },
+  "fair_reference": "Independent whole fair draw, five distinct uniform main numbers from 1..50 and two distinct uniform stars from 1..12, sorted within group. Positional hits. Exact expected gross per ticket summed over each portfolio.",
+  "per_history_fair_expectations": [
+    {
+      "seed": 151000,
+      "expected_strategy_gross": 285.48700819575987,
+      "expected_control_gross": 217.16192339773366,
+      "expected_edge": 68.32508479802621,
+      "realized_hit_counts": [
+        {
+          "0": 1210,
+          "1": 651,
+          "2": 126,
+          "3": 12,
+          "4": 1
+        },
+        {
+          "0": 1288,
+          "1": 590,
+          "2": 114,
+          "3": 7,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151001,
+      "expected_strategy_gross": 281.0525309400527,
+      "expected_control_gross": 225.8497033999877,
+      "expected_edge": 55.20282754006499,
+      "realized_hit_counts": [
+        {
+          "1": 646,
+          "0": 1251,
+          "2": 95,
+          "3": 6,
+          "4": 2
+        },
+        {
+          "1": 600,
+          "0": 1284,
+          "2": 105,
+          "3": 11
+        }
+      ]
+    },
+    {
+      "seed": 151002,
+      "expected_strategy_gross": 290.1707460252622,
+      "expected_control_gross": 219.68709163507287,
+      "expected_edge": 70.48365439018932,
+      "realized_hit_counts": [
+        {
+          "0": 1237,
+          "1": 617,
+          "2": 136,
+          "4": 1,
+          "3": 9
+        },
+        {
+          "1": 622,
+          "0": 1251,
+          "2": 118,
+          "3": 9
+        }
+      ]
+    },
+    {
+      "seed": 151003,
+      "expected_strategy_gross": 294.2003629767442,
+      "expected_control_gross": 216.42727471528505,
+      "expected_edge": 77.77308826145915,
+      "realized_hit_counts": [
+        {
+          "1": 639,
+          "0": 1219,
+          "2": 132,
+          "3": 10
+        },
+        {
+          "1": 621,
+          "0": 1251,
+          "2": 114,
+          "3": 12,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151004,
+      "expected_strategy_gross": 298.9916033649184,
+      "expected_control_gross": 217.39587270027002,
+      "expected_edge": 81.59573066464836,
+      "realized_hit_counts": [
+        {
+          "1": 627,
+          "0": 1193,
+          "2": 161,
+          "3": 18,
+          "4": 1
+        },
+        {
+          "0": 1269,
+          "1": 600,
+          "2": 117,
+          "3": 14
+        }
+      ]
+    },
+    {
+      "seed": 151005,
+      "expected_strategy_gross": 299.91589999467965,
+      "expected_control_gross": 228.72457861287654,
+      "expected_edge": 71.1913213818031,
+      "realized_hit_counts": [
+        {
+          "0": 1191,
+          "1": 666,
+          "2": 129,
+          "3": 14
+        },
+        {
+          "0": 1264,
+          "2": 128,
+          "1": 586,
+          "3": 21,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151006,
+      "expected_strategy_gross": 292.69628233094613,
+      "expected_control_gross": 229.26649542585523,
+      "expected_edge": 63.42978690509091,
+      "realized_hit_counts": [
+        {
+          "1": 632,
+          "0": 1229,
+          "3": 11,
+          "2": 128
+        },
+        {
+          "1": 602,
+          "0": 1256,
+          "2": 129,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151007,
+      "expected_strategy_gross": 289.4870377299013,
+      "expected_control_gross": 237.07397916276926,
+      "expected_edge": 52.413058567132055,
+      "realized_hit_counts": [
+        {
+          "0": 1236,
+          "1": 611,
+          "2": 136,
+          "3": 16,
+          "4": 1
+        },
+        {
+          "0": 1273,
+          "1": 600,
+          "2": 113,
+          "3": 14
+        }
+      ]
+    },
+    {
+      "seed": 151008,
+      "expected_strategy_gross": 293.98638933750294,
+      "expected_control_gross": 213.99308886787423,
+      "expected_edge": 79.99330046962871,
+      "realized_hit_counts": [
+        {
+          "0": 1228,
+          "2": 156,
+          "1": 604,
+          "3": 11,
+          "4": 1
+        },
+        {
+          "0": 1255,
+          "1": 611,
+          "2": 119,
+          "3": 14,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151009,
+      "expected_strategy_gross": 289.06702991515357,
+      "expected_control_gross": 219.04444101667255,
+      "expected_edge": 70.02258889848102,
+      "realized_hit_counts": [
+        {
+          "2": 126,
+          "3": 16,
+          "1": 620,
+          "0": 1235,
+          "4": 3
+        },
+        {
+          "1": 621,
+          "2": 109,
+          "0": 1263,
+          "3": 7
+        }
+      ]
+    },
+    {
+      "seed": 151010,
+      "expected_strategy_gross": 297.11460956008,
+      "expected_control_gross": 218.34603723332765,
+      "expected_edge": 78.76857232675235,
+      "realized_hit_counts": [
+        {
+          "1": 667,
+          "0": 1213,
+          "2": 114,
+          "3": 6
+        },
+        {
+          "0": 1216,
+          "1": 632,
+          "2": 137,
+          "3": 14,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151011,
+      "expected_strategy_gross": 293.504882930382,
+      "expected_control_gross": 232.57289533844,
+      "expected_edge": 60.931987591942004,
+      "realized_hit_counts": [
+        {
+          "0": 1203,
+          "1": 657,
+          "2": 131,
+          "3": 8,
+          "4": 1
+        },
+        {
+          "1": 618,
+          "0": 1228,
+          "2": 140,
+          "3": 13,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151012,
+      "expected_strategy_gross": 295.986483589315,
+      "expected_control_gross": 229.06548992063395,
+      "expected_edge": 66.92099366868106,
+      "realized_hit_counts": [
+        {
+          "0": 1216,
+          "1": 621,
+          "2": 144,
+          "3": 16,
+          "4": 3
+        },
+        {
+          "0": 1267,
+          "2": 112,
+          "1": 604,
+          "3": 16,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151013,
+      "expected_strategy_gross": 294.8158117927183,
+      "expected_control_gross": 224.18564224529254,
+      "expected_edge": 70.63016954742577,
+      "realized_hit_counts": [
+        {
+          "1": 652,
+          "2": 127,
+          "0": 1216,
+          "3": 5
+        },
+        {
+          "0": 1277,
+          "1": 586,
+          "2": 128,
+          "4": 2,
+          "3": 7
+        }
+      ]
+    },
+    {
+      "seed": 151014,
+      "expected_strategy_gross": 295.906606251112,
+      "expected_control_gross": 217.58011640027294,
+      "expected_edge": 78.32648985083907,
+      "realized_hit_counts": [
+        {
+          "0": 1256,
+          "1": 633,
+          "2": 106,
+          "3": 5
+        },
+        {
+          "1": 621,
+          "0": 1227,
+          "2": 139,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151015,
+      "expected_strategy_gross": 288.72228775035387,
+      "expected_control_gross": 224.55908337180634,
+      "expected_edge": 64.16320437854753,
+      "realized_hit_counts": [
+        {
+          "1": 634,
+          "0": 1217,
+          "2": 140,
+          "3": 9
+        },
+        {
+          "0": 1262,
+          "1": 597,
+          "2": 134,
+          "3": 7
+        }
+      ]
+    },
+    {
+      "seed": 151016,
+      "expected_strategy_gross": 288.4801102217017,
+      "expected_control_gross": 226.672499051761,
+      "expected_edge": 61.807611169940685,
+      "realized_hit_counts": [
+        {
+          "1": 661,
+          "2": 153,
+          "0": 1167,
+          "3": 19
+        },
+        {
+          "0": 1224,
+          "1": 613,
+          "4": 2,
+          "3": 10,
+          "2": 151
+        }
+      ]
+    },
+    {
+      "seed": 151017,
+      "expected_strategy_gross": 288.71603924136315,
+      "expected_control_gross": 220.78563383557108,
+      "expected_edge": 67.93040540579207,
+      "realized_hit_counts": [
+        {
+          "0": 1279,
+          "1": 585,
+          "2": 126,
+          "3": 9,
+          "4": 1
+        },
+        {
+          "0": 1209,
+          "1": 663,
+          "2": 112,
+          "3": 15,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151018,
+      "expected_strategy_gross": 293.98317104572874,
+      "expected_control_gross": 225.49193961076156,
+      "expected_edge": 68.49123143496718,
+      "realized_hit_counts": [
+        {
+          "1": 618,
+          "0": 1227,
+          "2": 133,
+          "3": 21,
+          "4": 1
+        },
+        {
+          "0": 1240,
+          "1": 654,
+          "2": 98,
+          "3": 7,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151019,
+      "expected_strategy_gross": 294.50327299787125,
+      "expected_control_gross": 222.49261489138584,
+      "expected_edge": 72.01065810648541,
+      "realized_hit_counts": [
+        {
+          "1": 647,
+          "0": 1189,
+          "2": 143,
+          "3": 17,
+          "4": 4
+        },
+        {
+          "0": 1263,
+          "1": 611,
+          "2": 113,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151020,
+      "expected_strategy_gross": 298.46750536477333,
+      "expected_control_gross": 228.01741184237542,
+      "expected_edge": 70.4500935223979,
+      "realized_hit_counts": [
+        {
+          "0": 1222,
+          "2": 112,
+          "1": 645,
+          "3": 20,
+          "4": 1
+        },
+        {
+          "0": 1241,
+          "1": 629,
+          "2": 116,
+          "3": 14
+        }
+      ]
+    },
+    {
+      "seed": 151021,
+      "expected_strategy_gross": 285.318108733696,
+      "expected_control_gross": 235.44294468691524,
+      "expected_edge": 49.87516404678078,
+      "realized_hit_counts": [
+        {
+          "1": 637,
+          "2": 123,
+          "0": 1227,
+          "3": 12,
+          "4": 1
+        },
+        {
+          "0": 1257,
+          "1": 622,
+          "2": 109,
+          "3": 11,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151022,
+      "expected_strategy_gross": 292.06789577322826,
+      "expected_control_gross": 219.71804670484786,
+      "expected_edge": 72.3498490683804,
+      "realized_hit_counts": [
+        {
+          "1": 614,
+          "0": 1232,
+          "2": 126,
+          "3": 26,
+          "4": 2
+        },
+        {
+          "1": 605,
+          "0": 1264,
+          "3": 17,
+          "2": 113,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151023,
+      "expected_strategy_gross": 302.21079196122133,
+      "expected_control_gross": 222.72247460921977,
+      "expected_edge": 79.48831735200156,
+      "realized_hit_counts": [
+        {
+          "0": 1244,
+          "1": 639,
+          "2": 104,
+          "3": 13
+        },
+        {
+          "0": 1255,
+          "1": 615,
+          "2": 120,
+          "3": 9,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151024,
+      "expected_strategy_gross": 289.43993048821585,
+      "expected_control_gross": 219.64924874583585,
+      "expected_edge": 69.79068174238,
+      "realized_hit_counts": [
+        {
+          "2": 155,
+          "1": 686,
+          "0": 1143,
+          "3": 15,
+          "4": 1
+        },
+        {
+          "0": 1256,
+          "1": 614,
+          "2": 120,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151025,
+      "expected_strategy_gross": 285.87636379082795,
+      "expected_control_gross": 228.6211653528621,
+      "expected_edge": 57.255198437965845,
+      "realized_hit_counts": [
+        {
+          "0": 1197,
+          "1": 643,
+          "2": 143,
+          "3": 16,
+          "4": 1
+        },
+        {
+          "1": 620,
+          "0": 1245,
+          "2": 128,
+          "4": 3,
+          "3": 4
+        }
+      ]
+    },
+    {
+      "seed": 151026,
+      "expected_strategy_gross": 292.8067363014502,
+      "expected_control_gross": 225.3369944942068,
+      "expected_edge": 67.4697418072434,
+      "realized_hit_counts": [
+        {
+          "1": 672,
+          "0": 1193,
+          "2": 117,
+          "3": 14,
+          "4": 4
+        },
+        {
+          "1": 603,
+          "0": 1267,
+          "2": 111,
+          "3": 18,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151027,
+      "expected_strategy_gross": 293.2205481679679,
+      "expected_control_gross": 212.48979169920418,
+      "expected_edge": 80.7307564687637,
+      "realized_hit_counts": [
+        {
+          "0": 1257,
+          "1": 598,
+          "2": 120,
+          "3": 23,
+          "4": 2
+        },
+        {
+          "1": 630,
+          "0": 1252,
+          "2": 109,
+          "4": 1,
+          "3": 8
+        }
+      ]
+    },
+    {
+      "seed": 151028,
+      "expected_strategy_gross": 289.65184317356574,
+      "expected_control_gross": 216.85560894107874,
+      "expected_edge": 72.796234232487,
+      "realized_hit_counts": [
+        {
+          "1": 628,
+          "0": 1217,
+          "2": 132,
+          "4": 3,
+          "3": 20
+        },
+        {
+          "1": 635,
+          "0": 1242,
+          "2": 105,
+          "3": 18
+        }
+      ]
+    },
+    {
+      "seed": 151029,
+      "expected_strategy_gross": 286.5404870887887,
+      "expected_control_gross": 215.302109738858,
+      "expected_edge": 71.23837734993072,
+      "realized_hit_counts": [
+        {
+          "0": 1223,
+          "1": 634,
+          "3": 17,
+          "2": 125,
+          "4": 1
+        },
+        {
+          "0": 1276,
+          "2": 112,
+          "1": 599,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151030,
+      "expected_strategy_gross": 276.2602398372519,
+      "expected_control_gross": 217.54003628194184,
+      "expected_edge": 58.720203555310064,
+      "realized_hit_counts": [
+        {
+          "1": 571,
+          "0": 1308,
+          "2": 109,
+          "4": 1,
+          "3": 11
+        },
+        {
+          "1": 636,
+          "0": 1229,
+          "2": 121,
+          "3": 14
+        }
+      ]
+    },
+    {
+      "seed": 151031,
+      "expected_strategy_gross": 282.49964508972363,
+      "expected_control_gross": 222.9735427725879,
+      "expected_edge": 59.526102317135724,
+      "realized_hit_counts": [
+        {
+          "0": 1239,
+          "1": 618,
+          "2": 124,
+          "3": 18,
+          "4": 1
+        },
+        {
+          "0": 1240,
+          "1": 628,
+          "2": 124,
+          "3": 8
+        }
+      ]
+    },
+    {
+      "seed": 151032,
+      "expected_strategy_gross": 292.13678827009755,
+      "expected_control_gross": 228.21926661506427,
+      "expected_edge": 63.91752165503328,
+      "realized_hit_counts": [
+        {
+          "0": 1213,
+          "1": 646,
+          "2": 132,
+          "3": 9
+        },
+        {
+          "0": 1272,
+          "1": 606,
+          "2": 115,
+          "3": 7
+        }
+      ]
+    },
+    {
+      "seed": 151033,
+      "expected_strategy_gross": 299.66182335351095,
+      "expected_control_gross": 227.72292477246566,
+      "expected_edge": 71.9388985810453,
+      "realized_hit_counts": [
+        {
+          "1": 607,
+          "0": 1249,
+          "2": 133,
+          "3": 11
+        },
+        {
+          "1": 605,
+          "0": 1264,
+          "3": 20,
+          "2": 110,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151034,
+      "expected_strategy_gross": 286.8322731792239,
+      "expected_control_gross": 220.04414846419616,
+      "expected_edge": 66.78812471502772,
+      "realized_hit_counts": [
+        {
+          "0": 1199,
+          "1": 633,
+          "2": 142,
+          "3": 23,
+          "4": 3
+        },
+        {
+          "0": 1262,
+          "1": 607,
+          "2": 122,
+          "3": 9
+        }
+      ]
+    },
+    {
+      "seed": 151035,
+      "expected_strategy_gross": 283.66086782034324,
+      "expected_control_gross": 227.21291062468217,
+      "expected_edge": 56.447957195661076,
+      "realized_hit_counts": [
+        {
+          "0": 1274,
+          "1": 600,
+          "2": 112,
+          "3": 14
+        },
+        {
+          "1": 622,
+          "0": 1252,
+          "2": 115,
+          "3": 11
+        }
+      ]
+    },
+    {
+      "seed": 151036,
+      "expected_strategy_gross": 299.5617839937252,
+      "expected_control_gross": 215.35119176339253,
+      "expected_edge": 84.21059223033268,
+      "realized_hit_counts": [
+        {
+          "1": 597,
+          "0": 1258,
+          "2": 126,
+          "3": 19
+        },
+        {
+          "1": 624,
+          "2": 123,
+          "0": 1236,
+          "3": 17
+        }
+      ]
+    },
+    {
+      "seed": 151037,
+      "expected_strategy_gross": 286.87200947152047,
+      "expected_control_gross": 229.8771348965116,
+      "expected_edge": 56.99487457500888,
+      "realized_hit_counts": [
+        {
+          "1": 597,
+          "0": 1247,
+          "3": 22,
+          "2": 133,
+          "4": 1
+        },
+        {
+          "1": 653,
+          "0": 1230,
+          "2": 107,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151038,
+      "expected_strategy_gross": 287.06343025394494,
+      "expected_control_gross": 224.05936441097347,
+      "expected_edge": 63.00406584297147,
+      "realized_hit_counts": [
+        {
+          "0": 1224,
+          "1": 618,
+          "2": 138,
+          "3": 20
+        },
+        {
+          "0": 1240,
+          "1": 614,
+          "2": 133,
+          "3": 11,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151039,
+      "expected_strategy_gross": 288.02496550297894,
+      "expected_control_gross": 227.46011196085547,
+      "expected_edge": 60.56485354212347,
+      "realized_hit_counts": [
+        {
+          "2": 115,
+          "0": 1267,
+          "1": 598,
+          "3": 20
+        },
+        {
+          "0": 1231,
+          "1": 622,
+          "2": 136,
+          "3": 11
+        }
+      ]
+    },
+    {
+      "seed": 151040,
+      "expected_strategy_gross": 283.8595518562314,
+      "expected_control_gross": 216.33021787472032,
+      "expected_edge": 67.52933398151109,
+      "realized_hit_counts": [
+        {
+          "0": 1230,
+          "1": 623,
+          "2": 132,
+          "3": 14,
+          "4": 1
+        },
+        {
+          "0": 1268,
+          "1": 610,
+          "2": 112,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151041,
+      "expected_strategy_gross": 285.94971408376637,
+      "expected_control_gross": 223.4408977492267,
+      "expected_edge": 62.50881633453966,
+      "realized_hit_counts": [
+        {
+          "0": 1219,
+          "2": 126,
+          "1": 637,
+          "3": 18
+        },
+        {
+          "0": 1259,
+          "2": 130,
+          "1": 601,
+          "3": 9,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151042,
+      "expected_strategy_gross": 293.5344546152495,
+      "expected_control_gross": 218.91088770046767,
+      "expected_edge": 74.62356691478183,
+      "realized_hit_counts": [
+        {
+          "0": 1222,
+          "3": 23,
+          "2": 132,
+          "1": 622,
+          "4": 1
+        },
+        {
+          "0": 1262,
+          "1": 602,
+          "2": 121,
+          "3": 14,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151043,
+      "expected_strategy_gross": 295.26477107536346,
+      "expected_control_gross": 223.53248448063115,
+      "expected_edge": 71.7322865947323,
+      "realized_hit_counts": [
+        {
+          "1": 628,
+          "0": 1223,
+          "2": 135,
+          "3": 14
+        },
+        {
+          "0": 1251,
+          "1": 610,
+          "2": 123,
+          "3": 15,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151044,
+      "expected_strategy_gross": 283.17000974555174,
+      "expected_control_gross": 220.84125735063995,
+      "expected_edge": 62.32875239491179,
+      "realized_hit_counts": [
+        {
+          "1": 636,
+          "2": 138,
+          "0": 1201,
+          "3": 24,
+          "4": 1
+        },
+        {
+          "1": 604,
+          "2": 114,
+          "0": 1271,
+          "3": 10,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151045,
+      "expected_strategy_gross": 293.05719032630304,
+      "expected_control_gross": 226.48350385903234,
+      "expected_edge": 66.5736864672707,
+      "realized_hit_counts": [
+        {
+          "3": 20,
+          "2": 140,
+          "1": 619,
+          "0": 1217,
+          "4": 4
+        },
+        {
+          "0": 1266,
+          "1": 619,
+          "2": 109,
+          "3": 6
+        }
+      ]
+    },
+    {
+      "seed": 151046,
+      "expected_strategy_gross": 290.23041564620127,
+      "expected_control_gross": 216.4227167319708,
+      "expected_edge": 73.80769891423046,
+      "realized_hit_counts": [
+        {
+          "1": 643,
+          "0": 1230,
+          "2": 117,
+          "3": 10
+        },
+        {
+          "0": 1282,
+          "1": 595,
+          "2": 110,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151047,
+      "expected_strategy_gross": 296.0389291449492,
+      "expected_control_gross": 219.99320214167574,
+      "expected_edge": 76.04572700327344,
+      "realized_hit_counts": [
+        {
+          "0": 1233,
+          "1": 632,
+          "2": 129,
+          "3": 6
+        },
+        {
+          "0": 1222,
+          "1": 634,
+          "3": 8,
+          "2": 136
+        }
+      ]
+    },
+    {
+      "seed": 151048,
+      "expected_strategy_gross": 290.2419332462611,
+      "expected_control_gross": 209.11523850142177,
+      "expected_edge": 81.12669474483934,
+      "realized_hit_counts": [
+        {
+          "0": 1253,
+          "1": 595,
+          "2": 132,
+          "3": 20
+        },
+        {
+          "0": 1297,
+          "1": 581,
+          "2": 114,
+          "3": 8
+        }
+      ]
+    },
+    {
+      "seed": 151049,
+      "expected_strategy_gross": 300.19079534513327,
+      "expected_control_gross": 225.2753965012124,
+      "expected_edge": 74.91539884392085,
+      "realized_hit_counts": [
+        {
+          "1": 622,
+          "0": 1212,
+          "2": 149,
+          "3": 16,
+          "4": 1
+        },
+        {
+          "0": 1248,
+          "1": 602,
+          "2": 138,
+          "3": 11,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151050,
+      "expected_strategy_gross": 288.1815276316566,
+      "expected_control_gross": 228.6459457847557,
+      "expected_edge": 59.5355818469009,
+      "realized_hit_counts": [
+        {
+          "0": 1163,
+          "1": 694,
+          "2": 132,
+          "3": 10,
+          "4": 1
+        },
+        {
+          "0": 1246,
+          "1": 610,
+          "2": 133,
+          "3": 9,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151051,
+      "expected_strategy_gross": 283.84374808707423,
+      "expected_control_gross": 211.80810903118285,
+      "expected_edge": 72.03563905589138,
+      "realized_hit_counts": [
+        {
+          "2": 140,
+          "1": 593,
+          "0": 1249,
+          "3": 17,
+          "4": 1
+        },
+        {
+          "1": 589,
+          "0": 1276,
+          "2": 123,
+          "3": 11,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151052,
+      "expected_strategy_gross": 303.918138653998,
+      "expected_control_gross": 218.54182821055446,
+      "expected_edge": 85.37631044344357,
+      "realized_hit_counts": [
+        {
+          "0": 1166,
+          "1": 675,
+          "2": 144,
+          "3": 15
+        },
+        {
+          "0": 1273,
+          "1": 596,
+          "4": 2,
+          "2": 114,
+          "3": 15
+        }
+      ]
+    },
+    {
+      "seed": 151053,
+      "expected_strategy_gross": 280.4432514701281,
+      "expected_control_gross": 222.1549522676786,
+      "expected_edge": 58.28829920244948,
+      "realized_hit_counts": [
+        {
+          "1": 611,
+          "0": 1210,
+          "2": 152,
+          "3": 25,
+          "4": 2
+        },
+        {
+          "1": 626,
+          "0": 1248,
+          "2": 114,
+          "3": 11,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151054,
+      "expected_strategy_gross": 288.46134538669565,
+      "expected_control_gross": 225.69686371731436,
+      "expected_edge": 62.7644816693813,
+      "realized_hit_counts": [
+        {
+          "1": 690,
+          "0": 1175,
+          "2": 123,
+          "3": 9,
+          "4": 3
+        },
+        {
+          "1": 619,
+          "0": 1266,
+          "2": 102,
+          "3": 11,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151055,
+      "expected_strategy_gross": 283.6552308039522,
+      "expected_control_gross": 217.61488244696582,
+      "expected_edge": 66.04034835698636,
+      "realized_hit_counts": [
+        {
+          "0": 1243,
+          "1": 616,
+          "2": 122,
+          "3": 18,
+          "4": 1
+        },
+        {
+          "0": 1258,
+          "1": 616,
+          "2": 111,
+          "3": 13,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151056,
+      "expected_strategy_gross": 297.3193821343189,
+      "expected_control_gross": 227.0776017075739,
+      "expected_edge": 70.24178042674501,
+      "realized_hit_counts": [
+        {
+          "1": 634,
+          "0": 1213,
+          "2": 143,
+          "3": 9,
+          "4": 1
+        },
+        {
+          "0": 1223,
+          "3": 9,
+          "1": 629,
+          "2": 139
+        }
+      ]
+    },
+    {
+      "seed": 151057,
+      "expected_strategy_gross": 287.83873822424425,
+      "expected_control_gross": 227.22874142508726,
+      "expected_edge": 60.60999679915699,
+      "realized_hit_counts": [
+        {
+          "1": 615,
+          "0": 1216,
+          "2": 144,
+          "3": 23,
+          "4": 2
+        },
+        {
+          "0": 1272,
+          "1": 607,
+          "3": 9,
+          "2": 111,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151058,
+      "expected_strategy_gross": 284.06926428379757,
+      "expected_control_gross": 221.9491522914774,
+      "expected_edge": 62.120111992320176,
+      "realized_hit_counts": [
+        {
+          "0": 1200,
+          "2": 149,
+          "1": 635,
+          "3": 16
+        },
+        {
+          "0": 1238,
+          "1": 618,
+          "2": 134,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151059,
+      "expected_strategy_gross": 285.7581604334611,
+      "expected_control_gross": 223.28696859283613,
+      "expected_edge": 62.47119184062498,
+      "realized_hit_counts": [
+        {
+          "0": 1189,
+          "2": 145,
+          "1": 649,
+          "3": 15,
+          "4": 2
+        },
+        {
+          "2": 138,
+          "0": 1255,
+          "1": 592,
+          "3": 15
+        }
+      ]
+    },
+    {
+      "seed": 151060,
+      "expected_strategy_gross": 292.1231098864571,
+      "expected_control_gross": 221.965979887035,
+      "expected_edge": 70.1571299994221,
+      "realized_hit_counts": [
+        {
+          "0": 1261,
+          "1": 598,
+          "2": 132,
+          "3": 9
+        },
+        {
+          "0": 1257,
+          "1": 610,
+          "2": 118,
+          "3": 14,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151061,
+      "expected_strategy_gross": 286.34745480060656,
+      "expected_control_gross": 220.79205840523056,
+      "expected_edge": 65.555396395376,
+      "realized_hit_counts": [
+        {
+          "0": 1215,
+          "1": 646,
+          "2": 125,
+          "3": 13,
+          "4": 1
+        },
+        {
+          "2": 123,
+          "1": 603,
+          "0": 1268,
+          "3": 5,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151062,
+      "expected_strategy_gross": 281.02891671343525,
+      "expected_control_gross": 207.70760742275226,
+      "expected_edge": 73.32130929068299,
+      "realized_hit_counts": [
+        {
+          "0": 1234,
+          "1": 647,
+          "2": 112,
+          "3": 7
+        },
+        {
+          "1": 589,
+          "0": 1271,
+          "2": 132,
+          "3": 8
+        }
+      ]
+    },
+    {
+      "seed": 151063,
+      "expected_strategy_gross": 286.60650662165483,
+      "expected_control_gross": 215.0660862528511,
+      "expected_edge": 71.54042036880372,
+      "realized_hit_counts": [
+        {
+          "2": 130,
+          "3": 13,
+          "1": 669,
+          "0": 1186,
+          "4": 2
+        },
+        {
+          "1": 613,
+          "0": 1267,
+          "2": 96,
+          "3": 24
+        }
+      ]
+    },
+    {
+      "seed": 151064,
+      "expected_strategy_gross": 288.11029893413917,
+      "expected_control_gross": 225.4717120133731,
+      "expected_edge": 62.63858692076607,
+      "realized_hit_counts": [
+        {
+          "1": 621,
+          "0": 1226,
+          "2": 137,
+          "3": 15,
+          "4": 1
+        },
+        {
+          "0": 1229,
+          "1": 614,
+          "2": 141,
+          "3": 16
+        }
+      ]
+    },
+    {
+      "seed": 151065,
+      "expected_strategy_gross": 294.0212295413498,
+      "expected_control_gross": 219.00103555424357,
+      "expected_edge": 75.02019398710621,
+      "realized_hit_counts": [
+        {
+          "0": 1263,
+          "1": 611,
+          "2": 117,
+          "3": 9
+        },
+        {
+          "0": 1236,
+          "1": 627,
+          "2": 124,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151066,
+      "expected_strategy_gross": 297.88253556825975,
+      "expected_control_gross": 220.46772747867965,
+      "expected_edge": 77.4148080895801,
+      "realized_hit_counts": [
+        {
+          "0": 1187,
+          "1": 655,
+          "2": 137,
+          "3": 20,
+          "4": 1
+        },
+        {
+          "0": 1239,
+          "2": 131,
+          "1": 617,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151067,
+      "expected_strategy_gross": 293.774748823926,
+      "expected_control_gross": 224.87370071230922,
+      "expected_edge": 68.9010481116168,
+      "realized_hit_counts": [
+        {
+          "1": 661,
+          "0": 1213,
+          "2": 114,
+          "3": 11,
+          "4": 1
+        },
+        {
+          "2": 109,
+          "0": 1228,
+          "1": 650,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151068,
+      "expected_strategy_gross": 282.68811460333865,
+      "expected_control_gross": 217.57322278840053,
+      "expected_edge": 65.11489181493812,
+      "realized_hit_counts": [
+        {
+          "0": 1287,
+          "1": 570,
+          "2": 129,
+          "3": 14
+        },
+        {
+          "1": 636,
+          "0": 1247,
+          "2": 108,
+          "3": 9
+        }
+      ]
+    },
+    {
+      "seed": 151069,
+      "expected_strategy_gross": 297.24647170700734,
+      "expected_control_gross": 227.9215849951116,
+      "expected_edge": 69.32488671189574,
+      "realized_hit_counts": [
+        {
+          "0": 1210,
+          "1": 630,
+          "2": 149,
+          "3": 11
+        },
+        {
+          "1": 618,
+          "0": 1246,
+          "2": 127,
+          "3": 8,
+          "5": 1
+        }
+      ]
+    },
+    {
+      "seed": 151070,
+      "expected_strategy_gross": 292.6355855225785,
+      "expected_control_gross": 214.50860244442586,
+      "expected_edge": 78.12698307815262,
+      "realized_hit_counts": [
+        {
+          "1": 676,
+          "0": 1161,
+          "2": 146,
+          "3": 17
+        },
+        {
+          "0": 1270,
+          "1": 601,
+          "2": 118,
+          "3": 9,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151071,
+      "expected_strategy_gross": 290.09557126609764,
+      "expected_control_gross": 226.9307213424432,
+      "expected_edge": 63.16484992365443,
+      "realized_hit_counts": [
+        {
+          "1": 602,
+          "0": 1257,
+          "2": 130,
+          "3": 11
+        },
+        {
+          "0": 1252,
+          "1": 625,
+          "2": 109,
+          "3": 11,
+          "4": 3
+        }
+      ]
+    },
+    {
+      "seed": 151072,
+      "expected_strategy_gross": 300.11374327293777,
+      "expected_control_gross": 219.40197589842452,
+      "expected_edge": 80.71176737451324,
+      "realized_hit_counts": [
+        {
+          "0": 1192,
+          "1": 637,
+          "2": 145,
+          "3": 24,
+          "4": 2
+        },
+        {
+          "1": 574,
+          "0": 1292,
+          "2": 121,
+          "3": 13
+        }
+      ]
+    },
+    {
+      "seed": 151073,
+      "expected_strategy_gross": 286.5107545036349,
+      "expected_control_gross": 220.43949720162206,
+      "expected_edge": 66.07125730201287,
+      "realized_hit_counts": [
+        {
+          "0": 1258,
+          "1": 608,
+          "2": 125,
+          "3": 9
+        },
+        {
+          "1": 654,
+          "0": 1223,
+          "2": 114,
+          "3": 8,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151074,
+      "expected_strategy_gross": 278.8577115145107,
+      "expected_control_gross": 223.6071114637092,
+      "expected_edge": 55.250600050801495,
+      "realized_hit_counts": [
+        {
+          "1": 615,
+          "0": 1261,
+          "2": 110,
+          "3": 13,
+          "4": 1
+        },
+        {
+          "0": 1270,
+          "1": 614,
+          "2": 106,
+          "3": 9,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151075,
+      "expected_strategy_gross": 283.61816495583196,
+      "expected_control_gross": 223.96046014907512,
+      "expected_edge": 59.65770480675684,
+      "realized_hit_counts": [
+        {
+          "0": 1212,
+          "1": 668,
+          "2": 107,
+          "3": 13
+        },
+        {
+          "2": 120,
+          "0": 1233,
+          "1": 638,
+          "3": 9
+        }
+      ]
+    },
+    {
+      "seed": 151076,
+      "expected_strategy_gross": 284.9520193200481,
+      "expected_control_gross": 217.12105458195384,
+      "expected_edge": 67.83096473809428,
+      "realized_hit_counts": [
+        {
+          "1": 628,
+          "2": 113,
+          "0": 1243,
+          "3": 16
+        },
+        {
+          "0": 1238,
+          "1": 622,
+          "2": 124,
+          "3": 16
+        }
+      ]
+    },
+    {
+      "seed": 151077,
+      "expected_strategy_gross": 293.34661089648205,
+      "expected_control_gross": 215.28540364089466,
+      "expected_edge": 78.06120725558739,
+      "realized_hit_counts": [
+        {
+          "1": 605,
+          "0": 1261,
+          "2": 121,
+          "3": 13
+        },
+        {
+          "0": 1257,
+          "2": 125,
+          "3": 12,
+          "1": 605,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151078,
+      "expected_strategy_gross": 300.5323360948114,
+      "expected_control_gross": 221.66732063694215,
+      "expected_edge": 78.86501545786925,
+      "realized_hit_counts": [
+        {
+          "1": 659,
+          "0": 1191,
+          "2": 128,
+          "4": 1,
+          "3": 21
+        },
+        {
+          "1": 582,
+          "2": 119,
+          "0": 1283,
+          "3": 15,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151079,
+      "expected_strategy_gross": 283.92319778807155,
+      "expected_control_gross": 216.75960531803338,
+      "expected_edge": 67.16359247003817,
+      "realized_hit_counts": [
+        {
+          "1": 675,
+          "0": 1162,
+          "2": 145,
+          "4": 2,
+          "3": 16
+        },
+        {
+          "0": 1243,
+          "1": 635,
+          "2": 107,
+          "3": 14,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151080,
+      "expected_strategy_gross": 295.78749984982676,
+      "expected_control_gross": 217.64459529501815,
+      "expected_edge": 78.14290455480861,
+      "realized_hit_counts": [
+        {
+          "0": 1255,
+          "1": 612,
+          "2": 119,
+          "3": 14
+        },
+        {
+          "1": 609,
+          "0": 1257,
+          "2": 118,
+          "3": 15,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151081,
+      "expected_strategy_gross": 292.5571124505641,
+      "expected_control_gross": 231.37400427751626,
+      "expected_edge": 61.18310817304783,
+      "realized_hit_counts": [
+        {
+          "1": 659,
+          "0": 1202,
+          "2": 129,
+          "3": 10
+        },
+        {
+          "0": 1225,
+          "1": 639,
+          "2": 122,
+          "3": 13,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151082,
+      "expected_strategy_gross": 287.35081790263837,
+      "expected_control_gross": 226.8454931043144,
+      "expected_edge": 60.50532479832398,
+      "realized_hit_counts": [
+        {
+          "1": 634,
+          "0": 1217,
+          "2": 134,
+          "3": 15
+        },
+        {
+          "0": 1275,
+          "1": 606,
+          "2": 109,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151083,
+      "expected_strategy_gross": 290.60537130923336,
+      "expected_control_gross": 231.690964469212,
+      "expected_edge": 58.91440684002137,
+      "realized_hit_counts": [
+        {
+          "3": 15,
+          "1": 643,
+          "2": 121,
+          "0": 1219,
+          "4": 2
+        },
+        {
+          "0": 1273,
+          "1": 609,
+          "2": 111,
+          "3": 7
+        }
+      ]
+    },
+    {
+      "seed": 151084,
+      "expected_strategy_gross": 289.3994110763473,
+      "expected_control_gross": 224.4298855190887,
+      "expected_edge": 64.96952555725858,
+      "realized_hit_counts": [
+        {
+          "0": 1177,
+          "1": 656,
+          "2": 153,
+          "3": 13,
+          "4": 1
+        },
+        {
+          "0": 1272,
+          "1": 575,
+          "2": 140,
+          "4": 2,
+          "3": 11
+        }
+      ]
+    },
+    {
+      "seed": 151085,
+      "expected_strategy_gross": 284.446236134686,
+      "expected_control_gross": 223.96076435788336,
+      "expected_edge": 60.485471776802626,
+      "realized_hit_counts": [
+        {
+          "1": 586,
+          "0": 1293,
+          "2": 109,
+          "3": 11,
+          "4": 1
+        },
+        {
+          "3": 16,
+          "0": 1259,
+          "1": 606,
+          "2": 119
+        }
+      ]
+    },
+    {
+      "seed": 151086,
+      "expected_strategy_gross": 280.8601936695963,
+      "expected_control_gross": 224.2118680623372,
+      "expected_edge": 56.648325607259096,
+      "realized_hit_counts": [
+        {
+          "1": 627,
+          "0": 1232,
+          "2": 117,
+          "3": 20,
+          "4": 4
+        },
+        {
+          "0": 1285,
+          "1": 606,
+          "2": 92,
+          "3": 15,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151087,
+      "expected_strategy_gross": 295.9183660597363,
+      "expected_control_gross": 223.0512481714577,
+      "expected_edge": 72.86711788827859,
+      "realized_hit_counts": [
+        {
+          "1": 610,
+          "0": 1255,
+          "2": 126,
+          "3": 9
+        },
+        {
+          "0": 1251,
+          "1": 605,
+          "2": 128,
+          "4": 1,
+          "3": 15
+        }
+      ]
+    },
+    {
+      "seed": 151088,
+      "expected_strategy_gross": 288.3194042312913,
+      "expected_control_gross": 215.5342566721414,
+      "expected_edge": 72.78514755914989,
+      "realized_hit_counts": [
+        {
+          "0": 1275,
+          "1": 601,
+          "2": 119,
+          "3": 5
+        },
+        {
+          "0": 1289,
+          "1": 599,
+          "2": 102,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151089,
+      "expected_strategy_gross": 283.5766270093943,
+      "expected_control_gross": 231.01864455310331,
+      "expected_edge": 52.557982456291,
+      "realized_hit_counts": [
+        {
+          "2": 118,
+          "1": 586,
+          "0": 1289,
+          "3": 6,
+          "4": 1
+        },
+        {
+          "0": 1259,
+          "1": 598,
+          "2": 134,
+          "3": 8,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151090,
+      "expected_strategy_gross": 286.3950267223195,
+      "expected_control_gross": 221.47047937415638,
+      "expected_edge": 64.92454734816314,
+      "realized_hit_counts": [
+        {
+          "0": 1257,
+          "1": 621,
+          "2": 117,
+          "3": 5
+        },
+        {
+          "0": 1244,
+          "1": 632,
+          "2": 111,
+          "3": 11,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151091,
+      "expected_strategy_gross": 296.6008758267414,
+      "expected_control_gross": 219.28325379853396,
+      "expected_edge": 77.31762202820744,
+      "realized_hit_counts": [
+        {
+          "1": 605,
+          "0": 1247,
+          "2": 134,
+          "3": 12,
+          "4": 2
+        },
+        {
+          "0": 1249,
+          "1": 616,
+          "2": 126,
+          "3": 9
+        }
+      ]
+    },
+    {
+      "seed": 151092,
+      "expected_strategy_gross": 292.1188914385028,
+      "expected_control_gross": 223.85046864174993,
+      "expected_edge": 68.2684227967529,
+      "realized_hit_counts": [
+        {
+          "1": 641,
+          "0": 1215,
+          "2": 129,
+          "3": 15
+        },
+        {
+          "0": 1241,
+          "1": 630,
+          "2": 118,
+          "3": 10,
+          "4": 1
+        }
+      ]
+    },
+    {
+      "seed": 151093,
+      "expected_strategy_gross": 287.22444831939976,
+      "expected_control_gross": 222.1401051043577,
+      "expected_edge": 65.08434321504205,
+      "realized_hit_counts": [
+        {
+          "0": 1245,
+          "1": 635,
+          "3": 14,
+          "2": 106
+        },
+        {
+          "0": 1287,
+          "1": 606,
+          "2": 96,
+          "3": 9,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151094,
+      "expected_strategy_gross": 288.9153077386029,
+      "expected_control_gross": 221.48187883765064,
+      "expected_edge": 67.43342890095226,
+      "realized_hit_counts": [
+        {
+          "2": 134,
+          "1": 687,
+          "0": 1170,
+          "3": 9
+        },
+        {
+          "0": 1296,
+          "1": 587,
+          "2": 107,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151095,
+      "expected_strategy_gross": 296.2784021185633,
+      "expected_control_gross": 213.8020294317373,
+      "expected_edge": 82.47637268682598,
+      "realized_hit_counts": [
+        {
+          "1": 606,
+          "0": 1242,
+          "3": 18,
+          "2": 134
+        },
+        {
+          "1": 600,
+          "0": 1258,
+          "2": 130,
+          "4": 1,
+          "3": 11
+        }
+      ]
+    },
+    {
+      "seed": 151096,
+      "expected_strategy_gross": 279.5907177983462,
+      "expected_control_gross": 224.00167443564754,
+      "expected_edge": 55.589043362698646,
+      "realized_hit_counts": [
+        {
+          "0": 1216,
+          "1": 652,
+          "2": 121,
+          "3": 11
+        },
+        {
+          "0": 1258,
+          "3": 12,
+          "1": 613,
+          "2": 115,
+          "4": 2
+        }
+      ]
+    },
+    {
+      "seed": 151097,
+      "expected_strategy_gross": 291.42719133318116,
+      "expected_control_gross": 224.9830961019509,
+      "expected_edge": 66.44409523123025,
+      "realized_hit_counts": [
+        {
+          "1": 622,
+          "0": 1239,
+          "3": 14,
+          "2": 125
+        },
+        {
+          "0": 1272,
+          "1": 597,
+          "2": 119,
+          "3": 12
+        }
+      ]
+    },
+    {
+      "seed": 151098,
+      "expected_strategy_gross": 290.26120531048184,
+      "expected_control_gross": 220.96110124732783,
+      "expected_edge": 69.30010406315401,
+      "realized_hit_counts": [
+        {
+          "1": 637,
+          "2": 127,
+          "0": 1225,
+          "4": 1,
+          "3": 10
+        },
+        {
+          "0": 1239,
+          "1": 627,
+          "2": 124,
+          "3": 10
+        }
+      ]
+    },
+    {
+      "seed": 151099,
+      "expected_strategy_gross": 307.01714560603506,
+      "expected_control_gross": 226.38890471670967,
+      "expected_edge": 80.62824088932538,
+      "realized_hit_counts": [
+        {
+          "0": 1207,
+          "1": 627,
+          "2": 156,
+          "3": 10
+        },
+        {
+          "2": 122,
+          "1": 603,
+          "0": 1265,
+          "3": 9,
+          "4": 1
+        }
+      ]
+    }
+  ]
+}
