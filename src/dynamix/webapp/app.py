@@ -380,13 +380,14 @@ def _render_latest_scoreboard() -> None:
     st.caption(
         "Net and edge intervals are total EUR. Realized hit rates range from 0 to 1, "
         "and baseline percentile from 0 to 100. Intervals describe past EVAL draws. "
-        "Edge is relative to the fixed random control. "
         "A strategy can beat that control and still lose money. Blank values are unavailable. "
         f"Run `{view.grid_run_id or '?'}` · generated {view.generated_at or ''}."
     )
     settings = view.raw.get("uncertainty_settings")
     if isinstance(settings, dict) and settings.get("control_seed") is not None:
-        st.caption(f"Edge interval versus the fixed seed-{settings['control_seed']} random control. "
+        method = ("Paired by EVAL draw" if view.raw.get("comparator_version")
+                  else "Historical simulated draws and fixed control total")
+        st.caption(f"{method}, seed-{settings['control_seed']} random control. "
                    "The baseline percentile compares across seeds. Short histories can miss rare prizes, "
                    "and identical losses can give a zero-width interval.")
     st.download_button(
@@ -473,6 +474,7 @@ def _render_walkforward(path: Path) -> None:
     except (OSError, KeyError, ValueError) as exc:
         st.warning(f"Could not read walk-forward results: {exc}")
         return
+    st.caption(report.get("comparator_version", "Historical simulated-draw control; edges use the earlier reference."))
     evaluation = report.get("strategy_evaluation")
     if evaluation is None:
         st.info("This walk-forward report predates strategy recommendations.")

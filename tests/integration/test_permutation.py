@@ -118,6 +118,52 @@ class PublicPermutation(unittest.TestCase):
         shutil.copy(state,copied)
         self.invoke(cwd2,"--resume","latest",succeeds=False)
 
+    def test_random_control_uses_reassigned_outcome_in_every_arm(self):
+        import pandas as pd
+        import random
+        from opt.opt_config import OptConfig
+        from opt.opt_data import load_statgrid_run
+
+        cwd, output = self.fixture("overlapping-values")
+        directory = cwd / "Output/Reports/Exports/StatGrid" / self.run_id
+        path, = directory.glob("*.gz")
+        data = pd.read_csv(path)
+        # TRAIN and EVAL share values. A control ticket can win on one draw and lose on another.
+        held = data.dataset_index >= 40
+        for field in ("true", "rounded", "pred"):
+            data.loc[held, field] -= 3
+        data.to_csv(path, index=False)
+        self.invoke(cwd, "--control", "permutation", "--control-seed", "410", "--control-replicates", "3")
+        cfg = OptConfig()
+        grid = load_statgrid_run(cfg, str(directory))
+        scientific = json.loads(next(output.glob("control_*.json")).read_text())["scientific"]
+        root, = (output / "Permutation").iterdir()
+        tickets = []
+        identity = dict(zip(range(10, 61, 10), range(10, 61, 10)))
+        mappings = [identity] + [{int(k): v for k, v in a["source_by_destination"].items()}
+                                 for a in scientific["assignments"]]
+        vectors = grid.groupby(["dataset_index", "ts"]).true.first().unstack()
+        for arm, mapping in enumerate(mappings):
+            folder = root / ("observed" if arm == 0 else f"shuffle_{arm}")
+            summary = json.loads((folder / "summary_current.json").read_text())
+            rng = random.Random(123)
+            pools = [grid.loc[(grid.ts == ts) & (grid.dataset_index <= 30), "dataset_index"]
+                     .map(lambda i: vectors.loc[mapping[i], ts]).tolist() for ts in cfg.ts_list]
+            profits = []
+            for event in (40, 50, 60):
+                for pool in pools:
+                    rng.choice(pool)
+                ticket = [rng.choice(pool) for pool in pools]
+                truth = vectors.loc[mapping[event], cfg.ts_list]
+                hits = sum(a == b for a, b in zip(ticket, truth))
+                profits.append(cfg.payout_by_hits[hits] - cfg.ticket_cost_eur)
+            tickets.append(profits)
+            self.assertEqual(summary["baseline"]["observations"],
+                             [dict(dataset_index=i, profit=p) for i, p in zip((40, 50, 60), profits)])
+            self.assertEqual(summary["scoreboard"]["greedy"]["edge_eur"],
+                             summary["scoreboard"]["greedy"]["net_eur"] - sum(profits))
+        self.assertGreater(len(set(map(tuple, tickets))), 1)
+
     def test_flat_all_ties(self):
         cwd, output = self.fixture("flat",flat=True)
         self.invoke(cwd,"--control","permutation","--control-seed","410","--control-replicates","2")

@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # many generations); include it only via an explicit `--optimizer evo`.
 ALL_OPTIMIZERS: Set[str] = {"greedy", "milp", "bandit", "evo"}
 NON_DEFAULT_OPTIMIZERS: Set[str] = {"evo"}
+COMPARATOR_VERSION = "train-pool-same-eval-paired-v2"
 SELECTION_POLICY = "unknown_truth_train_tuned_v1"
 
 
@@ -241,6 +242,7 @@ class OptConfig:
         """
         return {
             "code_version": self.code_version,
+            "comparator_version": COMPARATOR_VERSION,
             "ts_list": self.ts_list,
             "ticket_cost_eur": float(self.ticket_cost_eur),
             "payout_by_hits": self.payout_by_hits,

@@ -33,17 +33,31 @@ class DrawBootstrapTests(unittest.TestCase):
     def test_seeded_portfolio_resampling(self):
         rows = draws([1, 3, 9], [0, 1, 1])
         def estimate():
-            return bootstrap_intervals(rows, control_net=-8, seed=42, resamples=4)
+            return bootstrap_intervals(rows, control_rows=[dict(dataset_index=i, profit=-2) for i in range(3)], seed=42, resamples=4)
         ci = estimate()
         self.assertEqual(ci, estimate())
         # Draw indices 021, 112, 020, 012 give sorted nets 11,13,13,15
         # and success fractions 1/3,2/3,2/3,1. Each draw weighs one.
         for key, expected in {
             "net_eur_ci_low": 11.15, "net_eur_ci_high": 14.85,
-            "edge_eur_ci_low": 19.15, "edge_eur_ci_high": 22.85,
+            "edge_eur_ci_low": 17.15, "edge_eur_ci_high": 20.85,
             "realized_rate_ci_low": 1.075 / 3, "realized_rate_ci_high": .975,
         }.items():
             self.assertAlmostEqual(ci[key], expected, msg=key)
+
+    def test_control_variation_is_paired_by_id(self):
+        rows = draws([1, 3, 9], [0, 1, 1])
+        control = list(reversed(rows))
+        same = bootstrap_intervals(rows, control_rows=control, seed=42)
+        self.assertEqual((same["edge_eur_ci_low"], same["edge_eur_ci_high"]), (0, 0))
+        changed = [dict(r, profit=p) for r, p in zip(control, [1, 3, 9])]
+        ci = bootstrap_intervals(rows, control_rows=changed, seed=42)
+        self.assertLess(ci["edge_eur_ci_low"], 0)
+        self.assertGreater(ci["edge_eur_ci_high"], 0)
+        for incomplete in (control[:-1], control + control[:1], control + [dict(control[0], dataset_index=99)]):
+            ci = bootstrap_intervals(rows, control_rows=incomplete, seed=42)
+            self.assertIsNone(ci["edge_eur_ci_low"])
+            self.assertIsNotNone(ci["net_eur_ci_low"])
 
     def test_point_outside_raw_percentiles(self):
         ci = bootstrap_intervals(draws([0, 0, 9], [0, 0, 1]), seed=4, resamples=2)

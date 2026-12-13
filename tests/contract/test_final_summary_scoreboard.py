@@ -61,7 +61,8 @@ def _baseline() -> Dict[str, Any]:
 def positive_edge_fixture(n):
     rows = [dict(_diag_rows()[0], dataset_index=i, profit=1 + i % 2, q_any=.05,
                  success_ge_H=0) for i in range(n)]
-    return pd.DataFrame(rows), dict(net_eur=-10, draws=n, n_tickets=2)
+    return pd.DataFrame(rows), dict(net_eur=-n, draws=n, n_tickets=2,
+                                    observations=[dict(dataset_index=i, profit=-1) for i in range(n)])
 
 
 class TestVerdictWiring(unittest.TestCase):
@@ -120,6 +121,16 @@ class TestVerdictWiring(unittest.TestCase):
 
 
 class TestScoreboardFunction(unittest.TestCase):
+    def test_paired_subset_cannot_replace_the_planned_eval(self):
+        first, second, _ = _diag_rows()
+        control = dict(net_eur=-4, draws=2, n_tickets=2,
+                       observations=[dict(dataset_index=i, profit=-2) for i in (101, 102)])
+        row = build_strategy_scoreboard(pd.DataFrame([first, second]), eval_steps=[101, 102, 103],
+                                        baseline=control)["greedy"]
+        self.assertIsNone(row["edge_eur_ci_low"])
+        self.assertIsNone(row["edge_eur_ci_high"])
+        self.assertEqual(row["verdict"], "UNCERTAIN")
+
     def test_equal_counts_with_one_wrong_draw_id(self):
         first, second, _ = _diag_rows()
         frame = pd.DataFrame([first, second, dict(first, dataset_index=999)])
@@ -139,7 +150,7 @@ class TestScoreboardFunction(unittest.TestCase):
                                           ([-10], -10, 50)):
             row = build_strategy_scoreboard(
                 pd.DataFrame([dict(first, profit=profit)]), eval_steps=[101],
-                baseline=dict(net_eur=-8, draws=1, n_tickets=1),
+                baseline=dict(net_eur=-8, draws=1, n_tickets=1, observations=[dict(dataset_index=101, profit=-8)]),
                 distribution=dict(net_eur_by_seed=controls),
             )["greedy"]
             self.assertAlmostEqual(row["baseline_percentile"], expected)
@@ -279,7 +290,8 @@ class TestOptimizeArtifacts(unittest.TestCase):
                 "--baseline-seeds", "7", "--seed", "17", "--quiet"]
         cfg = OptConfig(max_tickets_per_draw=1)
         control = opt_strategies.random_ticket_baseline
-        expected = [control(cfg, pools, seed=i, n_tickets=1, n_draws=4)["net_eur"]
+        truths = opt_strategies.evaluation_truth(frame, cfg.ts_list, [9, 10, 11, 12])
+        expected = [control(cfg, pools, seed=i, n_tickets=1, eval_truth=truths)["net_eur"]
                     for i in range(7)]
         analyses = []
         for _ in range(2):
@@ -290,12 +302,15 @@ class TestOptimizeArtifacts(unittest.TestCase):
                 self.assertEqual([c.kwargs["seed"] for c in calls.call_args_list], list(range(7)))
                 for call in calls.call_args_list:
                     self.assertEqual(call.args[1], pools)
+                    self.assertEqual(call.kwargs["eval_truth"], truths)
                 current = json.loads((cfg.opt_dir / "summary_current.json").read_text())
                 history, = cfg.opt_dir.glob("summary_*_u1_*.json")
                 self.assertEqual(json.loads(history.read_text()), current)
-                self.assertEqual(current["baseline"], control(cfg, pools, seed=17, n_tickets=1, n_draws=4))
+                self.assertEqual(current["baseline"], control(cfg, pools, seed=17, n_tickets=1, eval_truth=truths))
                 distribution = current["baseline_distribution"]
                 settings = current["uncertainty_settings"]
+                self.assertIn("paired", current["comparator_version"])
+                self.assertEqual(current["config_identity"]["comparator_version"], current["comparator_version"])
                 self.assertEqual(settings["control_seed"], 17)
                 self.assertEqual(settings["bootstrap_seed"], 17)
                 self.assertEqual(settings["distribution_first_seed"], 0)

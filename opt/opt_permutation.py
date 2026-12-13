@@ -14,6 +14,7 @@ from uuid import uuid4
 import pandas as pd
 
 from dynamix.detector_status import source_manifest
+from .opt_config import COMPARATOR_VERSION
 from .opt_data import compute_grid_fingerprint
 from .opt_diagnostics import ensure_dirs
 
@@ -35,7 +36,7 @@ def experiment(cfg, run_id, grid, membership):
     settings = {k: v for k, v in asdict(cfg).items() if not isinstance(v, Path) and
                 k not in {"control", "control_seed", "control_replicates", "resume", "opt_run_id",
                           "grid_run_id", "quiet", "progress_every", "progress_show_eta"}}
-    description = dict(grid_run_id=run_id, expanded_grid_sha256=expanded_grid_digest(grid),
+    description = dict(comparator_version=COMPARATOR_VERSION, grid_run_id=run_id, expanded_grid_sha256=expanded_grid_digest(grid),
                        grid_metadata=dict(grid.attrs), membership=membership, settings=settings,
                        installed_sources_sha256=_digest(source_manifest()), algorithm=VERSION)
     return dict(description, identity=_digest(description))

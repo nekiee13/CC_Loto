@@ -29,10 +29,10 @@ def classify_edge(low, high, *, draws, exposure, ece, sample_status, max_width_p
 
 
 def bootstrap_intervals(
-    rows: Sequence[Mapping], *, seed: int, control_net: float | None = None,
+    rows: Sequence[Mapping], *, seed: int, control_rows: Sequence[Mapping] = (),
     resamples: int = 2000,
 ) -> dict[str, float | None]:
-    """Resample complete portfolios for one strategy, conditional on its fixed control.
+    """Resample complete portfolios for one strategy, paired with the control by dataset index.
 
     Return linear 2.5/97.5 percentiles expanded to contain the observation.
     Empty samples have no estimates. Malformed or repeated draws raise ValueError.
@@ -58,22 +58,36 @@ def bootstrap_intervals(
     if (profits.shape != (len(rows),) or successes.shape != profits.shape or
             not np.isfinite(profits).all() or not np.isin(successes, (0, 1)).all()):
         raise ValueError("expected finite portfolio profits and binary draw successes")
+    paired = None
+    if control_rows:
+        try:
+            by_id = {row["dataset_index"]: float(row["profit"]) for row in control_rows}
+            if (len(by_id) == len(control_rows) and by_id.keys() == set(ids)
+                    and all(isinstance(i, Integral) and not isinstance(i, bool) for i in by_id)
+                    and all(map(isfinite, by_id.values()))):
+                paired = profits - np.asarray([by_id[i] for i in ids])
+        except (KeyError, TypeError, ValueError):
+            pass  # The strategy-only metrics are still available.
     rng = np.random.default_rng(seed)
     nets = np.empty(resamples)
     rates = np.empty(resamples)
+    edges = np.empty(resamples) if paired is not None else None
     # Bound temporary draw-index storage for long evaluation histories.
     batch = max(1, 100000 // len(rows))
     for start in range(0, resamples, batch):
         stop = min(start + batch, resamples)
         indices = rng.integers(len(rows), size=(stop - start, len(rows)))
         nets[start:stop] = profits[indices].sum(axis=1)
+        if paired is not None:
+            edges[start:stop] = paired[indices].sum(axis=1)
         rates[start:stop] = successes[indices].mean(axis=1)
     for name, samples, point in (("net_eur", nets, profits.sum()),
                                  ("realized_rate", rates, successes.mean())):
         low, high = np.quantile(samples, (0.025, 0.975), method="linear")
         result[f"{name}_ci_low"] = float(min(point, low))
         result[f"{name}_ci_high"] = float(max(point, high))
-    if control_net is not None and np.isfinite(control_net):
-        for side in ("low", "high"):
-            result[f"edge_eur_ci_{side}"] = result[f"net_eur_ci_{side}"] - float(control_net)
+    if paired is not None:
+        low, high = np.quantile(edges, (0.025, 0.975), method="linear")
+        result["edge_eur_ci_low"] = float(min(paired.sum(), low))
+        result["edge_eur_ci_high"] = float(max(paired.sum(), high))
     return result

@@ -37,6 +37,7 @@ from opt.opt_strategies import (
     run_greedy,
     run_milp,
     build_value_pools_from_grid,
+    evaluation_truth,
     random_ticket_baseline,
     baseline_distribution,
 )
@@ -146,7 +147,7 @@ def _print_scoreboard_verdict(board, cfg) -> None:
             f"{r['edge_eur']:10.2f}  {r['realized_ge_H_rate']:8.3f} {r['base_rate_ge_H']:9.3f} "
             f"{calibration}  [{verdict}]"
         )
-    log.info(f"[OPT] Edge is relative to the fixed seed-{cfg.seed} random control. "
+    log.info(f"[OPT] Edge is paired by EVAL draw against the seed-{cfg.seed} random control. "
              "A positive edge can accompany a net loss.")
 
 
@@ -532,6 +533,8 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     if not train_steps or max(train_steps) >= min(eval_steps):
         raise ValueError("Evaluation draws must follow a nonempty TRAIN slice. Adjust slicing arguments.")
 
+    eval_truth = evaluation_truth(grid, cfg.ts_list, eval_steps)
+
     # Fingerprint for resume safety
     log.info("[OPT] Computing grid fingerprint...")
     t_fp = time.monotonic()
@@ -638,7 +641,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     calib_df = write_calibration_current_and_history(cfg, opt_run_id, run_id, diag_df)
     log.info(f"[OPT] Reports written (elapsed={_fmt_hms(time.monotonic() - t_rep)})")
 
-    # Random-ticket control baseline (E1.2): the fair -EV reference the strategies must beat.
+    # Generate the original-seed tickets from TRAIN and score on this arm or fold.
     # Pools are drawn from TRAIN truth only (leakage-safe); evaluated over the EVAL draws.
     value_pools = build_value_pools_from_grid(fit_grid, list(cfg.ts_list), steps=train_steps)
     baseline = random_ticket_baseline(
@@ -646,13 +649,13 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
         value_pools,
         seed=int(cfg.seed),
         n_tickets=int(cfg.max_tickets_per_draw),
-        n_draws=int(len(eval_steps)),
+        eval_truth=eval_truth,
     )
 
     # Final summary
     log.info("[OPT] Writing final summary...")
     t_sum = time.monotonic()
-    distribution = baseline_distribution(cfg, value_pools, n_draws=len(eval_steps))
+    distribution = baseline_distribution(cfg, value_pools, eval_truth=eval_truth)
     from opt.opt_seed_check import replay_slice, summarize_seed_check
     replicas = {}
     if getattr(cfg, "seed_check", None) is not None:
@@ -778,15 +781,7 @@ def _run_forecast(cfg) -> None:
         f"[OPT] opt_run_id={opt_run_id} | resuming={bool(state.get('resuming', False))}"
     )
 
-    # If resuming, validate identity
-    if state.get("resuming", False):
-        validate_resume_or_fail(
-            loaded_state=state,
-            grid_run_id=run_id,
-            grid_fingerprint=grid_fp,
-            config_identity=cfg.config_identity(),
-            slice_info=slice_info,
-        )
+    # load_state_or_init validates forecast attachment before returning the state.
 
     # Fit engine on TRAIN
     engine, _truth_tables = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=grid, train_steps=[int(x) for x in train_steps])

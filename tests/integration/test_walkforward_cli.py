@@ -88,7 +88,13 @@ class WalkForwardIsolation(unittest.TestCase):
                 consumed = truth.call_args_list[fold].kwargs["grid"]
                 self.assertEqual(consumed.dataset_index.unique().tolist(), ids)
                 expected = grid[grid.dataset_index.isin(ids)]
-                pools = controls.call_args_list[fold].args[1]
+                control = controls.call_args_list[fold]
+                outcomes = control.kwargs["eval_truth"]
+                self.assertEqual(list(outcomes), [ids[-1] + 1, ids[-1] + 2])
+                for event, vector in outcomes.items():
+                    labels = grid.loc[grid.dataset_index == event].groupby("ts").true.first()
+                    self.assertEqual(vector, tuple(labels.loc[cfg.ts_list]))
+                pools = control.args[1]
                 self.assertEqual(pools, {ts: expected[expected.ts == ts].true.tolist() for ts in cfg.ts_list})
 
     def test_real_cli_expanded_grid_and_isolated_second_fold(self):

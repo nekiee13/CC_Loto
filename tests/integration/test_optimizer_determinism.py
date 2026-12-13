@@ -105,17 +105,19 @@ class TestOptimizerDeterminism(unittest.TestCase):
         self.assertEqual(diag_a, diag_b, "optimizer per-step diagnostics must be byte-identical across runs")
 
     def test_random_baseline_is_reproducible_and_seed_controlled(self) -> None:
-        from opt.opt_strategies import build_value_pools_from_grid, random_ticket_baseline  # type: ignore
+        from opt.opt_strategies import build_value_pools_from_grid, evaluation_truth, random_ticket_baseline  # type: ignore
 
         with TempOutputRoot() as root:
             spec = SyntheticGridSpec(n_steps=12)
             df = make_synthetic_statgrid(spec)
             cfg = as_opt_config(self._make_cfg(root, spec.ts_list))
-            pools = build_value_pools_from_grid(df, cfg.ts_list)
+            ids = sorted(df.dataset_index.unique())
+            pools = build_value_pools_from_grid(df, cfg.ts_list, ids[:6])
+            truths = evaluation_truth(df, cfg.ts_list, ids[6:])
 
-            a = random_ticket_baseline(cfg, pools, seed=SEED, n_tickets=5, n_draws=64)
-            b = random_ticket_baseline(cfg, pools, seed=SEED, n_tickets=5, n_draws=64)
-            c = random_ticket_baseline(cfg, pools, seed=SEED + 1, n_tickets=5, n_draws=64)
+            a = random_ticket_baseline(cfg, pools, seed=SEED, n_tickets=5, eval_truth=truths)
+            b = random_ticket_baseline(cfg, pools, seed=SEED, n_tickets=5, eval_truth=truths)
+            c = random_ticket_baseline(cfg, pools, seed=SEED + 1, n_tickets=5, eval_truth=truths)
 
         self.assertEqual(a, b, "same seed must reproduce the baseline exactly")
         self.assertNotEqual(a, c, "the seed must actually drive the baseline RNG (different seed -> different result)")

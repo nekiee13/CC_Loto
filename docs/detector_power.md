@@ -1,5 +1,7 @@
 # Detector power for a planted main ball
 
+The measurements below are historical and use the simulated-draw comparator. Current product runs score the TRAIN-sampled control tickets on each matching EVAL draw and pair strategy and control profits by draw ID for the edge interval.
+
 ## Exploratory results on Windows
 
 This pilot measures whether the ordinary greedy strategy earns a positive held-out edge against its production random-ticket comparator. The independent variable is the probability that a particular main ball appears anywhere in a synthetic draw. The strategy buys a ticket before observing the seven sorted positions. The first paying outcome requires three positional matches.

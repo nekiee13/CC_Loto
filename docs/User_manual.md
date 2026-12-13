@@ -116,7 +116,12 @@ Each draw carries its portfolio profit and its success at the hit threshold
 used on that draw. An evaluated draw with zero tickets counts in the success
 rate. A skipped draw is outside the denominator. The displayed limits use
 the 2.5th and 97.5th percentiles, widened when necessary to include the
-observed result. The edge interval holds the seed’s control net fixed.
+observed result. The random control samples tickets from TRAIN position pools and scores them
+on the same EVAL draws as the strategy. Each edge resample uses the strategy profit minus
+control profit paired by draw ID. All percentile seeds use those same EVAL outcomes.
+Historical summaries without comparator version `train-pool-same-eval-paired-v2` used
+simulated control draws and a fixed control total. Their edge values have a different reference.
+For a permutation test each control portfolio is scored on the reassigned EVAL truth for its arm.
 
 The separate baseline distribution shows how control results vary with luck.
 Its 5th, 50th and 95th percentiles are total net EUR across control seeds.
@@ -175,9 +180,9 @@ The default is nine Monte Carlo shuffles. Identities, repeated assignments,
 duplicate outcomes and ties count. The one-sided p-value is (1 + the number
 of shuffled edges at least as large as observed) / (1 + shuffles). Nine shuffles
 give a minimum of 0.10. Set `--control-replicates 99` for 0.01 resolution.
-In the constructed fixture, greedy's observed edge was €2,999,900. All nine
+In the constructed fixture, greedy's observed edge was €3,000,000. All nine
 comparisons were valid and two tied the observation. The p-value was 3/10 =
-0.30. The Windows command took 12.53 seconds including startup, with 3.39
+0.30. On 13 December 2026 the Windows command took 12.33 seconds including startup, with 3.52
 seconds spent running and publishing the control after loading the grid.
 Runtime depends on grid size, strategy and machine.
 

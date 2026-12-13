@@ -40,6 +40,7 @@ class SummaryView:
                 continue
             row = {
                 "Optimizer": str(opt),
+                "comparator": self.raw.get("comparator_version", "Historical simulated-draw control"),
                 ">=H rate": _f(m.get("realized_ge_H_rate")),
                 "base rate": _f(m.get("base_rate_ge_H")),
                 "net_eur": _f(m.get("net_eur")),
@@ -119,6 +120,8 @@ def _permutation_evidence(directory, data, scoreboard):
                 continue
             matched = True
             matching += 1
+            if payload["experiment"].get("comparator_version") != data.get("comparator_version"):
+                raise ValueError("incompatible comparator version")
             if selected is not None:
                 continue
             master_seed = payload["master_seed"]

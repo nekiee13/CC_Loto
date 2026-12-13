@@ -16,12 +16,21 @@ def three_hit_grid(folds=2, concentrated_pool=False):
     rows = []
     series = OptConfig().ts_list
     for draw in range(40 * (1 + folds)):
-        offset = 0 if concentrated_pool and draw >= 80 else draw
+        # Alternate ranges in the four miss positions to isolate the strategy’s
+        # three-position signal. The concentrated variant repeats the third block.
+        block = draw // 40
+        phase = block % 2
+        offset = draw
+        if concentrated_pool and block >= 2:
+            phase = 0
+            offset = 0
         for position, ts in enumerate(series):
-            if position < 5:
+            if position < 3:
                 value = 2 + 8 * position + offset % 6
+            elif position < 5:
+                value = 2 + 8 * position + 3 * phase + offset % 3
             else:
-                value = 1 + 6 * (position - 5) + offset % 4
+                value = 1 + 6 * (position - 5) + 2 * phase + offset % 2
             hit = position < 3 and not (draw % 40 == 39 and position == 2)
             truth = value if hit else value + 1
             prediction = value if position < 3 else value + 0.4
@@ -113,7 +122,7 @@ class HistoricalEvidence(unittest.TestCase):
                 self.assertEqual(draws.tickets_count.tolist(), [1] * 40)
                 self.assertEqual(row["edge_eur"], draws.profit.sum() - fold["control"]["net_eur"])
                 self.assertEqual([row[k] for k in ("edge_eur", "edge_eur_ci_low", "edge_eur_ci_high")],
-                                 [350, 320, 360])
+                                 [390, 360, 400])
                 self.assertEqual(float(csv_row["edge_eur"]), row["edge_eur"])
                 self.assertTrue(row["calibration_available"])
                 self.assertAlmostEqual(row["qany_ece"], abs(draws.q_any.mean() - 39 / 40))

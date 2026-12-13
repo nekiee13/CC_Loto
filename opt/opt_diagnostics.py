@@ -13,7 +13,7 @@ import pandas as pd
 
 from dynamix.detector_status import instrument_status
 
-from .opt_config import SELECTION_POLICY, OptConfig
+from .opt_config import COMPARATOR_VERSION, SELECTION_POLICY, OptConfig
 from .opt_uncertainty import bootstrap_intervals, classify_edge
 from .opt_calibration import (
     brier_score,
@@ -84,9 +84,11 @@ def build_strategy_scoreboard(
         }
         source = diag_df.loc[g.index]
         observations = source.to_dict("records")
+        control_rows = base.get("observations", [])
+        if eval_steps is not None and {r.get("dataset_index") for r in observations} != set(eval_steps):
+            control_rows = []
         try:
-            intervals = bootstrap_intervals(observations, seed=seed,
-                                            control_net=base_net if base.get("net_eur") is not None else None)
+            intervals = bootstrap_intervals(observations, seed=seed, control_rows=control_rows)
             sample_status = "valid"
         except ValueError:
             intervals = bootstrap_intervals([], seed=seed)
@@ -240,6 +242,7 @@ def write_final_summary(
     summary = {
         "detector_calibration": instrument_status(),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "comparator_version": COMPARATOR_VERSION,
         "selection_policy": SELECTION_POLICY,
         "cross_fold_status": "fold_component" if getattr(cfg, "validation", None) == "walk-forward"
                              else "single_split",
@@ -258,6 +261,7 @@ def write_final_summary(
             "distribution_first_seed": 0 if distribution else None,
             "distribution_seeds": distribution["n_seeds"] if distribution else None,
             "bootstrap_seed": cfg.seed, "bootstrap_resamples": 2000,
+            "edge_interval": "bootstrap of strategy minus control profit paired by dataset_index",
             "confidence_level": 0.95, "quantile_method": "linear",
             "expand_to_observed_point": True,
             "minimum_draws_for_positive_label": 10,

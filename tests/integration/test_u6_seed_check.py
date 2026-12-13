@@ -12,7 +12,7 @@ from tests._util import chdir
 
 
 class SeedSensitivity(unittest.TestCase):
-    def test_changing_only_simulated_control_cannot_change_strategy_variance(self):
+    def test_changing_only_control_seed_cannot_change_strategy_variance(self):
         from dynamix.entrypoints import orchestrator as orch
         from tests.optimization.test_walkforward_selection import two_candidates
 
@@ -28,7 +28,7 @@ class SeedSensitivity(unittest.TestCase):
                 with patch.object(orch, "random_ticket_baseline", side_effect=control):
                     orch._run_optimize(replace(cfg, opt_run_id=f"fixed_strategy_{control_seed}"))
                 reports.append(json.loads((cfg.opt_dir / "summary_current.json").read_text()))
-            self.assertEqual([r["baseline"]["net_eur"] for r in reports], [3992., 2062.])
+            self.assertEqual([r["baseline"]["net_eur"] for r in reports], [52012., 4042.])
             self.assertNotEqual(reports[0]["scoreboard"]["bandit"]["edge_eur"],
                                 reports[1]["scoreboard"]["bandit"]["edge_eur"])
             self.assertEqual(reports[0]["seed_sensitivity"], reports[1]["seed_sensitivity"])
@@ -51,7 +51,7 @@ class SeedSensitivity(unittest.TestCase):
                              hit_threshold=3, profit=8. if i < 39 else -2., success_ge_H=int(i < 39))
                         for i, draw in enumerate(held)]
                 board = build_strategy_scoreboard(pd.DataFrame(data), baseline=dict(net_eur=-40.,
-                                                  n_tickets=1, draws=40), seed=123, eval_steps=held)
+                                                  n_tickets=1, draws=40, observations=[dict(dataset_index=i, profit=-1) for i in held]), seed=123, eval_steps=held)
                 metric = board["bandit"]
                 metric.pop("planned_draws")
                 samples.append(dict(seed=seed, net_eur=metric["net_eur"], fold_metrics=metric, reason=None))
@@ -205,6 +205,22 @@ class SeedSensitivity(unittest.TestCase):
                 orch._run_forecast(replace(cfg, action="forecast", resume="latest", seed_check=None))
             self.assertTrue((state/"forecast.json").exists())
             self.assertEqual(_find_latest_opt_state_dir(cfg), state)
+            from opt.opt_state import _load_state_from_path, save_state
+            checkpoint = state / "state.pkl.gz"
+            legacy = _load_state_from_path(checkpoint)
+            del legacy["config_identity"]["comparator_version"]
+            save_state(cfg, state.name, legacy)
+            for target in ("latest", str(checkpoint)):
+                with self.assertRaisesRegex(RuntimeError, "comparator version changed.*--resume none"):
+                    orch._run_optimize(replace(cfg, resume=target))
+            expected = json.loads((state / "forecast.json").read_text())["tickets"]
+            with patch.object(orch, "_build_next_step_candidate_grid_via_stat", return_value=(unknown,8,7)):
+                orch._run_forecast(replace(cfg, action="forecast", resume="latest", seed_check=None))
+                self.assertEqual(json.loads((state / "forecast.json").read_text())["tickets"], expected)
+                legacy["config_identity"]["ticket_cost_eur"] = 99
+                save_state(cfg, state.name, legacy)
+                with self.assertRaisesRegex(RuntimeError, "config identity mismatch"):
+                    orch._run_forecast(replace(cfg, action="forecast", resume="latest", seed_check=None))
 
     def test_seed_replay_requires_complete_comparable_draws_and_preserves_later_seeds(self):
         from opt import opt_seed_check

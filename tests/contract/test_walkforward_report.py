@@ -5,7 +5,7 @@ import unittest
 
 import pandas as pd
 
-from opt.opt_config import OptConfig
+from opt.opt_config import COMPARATOR_VERSION, OptConfig
 from opt.opt_diagnostics import build_strategy_scoreboard
 from opt.opt_walkforward import publish_walkforward
 
@@ -20,7 +20,7 @@ class FoldStatistics(unittest.TestCase):
                 held = [fold * 2 + 1, fold * 2 + 2]
                 train = [held[0] - 2, held[0] - 1]
                 membership = dict(fold=fold, train_steps_dataset_index=train, eval_steps_dataset_index=held)
-                base = dict(net_eur=-4, n_tickets=1, draws=2, best_hits_per_draw=[0, 0])
+                base = dict(observations=[dict(dataset_index=i, profit=-2) for i in held], net_eur=-4, n_tickets=1, draws=2, best_hits_per_draw=[0, 0])
                 distribution = dict(net_eur_by_seed=[0, 0], p50=0)
                 data = [dict(optimizer="greedy", dataset_index=i, profit=p, tickets_count=1,
                              hit_threshold=2 + k, success_ge_H=k, q_any=.4) for k, (i, p) in enumerate(zip(held, profits))]
@@ -32,9 +32,16 @@ class FoldStatistics(unittest.TestCase):
                                                   distribution=distribution)
                 path = root / str(fold) / "summary_current.json"
                 path.parent.mkdir()
-                path.write_text(json.dumps(dict(scoreboard=board, baseline=base, baseline_distribution=distribution,
+                path.write_text(json.dumps(dict(comparator_version=COMPARATOR_VERSION, scoreboard=board, baseline=base, baseline_distribution=distribution,
                                                 uncertainty_settings=dict(control_seed=123))))
                 completed.append((membership, {}, path))
+            legacy = json.loads(path.read_text())
+            current = path.read_text()
+            del legacy["comparator_version"]
+            path.write_text(json.dumps(legacy))
+            with self.assertRaisesRegex(ValueError, "Fold comparator version"):
+                publish_walkforward(cfg, "mixed", "grid", "hash", {"dropped_tail": []}, completed)
+            path.write_text(current)
             path = publish_walkforward(cfg, "case", "grid", "hash", {"dropped_tail": []}, completed)
             def reject_nonfinite(value):
                 self.fail(f"nonfinite JSON value {value}")

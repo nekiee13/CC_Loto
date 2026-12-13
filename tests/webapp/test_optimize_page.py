@@ -50,6 +50,18 @@ class OptimizePageTests(unittest.TestCase):
         self.assertTrue(any(table["verdict"] in md.value for md in self.page.markdown))
         return table, exported
 
+    def test_legacy_comparator_is_identified_in_table_and_caption(self):
+        self.summary.write_text(json.dumps({
+            "selection_policy": "unknown_truth_train_tuned_v1",
+            "uncertainty_settings": {"control_seed": 123},
+            "scoreboard": {"greedy": {"edge_eur": 2, "verdict": "NO_EDGE"}},
+        }))
+        table, exported = self.render()
+        self.assertEqual(table["comparator"], "Historical simulated-draw control")
+        self.assertEqual(exported["comparator"], table["comparator"])
+        self.assertTrue(any("Historical simulated draws and fixed control total" in cap.value
+                            for cap in self.page.caption))
+
     def test_reads_real_optimize_output(self):
         from dataclasses import replace
         from dynamix.entrypoints.orchestrator import _run_optimize
@@ -92,7 +104,7 @@ class OptimizePageTests(unittest.TestCase):
         rows = [dict(optimizer="greedy", dataset_index=i, profit=profit,
                      tickets_count=1, q_any=.5, success_ge_H=i, hit_threshold=3)
                 for i, profit in enumerate((-5, -1))]
-        control = dict(net_eur=-8, draws=2, n_tickets=1, best_hits_per_draw=[0, 3])
+        control = dict(observations=[dict(dataset_index=i, profit=-4) for i in range(2)], net_eur=-8, draws=2, n_tickets=1, best_hits_per_draw=[0, 3])
         with chdir(self.root):
             cfg = OptConfig()
             board = write_final_summary(cfg, "u1", "u1", {}, {"eval_steps_dataset_index": [0, 1]},
@@ -131,7 +143,7 @@ class OptimizePageTests(unittest.TestCase):
                 cfg = OptConfig()
                 board = write_final_summary(cfg, "u1", "u1", {}, {"eval_steps_dataset_index": list(range(12))},
                                             {}, pd.DataFrame(rows), pd.DataFrame(),
-                                            baseline=dict(net_eur=-10, draws=12, n_tickets=1))
+                                            baseline=dict(observations=[dict(dataset_index=i, profit=-1) for i in range(12)], net_eur=-12, draws=12, n_tickets=1))
                 with self.assertLogs("dynamix.opt", level="INFO") as logs:
                     _print_scoreboard_verdict(board, cfg)
                 console, = [line for line in logs.output if "greedy" in line]

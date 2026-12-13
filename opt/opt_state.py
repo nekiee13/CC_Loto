@@ -184,6 +184,7 @@ def load_state_or_init(
         grid_fingerprint=grid_fingerprint,
         config_identity=cfg.config_identity(),
         slice_info=slice_info,
+        action=getattr(cfg, "action", "optimize"),
     )
 
     return opt_run_id, state
@@ -196,6 +197,7 @@ def validate_resume_or_fail(
     grid_fingerprint: Dict[str, Any],
     config_identity: Dict[str, Any],
     slice_info: Dict[str, Any],
+    action: str = "optimize",
 ) -> None:
     if str(loaded_state.get("grid_run_id")) != str(grid_run_id):
         raise RuntimeError(
@@ -209,7 +211,13 @@ def validate_resume_or_fail(
         if str(fp0.get(k)) != str(grid_fingerprint.get(k)):
             raise RuntimeError(f"Resume refused: grid fingerprint mismatch at {k}.")
 
-    cfg0 = loaded_state.get("config_identity", {})
+    cfg0 = dict(loaded_state.get("config_identity", {}))
+    config_identity = dict(config_identity)
+    saved_version = cfg0.pop("comparator_version", None)
+    current_version = config_identity.pop("comparator_version", None)
+    # Forecast attaches for ticket generation and does not reuse scoreboard economics.
+    if action != "forecast" and saved_version != current_version:
+        raise RuntimeError("Resume refused: comparator version changed. Start optimize with --resume none.")
     if json.dumps(cfg0, sort_keys=True) != json.dumps(config_identity, sort_keys=True):
         raise RuntimeError("Resume refused: config identity mismatch.")
 

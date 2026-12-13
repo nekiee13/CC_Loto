@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from .opt_config import OptConfig
+from .opt_config import COMPARATOR_VERSION, OptConfig
 from .opt_engine import ConditionalProbEngine, Ticket
 
 # Optional MILP
@@ -171,45 +171,55 @@ def sample_random_ticket(
     return tuple(int(rng.choice(value_pools[ts])) for ts in ts_list)
 
 
-def random_ticket_baseline(
-    cfg: OptConfig,
-    value_pools: Dict[str, List[int]],
-    *,
-    seed: int,
-    n_tickets: int,
-    n_draws: int,
-) -> Dict[str, float]:
-    """Seeded random-portfolio control: the fair negative-EV baseline a strategy must beat.
+def evaluation_truth(grid, positions, eval_steps):
+    """Validate repeated candidate labels and retain the slice planner's event order."""
+    rows = grid.loc[grid.dataset_index.isin(eval_steps), ["dataset_index", "ts", "true"]]
+    cells = rows.groupby(["dataset_index", "ts"]).true
+    required = pd.MultiIndex.from_product([eval_steps, positions])
+    values = cells.first().reindex(required)
+    if (len(set(eval_steps)) != len(eval_steps) or rows.true.isna().any()
+            or not cells.nunique().reindex(required).eq(1).all()
+            or not np.isfinite(values).all() or not values.mod(1).eq(0).all()):
+        raise ValueError("Missing or inconsistent integer truth for an EVAL draw and position")
+    matrix = values.to_numpy().reshape(len(eval_steps), len(positions))
+    return {int(i): tuple(map(int, row)) for i, row in zip(eval_steps, matrix)}
 
-    For each of ``n_draws`` simulated draws, a "true" ticket and ``n_tickets`` portfolio
-    tickets are sampled from the same per-position pools, then scored with the E1.1 economics.
-    The aggregate (summed over draws) shares the economics keys plus ``draws``/``n_tickets`` and
-    a per-draw mean. Deterministic given ``seed``.
-    """
+
+def random_ticket_baseline(
+    cfg: OptConfig, value_pools: Dict[str, List[int]], *, seed: int,
+    n_tickets: int, eval_truth: Dict[int, Ticket],
+) -> Dict[str, Any]:
+    """Select from TRAIN pools, then score each portfolio against its own EVAL truth."""
     rng = random.Random(int(seed))
     ts_list = list(cfg.ts_list)
+    portfolios = {}
+    for index in eval_truth:
+        # Advance past the historical simulated-truth slot to preserve seeded ticket streams.
+        sample_random_ticket(rng, value_pools, ts_list)
+        portfolios[index] = [sample_random_ticket(rng, value_pools, ts_list) for _ in range(n_tickets)]
+    observations = []
     gross = 0.0
     cost = 0.0
     net = 0.0
     best_hits = 0
     best_hits_per_draw: List[int] = []
-    for _ in range(int(n_draws)):
-        true_ticket = sample_random_ticket(rng, value_pools, ts_list)
-        tickets = [sample_random_ticket(rng, value_pools, ts_list) for _ in range(int(n_tickets))]
+    for index, tickets in portfolios.items():
         econ = compute_portfolio_economics(
-            tickets,
-            true_ticket,
+            tickets, eval_truth[index],
             payout_by_hits=cfg.payout_by_hits,
             ticket_cost_eur=cfg.ticket_cost_eur,
         )
+        observations.append({"dataset_index": index, "profit": econ["net_eur"]})
         gross += econ["gross_eur"]
         cost += econ["cost_eur"]
         net += econ["net_eur"]
         bh = int(econ["best_hits"])
         best_hits_per_draw.append(bh)
         best_hits = max(best_hits, bh)
-    n = int(n_draws)
+    n = len(eval_truth)
     return {
+        "comparator_version": COMPARATOR_VERSION,
+        "observations": observations,
         "gross_eur": float(gross),
         "cost_eur": float(cost),
         "net_eur": float(net),
@@ -222,15 +232,15 @@ def random_ticket_baseline(
 
 
 def baseline_distribution(cfg: OptConfig, value_pools: Dict[str, List[int]], *,
-                          n_draws: int) -> Dict[str, Any]:
+                          eval_truth: Dict[int, Ticket]) -> Dict[str, Any]:
     """Total net EUR for seeds 0 through N-1 at the configured portfolio exposure."""
     totals = [
-        random_ticket_baseline(cfg, value_pools, seed=seed, n_draws=n_draws,
+        random_ticket_baseline(cfg, value_pools, seed=seed, eval_truth=eval_truth,
                                n_tickets=cfg.max_tickets_per_draw)["net_eur"]
         for seed in range(cfg.baseline_seeds)
     ]
     p5, p50, p95 = np.percentile(totals, [5, 50, 95], method="linear")
-    return {"n_seeds": len(totals), "p5": float(p5), "p50": float(p50),
+    return {"comparator_version": COMPARATOR_VERSION, "n_seeds": len(totals), "p5": float(p5), "p50": float(p50),
             "p95": float(p95), "net_eur_by_seed": totals}
 
 

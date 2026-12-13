@@ -8,6 +8,7 @@ from statistics import mean, median, pstdev
 
 import pandas as pd
 
+from .opt_config import COMPARATOR_VERSION
 from .opt_stability import evaluate_strategies
 from .opt_seed_check import summarize_seed_check
 
@@ -30,14 +31,16 @@ def edge_statistics(edges):
 
 def _read_fold(root, membership, provenance, path, strategies):
     summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("comparator_version") != COMPARATOR_VERSION:
+        raise ValueError("Fold comparator version is missing or incompatible")
     draws = membership["eval_steps_dataset_index"]
-    fold = dict(membership, **provenance, summary_path=path.relative_to(root).as_posix(),
+    fold = dict(membership, comparator_version=COMPARATOR_VERSION, **provenance, summary_path=path.relative_to(root).as_posix(),
                 control=summary["baseline"], control_distribution=summary["baseline_distribution"],
                 uncertainty_settings=summary["uncertainty_settings"])
     rows = []
     for strategy in strategies:
         metrics = summary["scoreboard"].get(strategy, {})
-        row = dict(fold=membership["fold"], strategy=strategy)
+        row = dict(fold=membership["fold"], strategy=strategy, comparator_version=COMPARATOR_VERSION)
         row.update((key, metrics.get(key)) for key in _METRICS)
         row.update(planned_draws=len(draws), train_draws=len(membership["train_steps_dataset_index"]),
                    eval_first=draws[0], eval_last=draws[-1], control_seed=fold["uncertainty_settings"]["control_seed"])
@@ -103,7 +106,7 @@ def publish_walkforward(cfg, invocation, run_id, grid_hash, plan, completed):
     seed_summary = summarize_seed_check(cfg, [(f["fold"], len(f["eval_steps_dataset_index"]),
                                                f.pop("strategy_seed_observations", {})) for f in folds])
     return _write_completed(cfg.opt_dir, invocation, dict(
-        validation="walk-forward", run_id=invocation, grid_run_id=run_id, expanded_grid_sha256=grid_hash,
+        comparator_version=COMPARATOR_VERSION, validation="walk-forward", run_id=invocation, grid_run_id=run_id, expanded_grid_sha256=grid_hash,
         train_size=cfg.fold_train_size, eval_size=cfg.fold_eval_size, dropped_tail=plan["dropped_tail"],
         folds=folds, rows=rows, aggregates=aggregates, strategy_evaluation=evaluation, seed_sensitivity=seed_summary,
     ))
