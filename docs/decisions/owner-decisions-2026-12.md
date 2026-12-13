@@ -102,6 +102,21 @@ The U14 pilot ran a fair synthetic history and a strongly biased one through the
 
 This decision does not accept U14. Formal acceptance remains with the owner.
 
+## U16 — permutation control and walk-forward runs
+
+The owner was asked: "Should U16 cover single-split runs only, with a clear error for walk-forward (Option A)?"
+
+> option A is accepted. write the decision down and inform codex
+
+U16 shuffles which outcome belongs to which draw and reruns the optimizer, to show how often shuffled data does at least as well as the observed result.
+
+- U16 covers one fixed TRAIN/EVAL split. Outcomes are shuffled separately within TRAIN and within EVAL, so no EVAL outcome enters TRAIN.
+- Requesting the control together with walk-forward validation stops with a clear error. Walk-forward results get no permutation p-value.
+- Separate p-values for each fold are not added. Each fold has few draws to score, and several related p-values invite choosing the best one.
+- If a walk-forward version is wanted later, the preferred design is one shared shuffle for all folds that keeps every fold's TRAIN and EVAL membership. It would be separate work with its own design review, and this decision does not start it.
+
+Codex and Claude Code both recommended this scope. This decision does not accept U16 or authorize its publication.
+
 ## Standing rule restated this session
 
 > All pushing is on codex
