@@ -40,7 +40,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore
 from dynamix.domain import round_clamp_ball
 from dynamix import data_utils as DU  # type: ignore
-from dynamix.naive_core import LEGACY_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
+from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
 
 ACTIVE_MODELS = selected_models()
 
@@ -56,10 +56,11 @@ if "DynaMix" in ACTIVE_MODELS:
 def _naive_rows(frame: pd.DataFrame, horizon: int) -> List[List[str]]:
     rows = []
     for model in ACTIVE_MODELS:
-        if model in NAIVE_MODELS:
+        if model in NAIVE_MODELS + ANALYTIC_MODELS:
             forecasts = [predict(model, col, frame[col], horizon, naive_seed()) for col in frame]
             for step in range(horizon):
-                values = [str(int(forecast[step])) for forecast in forecasts]
+                values = [str(float(forecast[step])) if model == "analytic-mean"
+                          else str(int(forecast[step])) for forecast in forecasts]
                 rows.append([model, f"t+{step + 1}", *values])
     return rows
 
@@ -353,7 +354,8 @@ def run_batch_mode(ts_df: pd.DataFrame, fh: int, effective_window: int) -> None:
 # ----------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(description="DynaMix Lottery Forecast CLI",
-        epilog="DYNAMIX_MODELS selects legacy (default), mixed, naive, naive-last or naive-freq.")
+        epilog="DYNAMIX_MODELS selects legacy (default), mixed, naive, naive-last, naive-freq, "
+               "analytic, naive-analytic or mixed-analytic. DYNAMIX_ANALYTIC_SUMMARY selects mode or mean.")
     parser.add_argument("--target", type=str, help="Target series (e.g. TS_1). If omitted, runs batch.")
     parser.add_argument("--horizon", type=int, default=int(getattr(C, "FH", 1)))
     parser.add_argument("--window", type=int, default=None, help="Row-based training window.")
@@ -362,7 +364,7 @@ def main() -> None:
     parser.add_argument("--list-models", action="store_true", help="List selectable model names.")
     args = parser.parse_args()
     if args.list_models:
-        print(", ".join(LEGACY_MODELS + NAIVE_MODELS))
+        print(", ".join(LEGACY_MODELS + NAIVE_MODELS + ANALYTIC_MODELS))
         return
     eff_win = resolve_effective_training_window(args.window, args.no_window)
 
@@ -373,7 +375,7 @@ def main() -> None:
     try:
         _arr, _idx, ts_df = DU.load_lottery_data()
     except Exception as e:
-        if set(ACTIVE_MODELS).intersection(NAIVE_MODELS):
+        if set(ACTIVE_MODELS).intersection(NAIVE_MODELS + ANALYTIC_MODELS):
             parser.exit(1, f"Data load error: {e}\n")
         log.error(f"Data load error: {e}")
         return

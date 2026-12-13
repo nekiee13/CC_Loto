@@ -31,7 +31,7 @@ import pandas as pd
 
 from dynamix import constants as C  # type: ignore
 from dynamix.lottery_rules import validate_truth_value
-from dynamix.naive_core import NAIVE_MODELS, naive_seed, predict, selected_models
+from dynamix.naive_core import ANALYTIC_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
 
 log = logging.getLogger(__name__)
 TS_LIST: List[str] = list(getattr(C, "TS_COLUMNS", []))
@@ -158,7 +158,7 @@ def _forecast_single_series(args: Tuple[str, pd.DataFrame, int]) -> Tuple[str, D
             }
         )
 
-    for model in NAIVE_MODELS:
+    for model in NAIVE_MODELS + ANALYTIC_MODELS:
         if model in MODEL_NAMES:
             forecasts_for_ts[model] = float(predict(
                 model, ts_name, ts_univariate_df[ts_name], forecast_horizon, naive_seed()

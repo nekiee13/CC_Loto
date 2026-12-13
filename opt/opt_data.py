@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import pandas as pd
 
 from dynamix.lottery_rules import validate_truth_value
+from dynamix.naive_core import ANALYTIC_MODELS
 from dynamix.statgrid_schema import (
     INT_COLS, REQUIRED_COLS, detect_schema, expand_deduped_grid, normalize_parts, read_part,
 )
@@ -123,7 +124,9 @@ def compute_grid_fingerprint(grid: pd.DataFrame, ts_list: List[str], sample_step
 
     sample_true_hash = _sha256_bytes(("|".join(sample_rows)).encode("utf-8"))
 
+    analytic = sorted(set(grid["model"].unique()).intersection(ANALYTIC_MODELS)) if "model" in grid else []
     return {
+        **({"analytic_models": analytic} if analytic else {}),
         "n_rows": int(len(grid)),
         "n_steps": int(len(steps)),
         "min_dataset_index": int(min(steps)) if steps else None,

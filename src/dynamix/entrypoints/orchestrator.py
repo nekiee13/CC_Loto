@@ -791,6 +791,11 @@ def _run_forecast(cfg) -> None:
     log.info("[OPT][forecast] Building next-step candidate grid from DATA.csv (Option B)...")
     t_cg = time.monotonic()
     step_df, forecast_dataset_index, n_obs = _build_next_step_candidate_grid_via_stat(cfg=cfg, forecast_horizon=1)
+    from dynamix.naive_core import ANALYTIC_MODELS
+
+    next_analytic = sorted(set(step_df["model"]).intersection(ANALYTIC_MODELS))
+    if next_analytic != grid_fp.get("analytic_models", []):
+        raise ValueError("Forecast refused: analytic models differ between the fitted grid and next-draw candidates.")
     log.info(
         f"[OPT][forecast] Candidate grid built for dataset_index={forecast_dataset_index} (n_obs={n_obs}) "
         f"rows={len(step_df):,d} (elapsed={_fmt_hms(time.monotonic() - t_cg)})"

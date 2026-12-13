@@ -74,7 +74,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
-from dynamix.naive_core import LEGACY_MODELS, NAIVE_MODELS, naive_seed
+from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed
 from dynamix.range_diagnostics import new_range_summary, observe_step
 
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
@@ -232,11 +232,12 @@ def _make_export_run_id(export_mode: str) -> str:
         return base
 
     now = datetime.now()
-    if any(model in MODEL_NAMES for model in NAIVE_MODELS) and export_mode != "none":
+    if any(model in MODEL_NAMES for model in NAIVE_MODELS + ANALYTIC_MODELS) and export_mode != "none":
         # All automatic naive exports share one namespace, including full and incremental.
         # Reserve before opening the writer so concurrent processes cannot reuse a shard.
         while True:
-            run_id = "statgrid_" + now.strftime("%Y%m%d_%H%M%S_naive_%f")
+            family = "analytic" if set(MODEL_NAMES).intersection(ANALYTIC_MODELS) else "naive"
+            run_id = "statgrid_" + now.strftime(f"%Y%m%d_%H%M%S_{family}_%f")
             try:
                 (EXPORT_ROOT_DIR / run_id).mkdir(exist_ok=False)
                 return run_id
@@ -395,8 +396,11 @@ class CandidateGridExporter:
         return self.base_dir
 
     def _write_schema_once(self) -> None:
+        analytic = [model for model in MODEL_NAMES if model in ANALYTIC_MODELS]
         if self.schema_path.exists():
             existing = json.loads(self.schema_path.read_text(encoding="utf-8"))
+            if existing.get("analytic_models", []) != analytic:
+                raise ValueError("StatGrid analytic summary conflicts with existing export")
             if existing.get("dedupe") is not self.dedupe or existing.get("columns") != self.columns:
                 raise ValueError(f"StatGrid schema conflicts with exporter mode: {self.schema_path}")
             return
@@ -415,6 +419,8 @@ class CandidateGridExporter:
         }
         if "naive-freq" in MODEL_NAMES:
             schema["naive_frequency_seed"] = naive_seed()
+        if analytic:
+            schema["analytic_models"] = analytic
         self.schema_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
 
     def add_rows(self, rows: Iterable[ExportRow]) -> None:

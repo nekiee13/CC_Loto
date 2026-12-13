@@ -55,6 +55,11 @@ class NaiveFamily(unittest.TestCase):
             with patch.dict(os.environ, DYNAMIX_MODELS=mode):
                 self.assertEqual(selected_models(), expected)
 
+    def test_unknown_analytic_summary_is_refused(self):
+        with patch.dict(os.environ, DYNAMIX_MODELS="analytic", DYNAMIX_ANALYTIC_SUMMARY="unknown"):
+            with self.assertRaisesRegex(ValueError, "DYNAMIX_ANALYTIC_SUMMARY"):
+                selected_models()
+
     def test_fair_generation_and_overwrite_refusal(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = [Path(directory) / f"{i}.csv" for i in range(3)]
@@ -104,7 +109,7 @@ class NaiveFamily(unittest.TestCase):
         self.enterContext(patch.object(health, "_dependency", side_effect=installed))
         for deep in (False, True):
             report = health.build_health_report(deep=deep)
-            self.assertEqual(report["built_in_models"], ["naive-last", "naive-freq"])
+            self.assertEqual(report["built_in_models"], ["naive-last", "naive-freq", "analytic-mode", "analytic-mean"])
             self.assertEqual(report["forecast_capability"], "unavailable")
             if deep:
                 probed = {m for family in report["probes"].values() for m in family["models"]}
