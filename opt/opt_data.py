@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bisect
 import hashlib
+import io
 import json
 import math
 from numbers import Integral
@@ -14,6 +15,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import pandas as pd
 
 from dynamix.lottery_rules import validate_truth_value
+from dynamix.coverage_map import load_plan
 from dynamix.naive_core import ANALYTIC_MODELS
 from dynamix.statgrid_schema import (
     INT_COLS, REQUIRED_COLS, detect_schema, expand_deduped_grid, normalize_parts, read_part,
@@ -32,8 +34,8 @@ def list_run_ids(cfg: OptConfig) -> List[str]:
     return sorted([p.name for p in root.iterdir() if p.is_dir()])
 
 
-def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
-    """Load sorted gzip shards, falling back to plain CSV for historical runs."""
+def load_statgrid_run(cfg: OptConfig, run_id: str, *, coverage_plan: dict | None = None) -> pd.DataFrame:
+    """Load the grid. If requested, return verified reporting metadata in a separate dict."""
     run_dir = Path(cfg.exports_dir) / str(run_id)
     if not run_dir.is_dir():
         raise FileNotFoundError(f"StatGrid run dir not found: {run_dir}")
@@ -41,7 +43,22 @@ def load_statgrid_run(cfg: OptConfig, run_id: str) -> pd.DataFrame:
     parts = sorted(run_dir.glob("grid_part_*.csv.gz")) or sorted(run_dir.glob("grid_part_*.csv"))
     if not parts:
         raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
-    grid = normalize_parts(run_dir, schema, [(path, read_part(path)) for path in parts])
+    if coverage_plan is not None:
+        coverage_plan.clear()
+    plan = load_plan(run_dir) if coverage_plan is not None else None
+    if plan and isinstance(plan.get("parts"), dict) and set(plan["parts"]) == {p.name for p in parts}:
+        loaded = []
+        matched = True
+        for path in parts:
+            data = path.read_bytes()
+            matched &= hashlib.sha256(data).hexdigest() == plan["parts"][path.name]
+            loaded.append((path, pd.read_csv(io.BytesIO(data),
+                                             compression="gzip" if path.suffix == ".gz" else None)))
+        grid = normalize_parts(run_dir, schema, loaded)
+        if matched:
+            coverage_plan.update(plan)
+    else:
+        grid = normalize_parts(run_dir, schema, [(path, read_part(path)) for path in parts])
     if grid.empty:
         raise ValueError(f"Loaded grid is empty for run_id={run_id} under {run_dir}")
 

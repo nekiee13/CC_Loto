@@ -29,6 +29,19 @@ class SavedRun:
         return f"{self.summary['opt_run_id']} · {self.source} · {self.digest[:12]}"
 
     def input_status(self):
+        segments = self.summary.get("training_segments")
+        notes = []
+        if isinstance(segments, list):
+            relationships = [s.get("relationship") for s in segments if isinstance(s, dict)]
+            if "changed history" in relationships:
+                notes.append("Mixed draw data in checkpoint history.")
+            if "unknown" in relationships:
+                notes.append("Earlier checkpoint input provenance unknown.")
+            if relationships and relationships[-1] in {"same file", "added draws", "same parsed history"}:
+                notes.append(f"Latest training segment: {relationships[-1]}.")
+        return " ".join([*notes, self.grid_input_status()])
+
+    def grid_input_status(self):
         digest = self.summary.get("input_csv_sha256")
         if not isinstance(digest, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
             return "Input provenance unknown. The summary has no comparable raw CSV SHA-256."

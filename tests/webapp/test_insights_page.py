@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -42,6 +43,41 @@ class InsightsPage(unittest.TestCase):
         with patch.object(viz, "BUILDERS", ()):
             self.page.run()
         self.assertEqual(self.page.info[0].value, insights_report.EMPTY)
+
+    def test_changed_history_warning_on_insights_and_report(self):
+        path = self.opt / "summary_mixed.json"
+        path.write_text(json.dumps(dict(opt_run_id="synthetic-mixed", scoreboard={},
+                                        training_segments=[{"relationship": "changed history"}])),
+                        encoding="utf-8")
+        self.open()
+        self.assertTrue(any("Mixed draw data" in item.value for item in self.page.text))
+        self.page.button[0].click().run()
+        report, = (self.reports / "Insights").glob("*.html")
+        self.assertIn("Mixed draw data", report.read_text(encoding="utf-8"))
+
+    def test_realistic_coverage_map_page_and_report(self):
+        events = list(range(198, 598))
+        columns = [[f"synthetic-{m}", f"TS_{s}"] for m in range(8) for s in range(1, 8)]
+        codes = ["".join(str((i + col) % 7) for col in range(56)) for i in range(400)]
+        data = dict(version=1, planned=True, events=events, columns=columns, codes=codes)
+        path = self.opt / "summary_synthetic_size.json"
+        path.write_text(json.dumps(dict(opt_run_id="synthetic-size", scoreboard={},
+                                        backtest_coverage=data)), encoding="utf-8")
+        started = time.monotonic()
+        self.open()
+        elapsed = time.monotonic() - started
+        table = self.page.dataframe[0].value
+        self.assertEqual(table.shape, (400, 57))
+        spec = json.loads(self.page.get("plotly_chart")[0].proto.spec)["data"][0]
+        self.assertEqual(spec["text"], table.iloc[:, 1:].T.values.tolist())
+        self.page.button[0].click().run()
+        self.assertFalse(self.page.exception)
+        report, = (self.reports / "Insights").glob("*.html")
+        html = report.read_text(encoding="utf-8")
+        self.assertEqual(html.count("<td>"), 400 * 57)
+        self.assertIn("22,400 cells", html)
+        print(f"U19.6 synthetic size: 22400 cells, {report.stat().st_size} HTML bytes, "
+              f"{elapsed:.3f}s AppTest cold navigation", flush=True)
 
     def test_damaged_sections_leave_both_neighboring_charts_visible(self):
         def malformed(evidence):

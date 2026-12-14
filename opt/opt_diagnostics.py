@@ -199,6 +199,7 @@ def write_final_summary(
     naive_control: Dict[str, Any] | None = None,
     experiment_identity: str | None = None,
     analytic_control: Dict[str, Any] | None = None,
+    coverage_evidence: Dict[str, Any] | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
@@ -304,6 +305,8 @@ def write_final_summary(
 
     if experiment_identity is not None:
         summary["permutation_experiment_identity"] = experiment_identity
+    if coverage_evidence:
+        summary.update(coverage_evidence)
     if seed_sensitivity is not None:
         summary["seed_sensitivity"] = seed_sensitivity
     out = cfg.opt_dir / "summary_current.json"

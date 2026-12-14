@@ -42,7 +42,13 @@ A trailing event window can reveal changes hidden by a whole-run hit rate. Read 
 
 ## 7. Backtest coverage
 
-Read down the ordered events for one model and series. A recorded miss means the model produced an eligible forecast. An absent row means the surviving evidence has no observation at that cell. A matched error or skip record can explain a specific gap. An empty stripe alone cannot establish the cause. Historical rows can also leave the selected model set or complete event schedule unknown.
+Open **Did the run work?** and follow a model and position across the events. The table puts the same events down the first column. In both views, **Hit** means the half-up prediction matched. **Near miss** means half-up missed and another saved rounding of that prediction matched. For example, 4.5 rounds half-up to 5. If 4 was drawn and the saved floor was 4, the cell counts once as a near miss. **Miss** requires all seven saved rounding rules. **Incomplete** means the available rows cannot settle the result. A lead for one rounding in a descriptive chart does not select a rounding for future draws.
+
+**Failed** identifies a recorded error for that event, model and position. **Skipped** identifies a selected model disabled for the export. **Absent** means the cell has no forecast or recorded explanation. A stripe of absent cells shows when results stopped appearing. Older grids can establish only the events, models and positions still present. The map labels this partial scope. A historical summary saved before coverage was recorded displays an unavailable message. A new summary carries its own chart values, so replacing the current export does not alter a selected historical report.
+
+Statistics checkpoints record the raw input digest, a digest of the ordered parsed observations, row count and covered steps for each training segment. Resume distinguishes identical input, added draws, corrected earlier history, and older segments of unknown origin. A formatting-only change can preserve the same parsed history. **Mixed draw data** means a checkpoint carried earlier results forward after a correction. Resume continues. With a full rebuild, recomputed grid rows identify the file used to recompute them. The file comparison at the top of Insights refers to the source of the exported grid. If an optimizer checkpoint lacks matching coverage evidence, the saved scores remain available with a coverage explanation.
+
+In the Windows synthetic size check, 400 events × 8 models × 7 positions displayed all 22,400 cells. Streamlit AppTest took 0.685 seconds for navigation and server-side rendering. The corresponding self-contained HTML was 5,656,455 bytes. Browser painting and network transfer are outside that timing.
 
 ## 8. Reading the views together
 

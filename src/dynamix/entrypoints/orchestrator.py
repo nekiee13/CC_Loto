@@ -3,12 +3,14 @@
 # -----------------------
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import sys
 import time
 from datetime import datetime
 from dataclasses import replace
+from functools import partial
 from uuid import uuid4
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -486,7 +488,9 @@ def _run_optimize(cfg) -> None:
     # Load grid
     t_load = time.monotonic()
     log.info(f"[OPT] Loading StatGrid: {cfg.exports_dir / run_id}")
-    grid = load_statgrid_run(cfg, run_id)
+    coverage_plan = {}
+    grid = load_statgrid_run(cfg, run_id, coverage_plan=coverage_plan)
+    optimize_slice = partial(_optimize_slice, coverage_plan=coverage_plan or None)
     log.info(
         f"[OPT] Grid loaded: rows={len(grid):,d} cols={len(grid.columns):,d} (elapsed={_fmt_hms(time.monotonic() - t_load)})"
     )
@@ -503,7 +507,7 @@ def _run_optimize(cfg) -> None:
     if rolling and control:
         raise ValueError("permutation control requires single-split validation")
     if rolling:
-        _run_walk_forward(cfg, run_id, grid, steps_all)
+        _run_walk_forward(cfg, run_id, grid, steps_all, optimize_slice)
         return
 
     # Resolve slices
@@ -521,14 +525,15 @@ def _run_optimize(cfg) -> None:
     log.info(f"[OPT] Slicing elapsed={_fmt_hms(time.monotonic() - t_slice)}")
 
     if control:
-        path = run_permutation(cfg, run_id, grid, slice_info, _optimize_slice)
+        path = run_permutation(cfg, run_id, grid, slice_info, optimize_slice)
         log.info("[OPT] Permutation report: %s", path)
     else:
         identity = experiment(cfg, run_id, grid, slice_info)["identity"] if cfg.resume == "none" else None
-        _optimize_slice(cfg, run_id, grid, slice_info, t0, experiment_identity=identity)
+        optimize_slice(cfg, run_id, grid, slice_info, t0, experiment_identity=identity)
 
 
-def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experiment_identity=None):
+def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experiment_identity=None,
+                    coverage_plan=None):
     train_steps = slice_info["train_steps_dataset_index"]
     eval_steps = slice_info["eval_steps_dataset_index"]
     if not eval_steps:
@@ -569,6 +574,19 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
         raise ValueError("Resume refused: cached scores used a legacy selection policy. "
                          "Start a fresh optimize run with --resume none.")
     state["selection_policy"] = SELECTION_POLICY
+
+    # Ordinary optimizer checkpoints sample truth and may reuse historical scores.
+    # Full content equality is required only for attaching this descriptive evidence.
+    from dynamix.coverage_map import summary_evidence
+    coverage = summary_evidence(grid, grid_fp, slice_info, coverage_plan,
+                                getattr(cfg, "validation", None) == "walk-forward")
+    if "permutation_arm" not in grid_fp:
+        plan_bytes = json.dumps(coverage_plan, sort_keys=True).encode("utf-8")
+        coverage_identity = (expanded_grid_digest(grid), hashlib.sha256(plan_bytes).hexdigest())
+        if state.get("resuming") and state.get("coverage_identity") != coverage_identity:
+            coverage = {"coverage_unavailable": "Saved optimizer state has no matching full grid and coverage identity."}
+        elif not state.get("resuming"):
+            state["coverage_identity"] = coverage_identity
 
     # Fit engine
     rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
@@ -673,6 +691,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
         baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
         naive_control=naive_control, experiment_identity=experiment_identity,
         analytic_control=analytic_reference(cfg, grid, eval_truth),
+        coverage_evidence=coverage,
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 
@@ -692,7 +711,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
         }
 
 
-def _run_walk_forward(cfg, run_id, grid, steps_all):
+def _run_walk_forward(cfg, run_id, grid, steps_all, optimize_slice):
     from opt.opt_walkforward import publish_walkforward
 
     plan = plan_walk_forward(steps_all, cfg.fold_train_size, cfg.fold_eval_size)
@@ -715,7 +734,7 @@ def _run_walk_forward(cfg, run_id, grid, steps_all):
                            diag_dir=diag_dir, diag_history_dir=diag_dir / "history",
                            graphs_dir=fold_dir / "Graphs")
         ensure_dirs(fold_cfg)
-        provenance = _optimize_slice(fold_cfg, run_id, grid, membership, time.monotonic(), grid_fp=grid_fp)
+        provenance = optimize_slice(fold_cfg, run_id, grid, membership, time.monotonic(), grid_fp=grid_fp)
         completed.append((membership, provenance, fold_dir / "summary_current.json"))
         log.info(f"[OPT][walk-forward] progress: {number}/{len(folds)}")
     summary = publish_walkforward(cfg, invocation, run_id, digest, plan, completed)

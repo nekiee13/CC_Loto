@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import logging
 import math
@@ -62,6 +63,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_DOWN, ROUND_HALF_UP
 from enum import Enum, auto
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import numpy as np
@@ -73,6 +75,7 @@ import pandas as pd
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
+from dynamix.coverage_map import training_segment
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
 from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed
 from dynamix.range_diagnostics import new_range_summary, observe_step
@@ -388,6 +391,9 @@ class CandidateGridExporter:
         self._buffer: List[ExportRow] = []
         self._part_idx: int = 0
         self._steps_since_flush: int = 0
+        self.part_hashes = {}
+        self.completed_events = []
+        self.failed_cells = []
 
         self._write_schema_once()
 
@@ -441,6 +447,30 @@ class CandidateGridExporter:
         if self._steps_since_flush >= self.flush_every_steps:
             self.flush()
 
+    def observe_event(self, event, errors):
+        self.completed_events.append(event)
+        for error in errors:
+            model = str(error.get("model", "")).removeprefix("Darts:")
+            if model in MODEL_NAMES and error.get("ts") in TS_LIST:
+                self.failed_cells.append((event, model, error["ts"]))
+
+    def publish_coverage(self, segments):
+        skipped = []
+        if not getattr(C, "STATS_ENABLE_DYNAMIX", True):
+            skipped.append("DynaMix")
+        if not (getattr(C, "STATS_ENABLE_PCE", True) and getattr(C, "PCE_ENABLED", True)):
+            skipped.append("PCE")
+        if not (getattr(C, "STATS_ENABLE_DARTS", True) and getattr(C, "DARTS_ENABLED", True)
+                and HAS_DARTS_CORE):
+            skipped.extend(DARTS_MODEL_TYPES)
+        plan = dict(version=1, parts=self.part_hashes, events=self.completed_events,
+                    models=list(MODEL_NAMES), positions=list(TS_LIST), failures=self.failed_cells,
+                    skipped_models=sorted(set(skipped).intersection(MODEL_NAMES)),
+                    training_segments=segments, input_csv_sha256=segments[-1]["input_csv_sha256"])
+        with NamedTemporaryFile(dir=self.base_dir, delete=False, mode="w", encoding="utf-8") as file:
+            json.dump(plan, file)
+        Path(file.name).replace(self.base_dir / "coverage.json")
+
     def flush(self) -> None:
         if not self._buffer:
             self._steps_since_flush = 0
@@ -456,6 +486,8 @@ class CandidateGridExporter:
             for r in self._buffer:
                 writer.writerow(r)
 
+        with part_path.open("rb") as stream:
+            self.part_hashes[part_name] = hashlib.file_digest(stream, "sha256").hexdigest()
         manifest_rec = {
             "ts": datetime.now().isoformat(timespec="seconds"),
             "run_id": self.run_id,
@@ -1004,6 +1036,8 @@ def rebuild_full_export_from_checkpoint_coverage(
             effective_window=effective_window,
         )
         exporter.add_rows(rows)
+        if isinstance(exporter, CandidateGridExporter):
+            exporter.observe_event(i, worker_errors)
         exporter.step_completed()
 
         if n == 1 or n % max(1, STATS_PROGRESS_EVERY_STEPS) == 0:
@@ -1102,7 +1136,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     log.info("[STAT-EXPORT] mode=%s enabled=%s run_id=%s", export_mode, export_enabled, export_run_id)
 
     try:
-        _ts_array, _date_index, ts_df = DU.load_lottery_data()
+        _ts_array, _date_index, ts_df = DU.load_lottery_data(record_input_digest=True)
     except Exception as e:  # noqa: BLE001
         if "DynaMix" not in MODEL_NAMES:
             raise
@@ -1203,6 +1237,13 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             state["training_window_rounds"] = int(effective_window)
 
     start_idx = int(state["last_step"]) + 1
+    segments = state.setdefault("training_segments", [])
+    if not segments and start_idx > MIN_STAT_HISTORY:
+        segments.append(dict(first_step=MIN_STAT_HISTORY, last_step=start_idx - 1,
+                             relationship="unknown"))
+    segment = training_segment(ts_df, segments, start_idx)
+    if segment["relationship"] == "changed history":
+        log.warning("Mixed draw data: earlier parsed draws changed since the checkpoint.")
     # Legacy checkpoints contain no raw observations. Their covered steps
     # cannot be reconstructed from deduplicated or clamped candidate rows.
     state.setdefault("prediction_ranges", new_range_summary(MODEL_NAMES, TS_LIST, start_idx))
@@ -1305,6 +1346,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                             effective_window=effective_window,
                         )
                         exporter.add_rows(rows)
+                        exporter.observe_event(i, worker_errors)
                         exporter.step_completed()
                     except Exception as e:  # noqa: BLE001
                         log.exception("[STAT-EXPORT] Failed to add/flush step=%d idx=%d err=%r", step_num, i, e)
@@ -1323,6 +1365,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 )
 
                 state.update(last_step=i, prediction_ranges=next_ranges)
+                if segment["last_step"] < start_idx:
+                    segments.append(segment)
+                segment["last_step"] = i
 
                 step_dt = time.perf_counter() - step_wall_t0
                 ok_models = sum(
@@ -1399,6 +1444,11 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 pass
 
     final_time = float(state.get("start_time_offset", 0.0)) + (time.time() - t0)
+    if exporter is not None and exporter.completed_events and segments:
+        try:
+            exporter.publish_coverage(segments)
+        except OSError as exc:
+            log.warning("Coverage evidence could not be saved: %s", exc)
     state["elapsed_total"] = final_time
     state["training_window_rounds"] = int(effective_window)
     state["export_mode"] = str(export_mode)

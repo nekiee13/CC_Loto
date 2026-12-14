@@ -23,6 +23,8 @@ Primary public API:
 
 from __future__ import annotations
 
+import hashlib
+import io
 import logging
 import os
 from pathlib import Path
@@ -322,7 +324,7 @@ def _check_min_history_length(ts_df: pd.DataFrame, min_history: Optional[int]) -
 # ----------------------------------------------------------------------
 # 3. Public API
 # ----------------------------------------------------------------------
-def read_draw_csv(path: Path) -> pd.DataFrame:
+def read_draw_csv(path: Path | io.BytesIO) -> pd.DataFrame:
     """Read the configured CSV format without creating forecast directories."""
     sep = str(getattr(C, "CSV_SEPARATOR", ","))
     encoding = str(getattr(C, "CSV_ENCODING", "utf-8-sig"))
@@ -345,6 +347,7 @@ def load_lottery_data(
     min_history: Optional[int] = None,
     *,
     include_event_index: bool = False,
+    record_input_digest: bool = False,
 ) -> Tuple[np.ndarray, pd.DatetimeIndex, pd.DataFrame]:
     """
     Loads, validates, and preprocesses the lottery multivariate dataset.
@@ -360,6 +363,8 @@ def load_lottery_data(
     include_event_index : bool, optional (default False)
         If True and INDEX_MODE="event", adds an explicit integer identifier column
         (constants.EVENT_ID_COL, else "EventIndex") to the returned DataFrame.
+    record_input_digest : bool, optional
+        Attach the SHA-256 of the bytes parsed to the returned frame for Stage 2 provenance.
 
     Returns
     -------
@@ -374,11 +379,17 @@ def load_lottery_data(
 
     log.info("Loading lottery dataset from: %s", path)
     try:
-        df_raw = read_draw_csv(path)
+        if record_input_digest:
+            data = path.read_bytes()
+            df_raw = read_draw_csv(io.BytesIO(data))
+        else:
+            df_raw = read_draw_csv(path)
     except Exception as e:
         raise IOError(f"Failed to read CSV file {path}. Check format/encoding. Error: {e}") from e
 
     ts_df = validate_draw_frame(df_raw, expected_ts_cols)
+    if record_input_digest:
+        ts_df.attrs["input_csv_sha256"] = hashlib.sha256(data).hexdigest()
     ts_cols = list(ts_df.columns)
     _check_min_history_length(ts_df, min_history)
 
