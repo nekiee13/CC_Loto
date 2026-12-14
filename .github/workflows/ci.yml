@@ -69,6 +69,15 @@ jobs:
           cache: pip
       - name: Install package and GUI
         run: python -m pip install -e '.[gui]'
+      - name: Verify offline report in a working browser
+        run: |
+          set -eo pipefail
+          export DYNAMIX_TEST_BROWSER="$(command -v google-chrome)"
+          test -x "$DYNAMIX_TEST_BROWSER"
+          log="$RUNNER_TEMP/insights-report.log"
+          python run_tests.py --layer contract --pattern test_insights_report.py --verbosity 2 2>&1 | tee "$log"
+          grep -Eq '^test_browser_renders_offline_and_detects_external_request .* \.\.\. ok$' "$log"
+          grep -Fxq 'OK' "$log"
       - name: Exercise Streamlit pages and verify test discovery
         run: |
           set -eo pipefail
@@ -79,6 +88,7 @@ jobs:
             grep -Fxq 'OK' "$log"
           }
           check_page test_health_page 2
+          check_page test_insights_page 4
           check_page test_optimize_page 5
           check_page test_walkforward_page 4
           check_page test_range_warning 1

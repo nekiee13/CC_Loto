@@ -687,6 +687,53 @@ def page_reports(status: "project_state.ProjectStatus") -> None:
     )
 
 
+def page_insights() -> None:
+    from dynamix import constants, insights_report, viz
+
+    st.header("Insights")
+    reports = Path(constants.OUTPUT_REPORTS_DIR)
+    runs, problems = insights_report.discover(reports)
+    for problem in problems:
+        st.caption(problem)
+    previous = st.session_state.get("insights_snapshot")
+    if previous is not None:
+        runs.setdefault(previous.digest, previous)
+    if not runs:
+        st.info("No saved optimizer summaries are available.")
+        return
+    options = sorted(runs, key=lambda key: (runs[key].saved_time, key), reverse=True)
+    selected = st.selectbox("Saved run", options, format_func=lambda key: runs[key].label,
+                            index=options.index(previous.digest) if previous else 0,
+                            key="insights_selected")
+    run = runs[selected]
+    st.session_state.insights_snapshot = run
+    st.text(f"Summary SHA-256 {run.digest}")
+    st.text(run.input_status())
+    sections = insights_report.prepare_run(run)
+    if not sections:
+        st.info(insights_report.EMPTY)
+    for section in sections:
+        st.subheader(section.title)
+        if isinstance(section, viz.Unavailable):
+            st.info(section.reason)
+            continue
+        st.text(section.evidence)
+        chart, values = st.columns([3, 2])
+        try:
+            table = section.display_table()
+            chart.plotly_chart(section.figure)
+            values.dataframe(table, hide_index=True)
+        except (AttributeError, ValueError, TypeError, ArithmeticError):
+            st.info("Saved values could not be displayed.")
+    if st.button("Generate offline report"):
+        try:
+            path = insights_report.write_report(run, sections, reports)
+        except OSError as exc:
+            st.error(f"Could not write the report ({type(exc).__name__}).")
+        else:
+            st.success(f"Saved to {path}")
+
+
 PAGES = {
     "Home": page_home,
     "1. Data": page_data,
@@ -703,9 +750,11 @@ def main() -> None:
     st.title(APP_TITLE)
 
     st.sidebar.title("Steps")
-    choice = st.sidebar.radio("Go to", [*PAGES, "Health"], label_visibility="collapsed")
+    choice = st.sidebar.radio("Go to", [*PAGES, "Insights", "Health"], label_visibility="collapsed")
     st.sidebar.divider()
-    if choice == "Health":
+    if choice == "Insights":
+        page_insights()
+    elif choice == "Health":
         page_health()
     else:
         status = project_state.read_project_status()
