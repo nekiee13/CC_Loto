@@ -58,13 +58,22 @@ class SummaryView:
             if m.get("role") == "descriptive_control":
                 row.update(role="descriptive_control", cost_eur=_f(m.get("cost_eur")),
                            gross_eur=_f(m.get("gross_eur")))
-                row["Optimizer"] = "Naive-only greedy control"
+                row["Optimizer"] = ("Analytic reference" if opt == "analytic_reference"
+                                    else "Naive-only greedy control")
+                if opt == "analytic_reference":
+                    row["actual_tickets"] = m.get("actual_tickets")
+                    row["summary"] = m.get("model")
                 row["verdict"] = "Descriptive" if m.get("status") == "measured" else "Unavailable"
                 row["verdict_reason"] = m.get("reason")
                 rows.append(row)
                 continue
             if "naive_comparison" in m:
                 row["Observed vs naive"] = m["naive_comparison"]
+            if "analytic_comparison" in m:
+                row["Observed vs analytic"] = m["analytic_comparison"]
+                row["net minus analytic (EUR)"] = m.get("observed_net_minus_analytic_eur")
+                row["actual_tickets"] = m.get("actual_tickets")
+                row["cost_eur"] = _f(m.get("cost_eur"))
             for metric in ("net_eur", "edge_eur", "realized_rate"):
                 for side in ("low", "high"):
                     key = f"{metric}_ci_{side}"

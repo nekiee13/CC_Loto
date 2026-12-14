@@ -41,6 +41,11 @@ class AnalyticFamily(unittest.TestCase):
                     "--baseline-seeds", "2", "--quiet"]
             with patch.object(sys, "argv", args):
                 orchestrator.main()
+            different_budget = args.copy()
+            different_budget[different_budget.index("--max-tickets") + 1] = "5"
+            with patch.object(sys, "argv", different_budget + ["--action", "forecast", "--resume", "latest"]):
+                with self.assertRaisesRegex(RuntimeError, "config identity mismatch"):
+                    orchestrator.main()
             step = frame.loc[frame.dataset_index == 12].copy()
             step["dataset_index"] = 13
             with patch.object(sys, "argv", args + ["--action", "forecast", "--resume", "latest"]):
@@ -57,7 +62,9 @@ class AnalyticFamily(unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         path = root / "synthetic-analytic.csv"
         generate(path, 200, 15003)
-        env = dict(os.environ, DYNAMIX_MODELS="analytic", DYNAMIX_DATA_FILE=str(path),
+        checkout = Path(__file__).resolve().parents[2]
+        env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (checkout / "src", checkout))),
+                   DYNAMIX_MODELS="analytic", DYNAMIX_DATA_FILE=str(path),
                    DYNAMIX_MODEL_CACHE_DIR=str(root / "cache"))
 
         def run(*args, expected=0):

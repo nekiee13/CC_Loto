@@ -129,12 +129,15 @@ def _print_scoreboard_verdict(board, cfg) -> None:
     for opt in sorted(board.keys()):
         r = board[opt]
         if r.get("role") == "descriptive_control":
+            label = "Analytic reference" if opt == "analytic_reference" else "Naive-only greedy control"
             if r["status"] == "measured":
-                log.info("[OPT] Naive-only greedy control: net EUR %.2f, cost EUR %.2f, exposure %s",
-                         r["net_eur"], r["cost_eur"], r["exposure"])
+                log.info("[OPT] %s: net EUR %.2f, cost EUR %.2f, exposure %s",
+                         label, r["net_eur"], r["cost_eur"], r["exposure"])
             else:
-                log.info("[OPT] Naive-only greedy control unavailable: %s", r["reason"])
+                log.info("[OPT] %s unavailable: %s", label, r["reason"])
             continue
+        if "analytic_comparison" in r:
+            log.info("[OPT] %s versus analytic reference on EVAL: %s", opt, r["analytic_comparison"])
         if "naive_comparison" in r:
             log.info("[OPT] %s versus naive-only greedy on EVAL: %s", opt, r["naive_comparison"])
         verdict = r["verdict"]
@@ -664,10 +667,12 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
                                 state.get("seed"), resumed=bool(state.get("resuming")), baseline=baseline)
     seed_summary = None if rolling else summarize_seed_check(cfg, [(1, len(eval_steps), replicas)])
     naive_control = _evaluate_naive_control(cfg, run_id, grid, train_steps, eval_steps)
+    from opt.opt_analytic import analytic_reference
     board = write_final_summary(
         cfg, opt_run_id, run_id, grid_fp, slice_info, results, diag_df, calib_df,
         baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
         naive_control=naive_control, experiment_identity=experiment_identity,
+        analytic_control=analytic_reference(cfg, grid, eval_truth),
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 

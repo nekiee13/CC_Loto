@@ -66,6 +66,8 @@ def _flags_for(action: str, o: Dict[str, object]) -> List[str]:
             "--run-id", str(o.get("run_id", "latest")),
             "--optimizer", str(o.get("optimizer", "all")),
         ]
+        if o.get("max_tickets") is not None:
+            flags += ["--max-tickets", str(int(o["max_tickets"]))]
         if o.get("validation") == "walk-forward":
             flags += ["--validation", "walk-forward", "--fold-train-size", str(o["fold_train_size"]),
                       "--fold-eval-size", str(o["fold_eval_size"])]

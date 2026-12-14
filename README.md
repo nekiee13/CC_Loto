@@ -74,11 +74,11 @@ name and ordered window determine its random stream.
 
 ## Input data
 
-A single file `DATA.csv` at the repo root, one row per draw event:
+A single file `DATA.csv` at the repo root, one row per draw event. Synthetic format example:
 
 ```
 Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7
-30/05/2017,3,10,25,32,43,1,3
+01/01/2030,2,9,16,23,30,3,8
 ...
 ```
 

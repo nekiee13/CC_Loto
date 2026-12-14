@@ -198,6 +198,7 @@ def write_final_summary(
     seed_sensitivity: Dict[str, Any] | None = None,
     naive_control: Dict[str, Any] | None = None,
     experiment_identity: str | None = None,
+    analytic_control: Dict[str, Any] | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
@@ -206,6 +207,27 @@ def write_final_summary(
         max_width_per_draw=getattr(cfg, "max_edge_width_per_draw", 1.0),
         max_ece=getattr(cfg, "max_edge_ece", 0.10),
     )
+
+    if analytic_control is not None:
+        for metrics in scoreboard.values():
+            if metrics["actual_tickets"] is not None:
+                metrics["cost_eur"] = metrics["actual_tickets"] * cfg.ticket_cost_eur
+            if analytic_control["status"] != "measured":
+                result = "unavailable: " + analytic_control["reason"]
+            elif (analytic_control["eval_draw_ids"] != slice_info.get("eval_steps_dataset_index")
+                  or analytic_control["payout_by_hits"] != cfg.payout_by_hits
+                  or analytic_control["ticket_cost_eur"] != cfg.ticket_cost_eur
+                  or not np.isclose(analytic_control["cost_eur"], analytic_control["actual_tickets"] * cfg.ticket_cost_eur,
+                                    rtol=1e-12, atol=1e-9)
+                  or analytic_control["exposure"] != "matched" or metrics["exposure"] != "matched"
+                  or metrics["sample_status"] != "valid"
+                  or metrics["actual_tickets"] != analytic_control["actual_tickets"]):
+                result = "unavailable: differing draws, stakes, paytable or invalid sample"
+            else:
+                delta = metrics["net_eur"] - analytic_control["net_eur"]
+                result = "higher" if delta > 0 else ("tied" if delta == 0 else "lower")
+                metrics["observed_net_minus_analytic_eur"] = delta
+            metrics["analytic_comparison"] = result
 
     if naive_control is not None:
         for metrics in scoreboard.values():
@@ -220,6 +242,8 @@ def write_final_summary(
                 metrics["observed_net_minus_naive_eur"] = delta
             metrics["naive_comparison"] = comparison
         scoreboard["naive_greedy"] = naive_control
+    if analytic_control is not None:
+        scoreboard["analytic_reference"] = analytic_control
 
     # Calibration metrics (overall, by optimizer/H)
     metrics = {}

@@ -317,7 +317,8 @@ def page_forecast(status: "project_state.ProjectStatus") -> None:
     with st.expander("Advanced settings"):
         run_id = st.text_input("Which training run — `--run-id`", value="latest", key="fc_run_id")
         max_tickets = st.number_input(
-            "How many tickets — `--max-tickets`", min_value=1, max_value=20, value=5, step=1, key="fc_max"
+            "How many tickets — `--max-tickets`", min_value=1, max_value=5, value=5, step=1, key="fc_max",
+            help="When attaching to an optimize run, select its ticket count."
         )
         seed = st.number_input("Random seed — `--seed`", value=123, step=1, key="fc_seed")
     options: Dict[str, object] = {
@@ -528,6 +529,8 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
             index=0, key="opt_optimizer",
         )
         seed = st.number_input("Random seed — `--seed`", value=123, step=1, key="opt_seed")
+        max_tickets = st.number_input("Tickets per draw", min_value=1, max_value=5, value=5,
+                                      step=1, key="opt_max_tickets")
         validation = st.selectbox("Evaluation", ["single-split", "walk-forward"])
         windows = {}
         if st.checkbox("Check strategy seed sensitivity"):
@@ -539,7 +542,7 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
     if optimizer == "evo":
         st.info("`evo` is a real but expensive search (opt-in). It can take a while.")
     options: Dict[str, object] = {"run_id": "latest", "optimizer": optimizer, "seed": int(seed),
-                                  "validation": validation, **windows}
+                                  "validation": validation, "max_tickets": int(max_tickets), **windows}
 
     render_job_panel(
         key="optimize",

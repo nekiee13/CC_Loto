@@ -130,6 +130,46 @@ as `analytic-mean` or `analytic-mode`.
 Forecast with the same analytic selection used to fit the optimizer. A merged
 grid containing both summaries cannot match a single next-draw selection.
 
+### Reading the analytic reference
+
+When the grid includes analytic forecasts, **Analytic reference** shows an
+additional portfolio constructed solely from the current 5/50 and 2/12 rules.
+For each new ticket it maximizes the sum of the seven positional hit
+probabilities, subject to strict within-pool ordering and the configured
+positional overlap limit with every previously chosen ticket. Equal scores
+use ascending ticket order. The same distinct tickets play each EVAL draw.
+The point-summary choice affects model forecasts; the rule-only portfolio uses
+the whole positional distribution. Both pages offer one to five tickets per
+draw, default five. Forecast attachment requires the saved run's budget.
+
+The scoreboard reports a descriptive net-EUR difference for complete matched
+draws and stakes. If a budget cannot be filled or exposure differs, the
+comparison is unavailable. The analytic row measures what the game structure
+alone can achieve. To bound search time, the reference supports up to ten
+tickets per draw, or five when overlap is zero. Larger CLI budgets still run
+the selected strategies and mark the reference unavailable.
+The naive row provides a historical baseline, and the U1
+random-ticket row supplies the economic edge comparator. U16 separately tests
+forecast alignment. Realized profits can appear in any order. Under the default
+positional paytable the first analytic ticket has expected gross payout about
+€0.306 on a €2 stake under fair draws. An advantage over random tickets can
+therefore arise from sorted positions alone.
+
+In a synthetic example (200 fair draws, seed 15005, mode plus naive, warmup
+168), greedy and the analytic reference each spent €80 on 40 tickets over
+the same eight EVAL draws. Greedy netted −€50 and the analytic reference broke
+even. Greedy's observed difference was −€50. Its U1 edge against the original
+random-ticket control was +€30, with verdict `NO_EDGE`. Reproduce the comparison
+in a temporary folder with `DYNAMIX_MODELS=naive-analytic` and
+`DYNAMIX_ANALYTIC_SUMMARY=mode`, point `DYNAMIX_DATA_FILE` at the synthetic
+CSV and `DYNAMIX_OUTPUT_DIR` at the folder's `Output` directory, then run
+
+```powershell
+python -m dynamix.demo --output synthetic.csv --draws 200 --seed 15005
+python -m dynamix.stat --warmup 168 --workers 2
+python -m dynamix.entrypoints.orchestrator --action optimize --run-id latest --train-end-step 24 --eval-start-step 25 --optimizer greedy --max-tickets 5 --baseline-seeds 3 --seed 17 --quiet
+```
+
 ### Reading the naive-only greedy control
 
 In the summary scoreboard, `naive_greedy` fits a separate greedy selector on TRAIN
@@ -522,12 +562,12 @@ Update DATA.csv  ->  Train (slow, rare)  ->  Forecast (fast, often)
 
 Your draws live in a file called `DATA.csv`. It sits in the app's main folder.
 
-Open it with any text editor or Excel. It looks like this:
+Open it with any text editor or Excel. Here is a synthetic format example:
 
 ```
 Date,TS_1,TS_2,TS_3,TS_4,TS_5,TS_6,TS_7
-30/05/2017,3,10,25,32,43,1,3
-06/06/2017,6,12,35,39,49,4,9
+01/01/2030,2,9,16,23,30,3,8
+04/01/2030,4,11,18,25,32,2,7
 ```
 
 - The first line is the header. Do not change it.

@@ -1,6 +1,7 @@
 import copy
 import itertools
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -78,10 +79,15 @@ class Fairness(unittest.TestCase):
         frame = pd.read_csv(self.path)
         frame["Date"] = pd.date_range("2022-03-25", periods=len(frame)).strftime("%d/%m/%Y")
         frame.to_csv(self.path, index=False)
+        default = analyze(self.path.read_bytes(), self.path.name)
+        self.assertFalse(default["verified_star_dates"])
+        self.assertTrue(all(r["p_raw"] is None for r in default["tests"] if r["pool"] == "star"))
+        checkout = Path(__file__).resolve().parents[2]
+        env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (checkout / "src", checkout))))
         def invoke(output, *flags):
             return subprocess.run([sys.executable, "-m", "dynamix.fairness", "--input", self.path.name,
                                    "--output", output, *flags], cwd=self.path.parent,
-                                  text=True, capture_output=True, timeout=60)
+                                   env=env, text=True, capture_output=True, timeout=60)
         for enabled in (False, True):
             target = self.path.with_name(f"report-{enabled}.json")
             run = invoke(target.name, *(["--verified-star-dates"] if enabled else []))
