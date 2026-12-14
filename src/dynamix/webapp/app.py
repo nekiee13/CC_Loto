@@ -605,8 +605,57 @@ def _render_latest_report() -> None:
     )
 
 
+def _render_fairness():
+    import json
+    import os
+    from dynamix.fairness import ASSUMPTION, analyze, matches_report
+
+    st.subheader("Draw fairness")
+    st.caption(ASSUMPTION + " These tests measure marginal frequencies. They cannot "
+               "establish independence over time or forecast performance.")
+    source = Path(st.text_input("Draw CSV",
+                                value=os.environ.get("DYNAMIX_DATA_FILE") or str(_data_file())))
+    attachment = st.file_uploader("Verify a saved fairness report (optional)", type="json")
+    if not st.checkbox("Analyze these draws under the stated rules", key="fairness_requested"):
+        return
+    verified = st.checkbox("I confirm the draw dates are correct. Include star results.", key="fairness_dates")
+    try:
+        # A changed file changes the cache key even when its path stays the same.
+        report = st.cache_data(show_spinner=False, max_entries=4)(analyze)(
+            source.read_bytes(), source.name, verified_star_dates=verified)
+        if attachment and not matches_report(json.loads(attachment.getvalue()), report):
+            st.error("Saved report does not match these draws and analysis settings.")
+            return
+    except (ValueError, OSError) as exc:
+        st.error(f"Fairness report unavailable: {exc}")
+        return
+    st.write(report["conclusion"])
+    for row in report["tests"]:
+        if row["target"] == "TS_6" and row["p_raw"] is None:
+            st.caption(f"Stars {row['era']}: {row['conclusion']}.")
+    st.caption(f"{report['input_name']} · {report['draws']} draws · {report['first_date']} "
+               f"through {report['last_date']} · SHA-256 {report['sha256']}")
+    st.caption(f"{report['correction']}, α = {report['alpha']}. Positional simulation uses "
+               f"{report['replicates']} replicates, resolution {report['resolution']}, "
+               f"seed {report['seed']}. Runtime {report['runtime_seconds']:.2f} s.")
+    positions = [r for r in report["tests"] if r["kind"] == "position"]
+    p_format = {key: st.column_config.NumberColumn(format="%.5e") for key in ("p_raw", "p_adjusted")}
+    st.dataframe(pd.DataFrame([{k: r[k] for k in ("era", "target", "statistic", "p_raw", "p_adjusted",
+                                                   "method", "conclusion")} for r in positions]),
+                 column_config=p_format)
+    available = {f"{r['target']} ({r['era']})": r for r in positions if r["observed"] is not None}
+    pos = available[st.selectbox("Position frequencies", list(available))]
+    st.dataframe(pd.DataFrame(dict(ball=range(1, len(pos["observed"]) + 1),
+                                   observed=pos["observed"], expected=pos["expected"])))
+    st.dataframe(pd.DataFrame([r for r in report["tests"] if r["kind"] == "ball"]),
+                 column_config=p_format)
+    st.download_button("Download fairness report", json.dumps(report, indent=2),
+                       file_name="fairness.json", mime="application/json")
+
+
 def page_reports(status: "project_state.ProjectStatus") -> None:
     st.header("Reports")
+    _render_fairness()
     st.write(
         "Make a readable report from a training checkpoint: how often it hit, and the near-misses."
     )

@@ -62,6 +62,74 @@ must match the report digest in the record. A changed detector also needs a
 fresh power sweep to update the report. Record a completed plant miss even
 when the suite has no last-pass date.
 
+### Testing draw frequencies
+
+The reference assumes independent draws of five main balls from 1–50.
+The star pool changed from 2/10 to 2/12 on 25 March 2022. Each era has separate
+position and ball tests and requires accurate draw dates. Star results are off
+by default. After verifying the dates, add `--verified-star-dates` or select
+**I confirm the draw dates are correct. Include star results.** on the Reports
+page. An impossible star makes that era unavailable. Check the dates and star
+numbers. The report still evaluates the main pool and any valid star era.
+[Operator rules](https://www.lotto.de/eurojackpot/produktaenderung-2022)
+
+To reproduce the planted example in an empty folder
+using the installed package, run
+
+```powershell
+python -m dynamix.demo --output planted.csv --draws 200 --seed 14001 --ball 1 --weight 10
+python -m dynamix.fairness --input planted.csv --output fairness.json
+```
+
+In **Reports → Draw fairness**, enter the same CSV and select **Analyze these
+draws under the stated rules**. You can attach the JSON to verify its contents
+against that input. Use the position selector to inspect every observed and
+expected count. Main ball 1 and star 1 have separate rows.
+
+In this example main ball 1 occurred **200 times**, with **20 expected**. Its
+exact two-sided binomial p-value was **1.0 × 10⁻²⁰⁰**, or **8.1 × 10⁻¹⁹⁹** after
+Holm correction across 81 tests. The family contains 55 main tests, 12 earlier
+star tests and 14 later star tests. Unavailable tests retain their slots with a
+value of one for adjustment only. Their rows display no p-value. This identifies
+the planted excess under the stated draw assumptions. For each sorted position,
+the program compares observed counts to the order-statistic probabilities using
+a Pearson discrepancy. It simulates 9,999 multinomial count vectors per
+position at seed 15004. The upper tail includes ties, and adding one to both
+the exceedance count and replicate count gives resolution 0.0001. The report
+retains each raw p-value and its adjusted value. Adjusted values at or below
+0.05 flag deviations. A result above the threshold leaves the data consistent
+with that marginal test. These tests do not establish temporal independence.
+
+On the same planted history the accepted U14 one-ticket greedy strategy
+earned −€28 net over 24 held-out draws. U1's random-ticket comparison earned
+−€38 at the same €48 cost. The €10 difference had a paired 95% interval from
+−€20 to €50 and the economic verdict was `NO_EDGE`. Frequency evidence
+identifies an overrepresented number. The economic verdict concerns the
+strategy's held-out advantage over the U1 control.
+
+### Running the analytic point forecast
+
+Set `DYNAMIX_MODELS=analytic` for the analytic family alone, `naive-analytic`
+for naive plus analytic, or `mixed-analytic` to include the legacy families.
+`DYNAMIX_ANALYTIC_SUMMARY=mode` chooses the lowest most probable ball for each
+position. `mean` chooses the expected value. In PowerShell, for example,
+
+```powershell
+$env:DYNAMIX_DATA_FILE = (Resolve-Path planted.csv).Path
+$env:DYNAMIX_MODELS = "analytic"
+$env:DYNAMIX_ANALYTIC_SUMMARY = "mean"
+dynamix-cli --horizon 2
+```
+
+The middle main position has mean 25.5 and tied modes 25 and 26. The mean
+minimizes expected squared error, either mode maximizes the probability of a
+positional hit, and a median minimizes expected absolute error. StatGrid keeps
+25.5 in `pred`; each rounding variant records its own integer and hit, while
+`abs_err` uses the raw prediction. The grid's model name records the summary
+as `analytic-mean` or `analytic-mode`.
+Forecast with the same analytic selection used to fit the optimizer. A merged
+grid containing both summaries cannot match a single next-draw selection.
+
 ### Reading the naive-only greedy control
 
 In the summary scoreboard, `naive_greedy` fits a separate greedy selector on TRAIN
