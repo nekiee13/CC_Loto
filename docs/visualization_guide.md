@@ -62,6 +62,24 @@ Statistics checkpoints record the raw input digest, a digest of the ordered pars
 
 In the Windows synthetic size check, 400 events × 8 models × 7 positions displayed all 22,400 cells. Streamlit AppTest took 0.685 seconds for navigation and server-side rendering. The corresponding self-contained HTML was 5,656,455 bytes. Browser painting and network transfer are outside that timing.
 
-## 8. Reading the views together
+## 8. Comparing the roundings
+
+On **Insights**, choose a saved summary or an explicit StatGrid, then read **Comparing the roundings** for the model of interest. **Different balls** counts observations where a rule disagreed with half-up. **Rule alone hit** counts how often that rule was right on those observations. **Half-up alone hit** counts the reverse. For example, on forecasts of 4.5 and 4.75 with outcomes 4 and 5, floor wins the first disagreement and half-up wins the second. Both rules have one hit. An overall hit rate alone hides both decisions.
+
+Each eligible observation is one event, model and position with one forecast, one consistent outcome and all seven saved rounding results. Duplicate copies count once. Missing or conflicting observations are omitted from every rule's denominator. The coverage map can still establish a near miss from a partial set of results. An observed rate of zero requires eligible observations. A dash indicates an unavailable value. One row can name several rules when they produced the same ball on every eligible observation in the selection. Filtering by position or date can change those groups.
+
+Expected hits add the exact fair-draw probability of each rule's rounded ball at its sorted position. Expected rate divides that total by the eligible count. A ball outside the position's support contributes zero. The two expected counts for disagreements apply the same calculation to the balls each rule predicted on those cells. Main positions use five balls from 50. For stars, verify the run's saved draw dates before enabling the checkbox. The pool is two from 10 before 25 March 2022 and two from 12 starting on that date. A missing or conflicting date leaves the star expectation unavailable. The observed counts remain visible. Use the date filter to inspect individual eras or undated events.
+
+The pooled view adds expectations across positions. Choose one position to see **Hit count SD**, the square root of the sum of *p*(1 − *p*) across its draws. It describes the spread of a single rule's hit count under independent draws at the displayed probabilities. Positions in the same draw are dependent. The paired counts are descriptive. A later choice of rule requires a TRAIN decision, an evaluation on later EVAL draws, and a record of how many rules, models and positions were compared.
+
+To reproduce the star view after verifying the saved dates, substitute the run's directory name:
+
+```powershell
+python -m dynamix.insights_report --grid synthetic-roundings --position TS_6 --era "Before change" --verified-star-dates
+```
+
+An older summary without per-rule evidence offers the explicit StatGrid route. A fold summary uses only its own events. With 400 synthetic events, eight models and seven positions, the 156,800 expanded rows took 2.268 seconds to summarize including coverage. The per-rule field added 167,239 bytes to the test's JSON serialization. AppTest navigation and server rendering took 1.040 seconds. The report action, including a page rerender, took 1.648 seconds and produced 6,944,957 bytes.
+
+## 9. Reading the views together
 
 Start with coverage to locate gaps, then check supporting counts in the rolling timeline. Use the positional views to locate empirical departures, the equity path to locate returns, and the permutation distribution to read the observed edge against shuffled comparisons. U1 verdicts, U6 recommendations, U14 instrument status, U15 fairness conclusions and U16 p-values retain their own evidence and decision rules.

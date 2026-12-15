@@ -26,7 +26,7 @@ class Timeline(unittest.TestCase):
     def test_planted_break_window_counts_gaps_and_families(self):
         run = report.SavedRun("fixture", "a" * 64, {"backtest_coverage": fixture()}, 0)
         settings = report.TimelineSettings(3, "TS_1")
-        _, hits, near = report.prepare_run(run, settings)
+        _, hits, near = report.prepare_run(run, settings)[:3]
         trace = hits.figure.data[0]
         self.assertEqual(list(trace.x), EVENTS)
         self.assertEqual(list(trace.y), [1, 1, 1, 2/3, 1/3, 0, 0, 0, None])
@@ -39,20 +39,20 @@ class Timeline(unittest.TestCase):
         self.assertEqual(table.Window.tolist(), ["Partial"] * 2 + ["Full"] * 7)
         self.assertEqual(table.Family.unique().tolist(), ["Darts"])
         self.assertIn("planned events", hits.evidence)
-        _, pooled, _ = report.prepare_run(run, report.TimelineSettings(3))
+        _, pooled, _ = report.prepare_run(run, report.TimelineSettings(3))[:3]
         at_break = pooled.frame.query("Event == 14 and Model == 'GRU'").iloc[0]
         self.assertEqual((at_break.Eligible, at_break.Hits, at_break["Hit rate"]), (5, 4, .8))
         # Events 9, 14, 20, 27 contain two hits, one near miss, two misses
         # and one of each excluded status for GRU across its two positions.
-        _, hits4, near4 = report.prepare_run(run, report.TimelineSettings(4))
+        _, hits4, near4 = report.prepare_run(run, report.TimelineSettings(4))[:3]
         hit_row = hits4.frame.query("Event == 27 and Model == 'GRU'").iloc[0]
         near_row = near4.frame.query("Event == 27 and Model == 'GRU'").iloc[0]
         self.assertEqual((hit_row.Eligible, hit_row.Hits, hit_row["Hit rate"]), (5, 2, 2/5))
         self.assertEqual((near_row.Eligible, near_row["Near misses"], near_row["Near-miss rate"]), (5, 1, 1/5))
-        _, short, _ = report.prepare_run(run, report.TimelineSettings(1, "TS_1"))
+        _, short, _ = report.prepare_run(run, report.TimelineSettings(1, "TS_1"))[:3]
         self.assertEqual(list(short.figure.data[0].y), [1, 1, 1, 0, 0, 0, None, None, None])
         run.summary["backtest_coverage"]["planned"] = False
-        _, default, _ = report.prepare_run(run)
+        _, default, _ = report.prepare_run(run)[:3]
         self.assertIn("50 recorded events", default.evidence)
         self.assertEqual(set(default.frame.Window), {"Partial"})
         self.assertEqual(default.frame["Events in window"].max(), 9)

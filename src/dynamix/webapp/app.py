@@ -729,16 +729,21 @@ def page_insights() -> None:
         st.text(f"Summary SHA-256 {run.digest}")
     st.text(run.input_status())
     window = st.text_input("Timeline window (events)", str(viz.DEFAULT_WINDOW))
-    position = st.selectbox("Timeline position", (viz.ALL_POSITIONS, *viz.POSITIONS))
+    position = st.selectbox("Timeline and rounding position", (viz.ALL_POSITIONS, *viz.POSITIONS))
+    era = insights_report.ALL_ERAS
+    confirmed = False
+    if "rounding_comparison" in run.summary:
+        era = st.selectbox("Rounding comparison date filter", (era, *insights_report.ERAS))
+        confirmed = st.checkbox("I verified the saved draw dates for this run", key=f"rounding_dates_{run.digest}")
     try:
-        settings = insights_report.TimelineSettings(int(window), position)
+        settings = insights_report.TimelineSettings(int(window), position, era, confirmed)
     except ValueError:
         st.warning("Enter a positive whole number of events for the timeline window.")
         return
     sections = insights_report.prepare_run(run, settings)
     if not sections:
         st.info(insights_report.EMPTY)
-    for section in sections:
+    for section_index, section in enumerate(sections):
         st.subheader(section.title)
         if isinstance(section, viz.Unavailable):
             st.info(section.reason)
@@ -747,7 +752,7 @@ def page_insights() -> None:
         chart, values = st.columns([3, 2])
         try:
             table = section.display_table()
-            chart.plotly_chart(section.figure)
+            chart.plotly_chart(section.figure, key=f"insights_chart_{section_index}")
             values.dataframe(table, hide_index=True)
         except (AttributeError, ValueError, TypeError, ArithmeticError):
             st.info("Saved values could not be displayed.")

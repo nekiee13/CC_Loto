@@ -119,5 +119,11 @@ def summary_evidence(grid, fingerprint, membership, plan=None, rolling=False):
             grid = grid[grid.dataset_index.isin(ids)]
             if plan:
                 plan = dict(plan, events=sorted(ids.intersection(plan["events"])))
-        evidence["backtest_coverage"] = coverage_snapshot(grid, plan)
+        evidence.update(grid_evidence(grid, plan))
     return evidence
+
+
+def grid_evidence(grid, plan=None):
+    from dynamix.rounding_comparison import snapshot
+    coverage = coverage_snapshot(grid, plan)
+    return {"backtest_coverage": coverage, "rounding_comparison": snapshot(grid, coverage)}

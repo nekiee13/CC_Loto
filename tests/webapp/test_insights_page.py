@@ -136,6 +136,50 @@ class InsightsPage(unittest.TestCase):
             self.assertTrue(self.page.get("plotly_chart"))
         self.assertEqual(path.read_bytes(), before)
 
+    def test_rounding_panel_at_scale_and_star_confirmation(self):
+        import pandas as pd
+        from dynamix.coverage_map import grid_evidence
+        from tests.contract.test_insights_roundings import fixture
+        template = fixture()
+        models = ["GRU", "TCN", "LSTM", "Transformer", "PCE", "DynaMix", "naive-last", "analytic-mode"]
+        events = pd.DataFrame({"event": range(400), "dataset_index": [2, 5, 8, 13] * 100})
+        grid = template[template.ts == "TS_1"].merge(events, on="dataset_index").drop(
+            columns=["model", "ts", "dataset_index"]).rename(columns={"event": "dataset_index"})
+        grid = grid.merge(pd.DataFrame({"model": models}), how="cross").merge(
+            pd.DataFrame({"ts": viz.POSITIONS}), how="cross")
+        started = time.monotonic()
+        evidence = grid_evidence(grid)
+        build = time.monotonic() - started
+        path = self.opt / "summary_synthetic_roundings.json"
+        baseline = dict(opt_run_id="synthetic", scoreboard={}, backtest_coverage=evidence["backtest_coverage"])
+        payload = json.dumps(dict(baseline, rounding_comparison=evidence["rounding_comparison"]))
+        added = len(payload.encode()) - len(json.dumps(baseline).encode())
+        path.write_text(payload, encoding="utf-8")
+        started = time.monotonic()
+        self.open()
+        elapsed = time.monotonic() - started
+        self.assertEqual(len(self.page.get("plotly_chart")), 19)
+        started = time.monotonic()
+        self.page.button[0].click().run()
+        report_time = time.monotonic() - started
+        target, = (self.reports / "Insights").glob("*.html")
+        print(f"Rounding comparison: {len(grid)} rows, {added} added summary bytes, {build:.3f}s aggregation "
+              f"including coverage, {elapsed:.3f}s page, {report_time:.3f}s report action including rerender, "
+              f"{target.stat().st_size} HTML bytes", flush=True)
+        self.page.selectbox[1].set_value("TS_6").run()
+        self.page.selectbox[2].set_value("Before change").run()
+        self.assertEqual(self.page.dataframe[-1].value["Expected hits"].iloc[0], "—")
+        self.page.checkbox[-1].check().run()
+        table = self.page.dataframe[-1].value
+        spec = json.loads(self.page.get("plotly_chart")[-1].proto.spec)["data"]
+        expected = list(map(float, table["Expected hits"]))
+        self.assertAlmostEqual(expected[0], 20.)
+        self.assertEqual(spec[1]["y"], expected)
+        self.assertEqual(table["Different balls"].iloc[0], "0")
+        self.page.button[0].click().run()
+        report, = (self.reports / "Insights").glob("*verified-stars.html")
+        self.assertIn(f"<td>{table['Expected hits'].iloc[0]}</td>", report.read_text(encoding="utf-8"))
+
     def test_selected_grid_snapshot_survives_replacement_until_explicit_reload(self):
         from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
         folder = self.reports / "Exports/StatGrid/synthetic-independent"

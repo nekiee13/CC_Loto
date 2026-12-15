@@ -147,8 +147,39 @@ def hits_over_time(evidence):
     return panels
 
 
+def comparing_roundings(evidence):
+    from dynamix.rounding_comparison import ALL_ERAS, comparison_frame
+    title = "Comparing the roundings"
+    summary = evidence["summary"]
+    if summary.get("coverage_unavailable") or "permutation_arm" in (summary.get("grid_fingerprint") or {}):
+        return [Unavailable(title, summary.get("coverage_unavailable") or "Permutation experiment arm.")]
+    if "rounding_comparison" not in summary:
+        return [Unavailable(title, "No saved per-rule comparison. Select a saved StatGrid to calculate one.")]
+    era = evidence.get("era", ALL_ERAS)
+    position = evidence.get("position", ALL_POSITIONS)
+    frame = comparison_frame(summary["rounding_comparison"], position, era, evidence.get("verified_star_dates", False))
+    if frame.empty:
+        return [Unavailable(title, "No saved rounding observations for this position and date filter.")]
+    note = (f"{position} · {era}. Each eligible cell has one consistent truth and forecast and all seven rules. "
+            "Omitted cells lack complete, consistent evidence. Rules grouped on one row gave identical balls "
+            "on every eligible cell. Expected hits add the position-specific chance of each saved ball. "
+            "Star chance needs confirmed dates and a known era. Select one position for the hit count SD "
+            "under independent draws. The paired counts compare each rule with half-up on differing balls. "
+            "Choosing a rule requires a TRAIN decision, later EVAL draws and the comparison count.")
+    sections = []
+    for model, table in frame.groupby("Model", sort=True):
+        fig = go.Figure()
+        for column in ("Hits", "Expected hits", "Rule alone hit", "Half-up alone hit"):
+            values = [None if pd.isna(n) else n for n in table[column]]
+            fig.add_bar(name=column, x=table.Rules.tolist(), y=values)
+        fig.update_layout(barmode="group", xaxis_title="Saved rounding rules", yaxis_title="Hits")
+        sections.append(Section(f"{title} · {model}", note, table, fig))
+    return sections
+
+
 BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),
-                                             ("Hits over time", hits_over_time))
+                                             ("Hits over time", hits_over_time),
+                                             ("Comparing the roundings", comparing_roundings))
 
 
 def prepare(evidence: Mapping) -> list[Section | Unavailable]:

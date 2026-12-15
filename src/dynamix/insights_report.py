@@ -15,6 +15,7 @@ from tempfile import NamedTemporaryFile
 from plotly.offline import get_plotlyjs
 
 from dynamix import constants, viz
+from dynamix.rounding_comparison import ALL_ERAS, ERAS
 
 
 @dataclass
@@ -94,7 +95,7 @@ def read_grid(reports: Path, name: str):
     from opt.opt_config import OptConfig
     from opt.opt_data import load_statgrid_run
     from opt.opt_permutation import expanded_grid_digest
-    from dynamix.coverage_map import coverage_snapshot
+    from dynamix.coverage_map import grid_evidence
 
     root = (reports / "Exports" / "StatGrid").resolve()
     directory = (root / name).resolve()
@@ -105,7 +106,7 @@ def read_grid(reports: Path, name: str):
     grid = load_statgrid_run(OptConfig(exports_dir=root), name, coverage_plan=plan)
     identity = [name, expanded_grid_digest(grid), plan]
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-    summary = {"backtest_coverage": coverage_snapshot(grid, plan)}
+    summary = grid_evidence(grid, plan)
     if plan:
         summary.update(input_csv_sha256=plan["input_csv_sha256"], training_segments=plan["training_segments"])
     return SavedRun(name, digest, summary, 0, is_grid=True)
@@ -115,20 +116,27 @@ def read_grid(reports: Path, name: str):
 class TimelineSettings:
     window: int = viz.DEFAULT_WINDOW
     position: str = viz.ALL_POSITIONS
+    era: str = ALL_ERAS
+    verified_star_dates: bool = False
 
     def __post_init__(self):
         if type(self.window) is not int or self.window < 1:
             raise ValueError("Window must be a positive whole number of events.")
         if self.position not in (viz.ALL_POSITIONS, *viz.POSITIONS):
             raise ValueError("Choose a saved lottery position or all positions.")
+        if self.era not in (ALL_ERAS, *ERAS):
+            raise ValueError("Choose a supported rounding comparison era.")
 
     def label(self):
-        return f"Timeline window {self.window} events · {self.position}"
+        confirmation = "confirmed" if self.verified_star_dates else "unconfirmed"
+        return (f"Timeline window {self.window} events · {self.position}. "
+                f"Rounding comparison: {self.position}, {self.era}, star dates {confirmation}.")
 
 
 def prepare_run(run, settings=TimelineSettings()):
     return viz.prepare({"summary": run.summary, "summary_sha256": run.digest,
-                        "window": settings.window, "position": settings.position})
+                        "window": settings.window, "position": settings.position,
+                        "era": settings.era, "verified_star_dates": settings.verified_star_dates})
 
 
 EMPTY = "No oversight sections are available for this saved run."
@@ -173,6 +181,10 @@ def write_report(run, sections, reports: Path, settings=TimelineSettings()):
     directory = reports / "Insights"
     directory.mkdir(parents=True, exist_ok=True)
     suffix = "" if settings == TimelineSettings() else f"-w{settings.window}-{settings.position.replace(' ', '-')}"
+    if settings.era != ALL_ERAS:
+        suffix += "-" + settings.era.replace(" ", "-")
+    if settings.verified_star_dates:
+        suffix += "-verified-stars"
     target = directory / f"{'grid' if run.is_grid else 'run'}-{run.digest}{suffix}.html"
     html = render_html(run, sections, settings)
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
@@ -192,9 +204,11 @@ def main():
     sources.add_argument("--grid", help="run name under the configured Reports/Exports/StatGrid")
     parser.add_argument("--window", type=int, default=viz.DEFAULT_WINDOW, help="trailing events (default 50)")
     parser.add_argument("--position", choices=viz.POSITIONS, help="show one position (default all)")
+    parser.add_argument("--era", choices=(ALL_ERAS, *ERAS), default=ALL_ERAS, help="rounding comparison date filter")
+    parser.add_argument("--verified-star-dates", action="store_true", help="confirm this run's saved draw dates")
     args = parser.parse_args()
     try:
-        settings = TimelineSettings(args.window, args.position or viz.ALL_POSITIONS)
+        settings = TimelineSettings(args.window, args.position or viz.ALL_POSITIONS, args.era, args.verified_star_dates)
         reports = Path(constants.OUTPUT_REPORTS_DIR)
         run = read_run(args.summary) if args.summary is not None else read_grid(reports, args.grid)
         print(write_report(run, prepare_run(run, settings), reports, settings))

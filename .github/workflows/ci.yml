@@ -88,7 +88,7 @@ jobs:
             grep -Fxq 'OK' "$log"
           }
           check_page test_health_page 2
-          check_page test_insights_page 8
+          check_page test_insights_page 9
           check_page test_optimize_page 5
           check_page test_walkforward_page 4
           check_page test_range_warning 1
