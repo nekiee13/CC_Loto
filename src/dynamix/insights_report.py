@@ -23,9 +23,12 @@ class SavedRun:
     digest: str
     summary: dict
     saved_time: float
+    is_grid: bool = False
 
     @property
     def label(self):
+        if self.is_grid:
+            return f"StatGrid {self.source} · {self.digest[:12]}"
         return f"{self.summary['opt_run_id']} · {self.source} · {self.digest[:12]}"
 
     def input_status(self):
@@ -87,14 +90,51 @@ def discover(reports: Path):
     return runs, problems
 
 
-def prepare_run(run):
-    return viz.prepare({"summary": run.summary, "summary_sha256": run.digest})
+def read_grid(reports: Path, name: str):
+    from opt.opt_config import OptConfig
+    from opt.opt_data import load_statgrid_run
+    from opt.opt_permutation import expanded_grid_digest
+    from dynamix.coverage_map import coverage_snapshot
+
+    root = (reports / "Exports" / "StatGrid").resolve()
+    directory = (root / name).resolve()
+    if (not name or name in {".", ".."} or Path(name).name != name or directory.parent != root
+            or not directory.is_dir()):
+        raise ValueError("Choose a run directory inside the configured StatGrid folder.")
+    plan = {}
+    grid = load_statgrid_run(OptConfig(exports_dir=root), name, coverage_plan=plan)
+    identity = [name, expanded_grid_digest(grid), plan]
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    summary = {"backtest_coverage": coverage_snapshot(grid, plan)}
+    if plan:
+        summary.update(input_csv_sha256=plan["input_csv_sha256"], training_segments=plan["training_segments"])
+    return SavedRun(name, digest, summary, 0, is_grid=True)
+
+
+@dataclass(frozen=True)
+class TimelineSettings:
+    window: int = viz.DEFAULT_WINDOW
+    position: str = viz.ALL_POSITIONS
+
+    def __post_init__(self):
+        if type(self.window) is not int or self.window < 1:
+            raise ValueError("Window must be a positive whole number of events.")
+        if self.position not in (viz.ALL_POSITIONS, *viz.POSITIONS):
+            raise ValueError("Choose a saved lottery position or all positions.")
+
+    def label(self):
+        return f"Timeline window {self.window} events · {self.position}"
+
+
+def prepare_run(run, settings=TimelineSettings()):
+    return viz.prepare({"summary": run.summary, "summary_sha256": run.digest,
+                        "window": settings.window, "position": settings.position})
 
 
 EMPTY = "No oversight sections are available for this saved run."
 
 
-def render_html(run, sections):
+def render_html(run, sections, settings=TimelineSettings()):
     body = []
     has_figures = False
     for index, section in enumerate(sections):
@@ -125,14 +165,16 @@ body{{font:1rem system-ui,sans-serif;margin:2vw;color:#182538}}section{{margin:2
 th{{background:#e8eef4;position:sticky;top:0}}p{{overflow-wrap:anywhere}}
 @media(max-width:760px){{.pair{{grid-template-columns:minmax(0,1fr)}}}}
 </style>{library}</head><body><h1>Run insights</h1><p>{escape(run.label)}</p>
-<p>Summary SHA-256 {run.digest}</p><p>{escape(run.input_status())}</p>{content}</body></html>"""
+<p>{'StatGrid evidence' if run.is_grid else 'Summary'} SHA-256 {run.digest}</p>
+<p>{escape(settings.label())}</p><p>{escape(run.input_status())}</p>{content}</body></html>"""
 
 
-def write_report(run, sections, reports: Path):
+def write_report(run, sections, reports: Path, settings=TimelineSettings()):
     directory = reports / "Insights"
     directory.mkdir(parents=True, exist_ok=True)
-    target = directory / f"run-{run.digest}.html"
-    html = render_html(run, sections)
+    suffix = "" if settings == TimelineSettings() else f"-w{settings.window}-{settings.position.replace(' ', '-')}"
+    target = directory / f"{'grid' if run.is_grid else 'run'}-{run.digest}{suffix}.html"
+    html = render_html(run, sections, settings)
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         temporary = Path(stream.name)
     try:
@@ -145,11 +187,17 @@ def write_report(run, sections, reports: Path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", type=Path, help="ordinary optimizer summary JSON")
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("summary", nargs="?", type=Path, help="ordinary optimizer summary JSON")
+    sources.add_argument("--grid", help="run name under the configured Reports/Exports/StatGrid")
+    parser.add_argument("--window", type=int, default=viz.DEFAULT_WINDOW, help="trailing events (default 50)")
+    parser.add_argument("--position", choices=viz.POSITIONS, help="show one position (default all)")
     args = parser.parse_args()
     try:
-        run = read_run(args.summary)
-        print(write_report(run, prepare_run(run), Path(constants.OUTPUT_REPORTS_DIR)))
+        settings = TimelineSettings(args.window, args.position or viz.ALL_POSITIONS)
+        reports = Path(constants.OUTPUT_REPORTS_DIR)
+        run = read_run(args.summary) if args.summary is not None else read_grid(reports, args.grid)
+        print(write_report(run, prepare_run(run, settings), reports, settings))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Report unavailable ({type(exc).__name__}): {exc}\n")
 

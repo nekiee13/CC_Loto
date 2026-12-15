@@ -38,7 +38,19 @@ Read the valid and planned replicate counts. The upper tail includes ties at the
 
 ## 6. Rolling positional hits
 
-A trailing event window can reveal changes hidden by a whole-run hit rate. Read both hits and eligible observations. A zero with observations records measured misses. A window with no eligible observations has no measured rate. Use coverage to investigate missing observations.
+**Hits over time** shows one line per model, grouped by family. Choose a timeline window and a position on **Insights**. The default uses the last 50 events and pools all available positions. Each point includes the displayed event. With a saved plan the window counts planned events. Older grids can supply only recorded events, which may have nonconsecutive IDs. The table shows how many events and eligible observations contributed. Early windows are marked **Partial**. A window larger than the run uses the available history.
+
+The hit rate divides half-up hits by eligible model/position observations in the window. A separate panel divides near misses by that same count. Hits, near misses and verified misses are eligible. Failed, skipped, absent and incomplete cells supply no outcome. A zero rate has a positive denominator; a gap has none. For example, three hits followed by three misses give trailing three-event hit rates of 100%, 67%, 33% and 0% from the last hit onwards. A model can stop returning forecasts before the older observations have rolled out of its window. Use **Did the run work?** to see where this happened.
+
+Choose a single position to investigate a shift in the pooled rate. If a star position drops out, the mix of eligible positions changes. Rates also fluctuate by chance. These panels show no chance comparison and provide no basis for selecting a model or a rounding.
+
+Select **Saved summary** for an ordinary run. A saved walk-forward fold covers its own train and evaluation events. Permutation arms have no observed timeline. For an older run without saved coverage, select **StatGrid**, then the run directory. The page loads the grid when selected and keeps its snapshot until **Reload selected grid**. The report identifies the independent grid source. To generate the same report from the command line, substitute the run name found under the configured `Reports/Exports/StatGrid`:
+
+```powershell
+python -m dynamix.insights_report --grid synthetic-legacy --window 3 --position TS_1
+```
+
+The window and position apply to the timeline in both views. The export path distinguishes the selected source and settings. In native Windows synthetic checks, loading and classifying 125,440 expanded legacy rows took 2.002 s. For a saved summary of 400 events, eight models and seven positions, Streamlit AppTest navigation and server rendering took 1.008 s. The offline report with coverage and ten timeline panels was 7,139,123 bytes.
 
 ## 7. Backtest coverage
 

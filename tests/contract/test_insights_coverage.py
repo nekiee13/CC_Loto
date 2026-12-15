@@ -68,7 +68,7 @@ class CoverageMap(unittest.TestCase):
         self.assertEqual(coverage_snapshot(expand_deduped_grid(compressed), plan), payload)
         run = insights_report.SavedRun("synthetic", "a" * 64, {"opt_run_id": "synthetic",
                                        "backtest_coverage": payload, "scoreboard": {}}, 0)
-        section, = insights_report.prepare_run(run)
+        section = insights_report.prepare_run(run)[0]
         expected = [["Skipped"] * 4, ["Hit", "Near miss", "Miss", "Incomplete"],
                     ["Hit", "Near miss", "Failed", "Absent"]]
         heat = section.figure.to_plotly_json()["data"][0]
@@ -98,9 +98,9 @@ class CoverageMap(unittest.TestCase):
                                       "parsed_sha256", "relationship"})
 
     def test_historical_and_malformed_evidence(self):
-        section, = viz.prepare({"summary": {"scoreboard": {}}})
+        section = viz.prepare({"summary": {"scoreboard": {}}})[0]
         self.assertIsInstance(section, viz.Unavailable)
         data = {"version": 1, "events": [2, 9], "columns": [["synthetic", "TS_1"]],
                 "codes": ["0"], "planned": True}
-        section, = viz.prepare({"summary": {"backtest_coverage": data}})
+        section = viz.prepare({"summary": {"backtest_coverage": data}})[0]
         self.assertIsInstance(section, viz.Unavailable)

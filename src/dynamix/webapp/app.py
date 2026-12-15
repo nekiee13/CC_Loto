@@ -698,18 +698,44 @@ def page_insights() -> None:
     previous = st.session_state.get("insights_snapshot")
     if previous is not None:
         runs.setdefault(previous.digest, previous)
-    if not runs:
-        st.info("No saved optimizer summaries are available.")
-        return
-    options = sorted(runs, key=lambda key: (runs[key].saved_time, key), reverse=True)
-    selected = st.selectbox("Saved run", options, format_func=lambda key: runs[key].label,
-                            index=options.index(previous.digest) if previous else 0,
-                            key="insights_selected")
-    run = runs[selected]
-    st.session_state.insights_snapshot = run
-    st.text(f"Summary SHA-256 {run.digest}")
+    grid_root = reports / "Exports" / "StatGrid"
+    grids = sorted(p.name for p in grid_root.glob("*") if p.is_dir())
+    source = st.radio("Evidence source", ["Saved summary", "StatGrid"], horizontal=True) if grids else "Saved summary"
+    if source == "StatGrid":
+        name = st.selectbox("StatGrid run", grids, index=None, placeholder="Select a grid to load")
+        if not name:
+            return
+        try:
+            run = st.session_state.get("insights_grid_snapshot")
+            reload_grid = st.button("Reload selected grid")
+            if run is None or run.source != name or reload_grid:
+                st.session_state.pop("insights_grid_snapshot", None)
+                run = insights_report.read_grid(reports, name)
+                st.session_state.insights_grid_snapshot = run
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            st.warning(f"StatGrid unavailable: {exc}")
+            return
+        st.text(f"{run.label} · Evidence SHA-256 {run.digest}")
+    else:
+        if not runs:
+            st.info("No saved optimizer summaries are available.")
+            return
+        options = sorted(runs, key=lambda key: (runs[key].saved_time, key), reverse=True)
+        selected = st.selectbox("Saved run", options, format_func=lambda key: runs[key].label,
+                                index=options.index(previous.digest) if previous else 0,
+                                key="insights_selected")
+        run = runs[selected]
+        st.session_state.insights_snapshot = run
+        st.text(f"Summary SHA-256 {run.digest}")
     st.text(run.input_status())
-    sections = insights_report.prepare_run(run)
+    window = st.text_input("Timeline window (events)", str(viz.DEFAULT_WINDOW))
+    position = st.selectbox("Timeline position", (viz.ALL_POSITIONS, *viz.POSITIONS))
+    try:
+        settings = insights_report.TimelineSettings(int(window), position)
+    except ValueError:
+        st.warning("Enter a positive whole number of events for the timeline window.")
+        return
+    sections = insights_report.prepare_run(run, settings)
     if not sections:
         st.info(insights_report.EMPTY)
     for section in sections:
@@ -727,7 +753,7 @@ def page_insights() -> None:
             st.info("Saved values could not be displayed.")
     if st.button("Generate offline report"):
         try:
-            path = insights_report.write_report(run, sections, reports)
+            path = insights_report.write_report(run, sections, reports, settings)
         except OSError as exc:
             st.error(f"Could not write the report ({type(exc).__name__}).")
         else:

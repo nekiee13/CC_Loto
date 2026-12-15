@@ -57,7 +57,8 @@ class InsightsPage(unittest.TestCase):
 
     def test_realistic_coverage_map_page_and_report(self):
         events = list(range(198, 598))
-        columns = [[f"synthetic-{m}", f"TS_{s}"] for m in range(8) for s in range(1, 8)]
+        models = ["GRU", "TCN", "LSTM", "Transformer", "PCE", "DynaMix", "naive-last", "analytic-mode"]
+        columns = [[model, f"TS_{s}"] for model in models for s in range(1, 8)]
         codes = ["".join(str((i + col) % 7) for col in range(56)) for i in range(400)]
         data = dict(version=1, planned=True, events=events, columns=columns, codes=codes)
         path = self.opt / "summary_synthetic_size.json"
@@ -74,9 +75,10 @@ class InsightsPage(unittest.TestCase):
         self.assertFalse(self.page.exception)
         report, = (self.reports / "Insights").glob("*.html")
         html = report.read_text(encoding="utf-8")
-        self.assertEqual(html.count("<td>"), 400 * 57)
+        self.assertEqual(html.count("<td>"), 400 * 57 + 2 * 400 * 8 * 8)
         self.assertIn("22,400 cells", html)
-        print(f"U19.6 synthetic size: 22400 cells, {report.stat().st_size} HTML bytes, "
+        self.assertEqual(len(self.page.get("plotly_chart")), 11)
+        print(f"U19.5 synthetic size: 22400 cells and ten timeline panels, {report.stat().st_size} HTML bytes, "
               f"{elapsed:.3f}s AppTest cold navigation", flush=True)
 
     def test_damaged_sections_leave_both_neighboring_charts_visible(self):
@@ -99,6 +101,62 @@ class InsightsPage(unittest.TestCase):
         self.assertEqual([note.value for note in self.page.info], [
             "Saved evidence is malformed for this section.", "Saved values could not be displayed."
         ])
+
+    def test_timeline_window_position_and_grid_choice(self):
+        from tests.contract.test_insights_timeline import fixture
+        path = self.opt / "summary_synthetic_break.json"
+        path.write_text(json.dumps(dict(opt_run_id="synthetic-break", scoreboard={},
+                                        backtest_coverage=fixture())), encoding="utf-8")
+        before = path.read_bytes()
+        (self.reports / "Exports/StatGrid/damaged").mkdir(parents=True)
+        with patch.object(insights_report, "read_grid", wraps=insights_report.read_grid) as load:
+            self.open()
+            self.page.text_input[0].set_value("3").run()
+            self.page.selectbox[1].set_value("TS_1").run()
+            data = self.page.dataframe[1].value
+            trace = json.loads(self.page.get("plotly_chart")[1].proto.spec)["data"][0]
+            self.assertEqual(trace["y"][3], 2/3)
+            self.assertEqual(data.query("Event == '14' and Model == 'GRU'")["Hit rate"].item(), str(2/3))
+            self.page.button[0].click().run()
+            target, = (self.reports / "Insights").glob("*-w3-TS_1.html")
+            self.assertIn("<td>0.6666666666666666</td>", target.read_text(encoding="utf-8"))
+            for value in ("0", "-2", "1.5"):
+                self.page.text_input[0].set_value(value).run()
+                self.assertIn("positive whole number", self.page.warning[0].value)
+            self.page.text_input[0].set_value("90").run()
+            self.assertEqual(set(self.page.dataframe[1].value.Window), {"Partial"})
+            load.assert_not_called()
+            source = next(r for r in self.page.radio if r.label == "Evidence source")
+            source.set_value("StatGrid").run()
+            load.assert_not_called()
+            self.page.selectbox[0].set_value("damaged").run()
+            self.assertTrue(self.page.warning)
+            self.assertFalse(self.page.exception)
+            next(r for r in self.page.radio if r.label == "Evidence source").set_value("Saved summary").run()
+            self.assertTrue(self.page.get("plotly_chart"))
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_selected_grid_snapshot_survives_replacement_until_explicit_reload(self):
+        from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
+        folder = self.reports / "Exports/StatGrid/synthetic-independent"
+        data = make_synthetic_statgrid(SyntheticGridSpec(n_steps=8))
+        write_statgrid_run_shards(data, folder, parts=1)
+        with patch.object(insights_report, "read_grid", wraps=insights_report.read_grid) as load:
+            self.open()
+            next(r for r in self.page.radio if r.label == "Evidence source").set_value("StatGrid").run()
+            load.assert_not_called()
+            self.page.selectbox[0].set_value(folder.name).run()
+            first = self.page.session_state["insights_grid_snapshot"].digest
+            write_statgrid_run_shards(data.assign(pred=data.pred + .25), folder, parts=1)
+            self.page.text_input[0].set_value("3").run()
+            next(b for b in self.page.button if b.label == "Generate offline report").click().run()
+            self.assertEqual(load.call_count, 1)
+            path = self.reports / "Insights" / f"grid-{first}-w3-All-positions.html"
+            self.assertIn(f"StatGrid {folder.name}", path.read_text(encoding="utf-8"))
+            next(b for b in self.page.button if b.label == "Reload selected grid").click().run()
+            self.assertFalse(self.page.exception)
+            self.assertEqual(load.call_count, 2)
+            self.assertNotEqual(self.page.session_state["insights_grid_snapshot"].digest, first)
 
     def test_selected_history_survives_new_current_and_exports_same_values(self):
         old = saved(self.opt, "summary_older.json", -4.25)

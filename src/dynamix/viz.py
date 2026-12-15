@@ -7,6 +7,11 @@ from dataclasses import dataclass
 import pandas as pd
 import plotly.graph_objects as go
 from dynamix.coverage_map import COLORS, STATUSES
+from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS
+
+DEFAULT_WINDOW = 50
+ALL_POSITIONS = "All positions"
+POSITIONS = tuple(f"TS_{i}" for i in range(1, 8))
 
 
 @dataclass
@@ -31,6 +36,25 @@ class Unavailable:
 
 # Each preparation returns its value table and a figure built from that table.
 Builder = Callable[[Mapping], list[Section | Unavailable]]
+
+
+def _coverage_codes(data):
+    events = data["events"]
+    pairs = data["columns"]
+    if (data["version"] != 1 or type(data["planned"]) is not bool or not events or
+            any(type(i) is not int for i in events) or events != sorted(set(events)) or not pairs or
+            any(not isinstance(pair, (list, tuple)) or len(pair) != 2 or
+                not all(isinstance(s, str) and s for s in pair) for pair in pairs) or
+            len(data["codes"]) != len(events) or
+            any(not isinstance(row, str) or len(row) != len(pairs) or
+                set(row) - set("0123456") for row in data["codes"])):
+        raise ValueError("Invalid coverage matrix")
+    columns = pd.MultiIndex.from_tuples([tuple(pair) for pair in pairs], names=["Model", "Position"])
+    if not columns.is_unique:
+        raise ValueError("Duplicate model/position in coverage")
+    return pd.DataFrame([list(row) for row in data["codes"]], index=events, columns=columns)
+
+
 def backtest_coverage(evidence):
     title = "Did the run work?"
     summary = evidence["summary"]
@@ -38,18 +62,15 @@ def backtest_coverage(evidence):
     if not data:
         return [Unavailable(title, summary.get("coverage_unavailable",
                             "Coverage unavailable. This summary has no saved coverage map."))]
-    columns = [f"{model} · {position}" for model, position in data["columns"]]
-    events = data["events"]
-    if (data["version"] != 1 or len(data["codes"]) != len(events) or
-            any(len(row) != len(columns) for row in data["codes"])):
-        raise ValueError("Invalid coverage dimensions")
-    labels = [[STATUSES[int(code)] for code in row] for row in data["codes"]]
-    frame = pd.DataFrame(labels, columns=columns, index=events)
-    values = frame.apply(lambda column: column.map(STATUSES.index)).T
+    codes = _coverage_codes(data)
+    columns = [f"{model} · {position}" for model, position in codes.columns]
+    codes.columns = columns
+    frame = codes.apply(lambda column: column.map(dict(zip("0123456", STATUSES))))
+    values = codes.astype(int).T
     n = len(STATUSES)
     scale = [(offset / n, color) for i, color in enumerate(COLORS) for offset in (i, i + 1)]
     figure = go.Figure(go.Heatmap(
-        x=events, y=columns, z=values.to_numpy().tolist(), text=frame.T.to_numpy().tolist(),
+        x=codes.index.tolist(), y=columns, z=values.to_numpy().tolist(), text=frame.T.to_numpy().tolist(),
         hovertemplate="Event %{x}<br>%{y}<br>%{text}<extra></extra>",
         zmin=-0.5, zmax=n - 0.5, colorscale=scale,
         colorbar=dict(tickvals=list(range(n)), ticktext=STATUSES)))
@@ -63,7 +84,71 @@ def backtest_coverage(evidence):
     return [Section(title, note, frame.rename_axis("Event").reset_index(), figure)]
 
 
-BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),)
+def model_family(model):
+    if model in NAIVE_MODELS:
+        return "Naive"
+    if model in ANALYTIC_MODELS:
+        return "Analytic"
+    if model in ("DynaMix", "PCE"):
+        return model
+    return "Darts" if model in LEGACY_MODELS else "Other models"
+
+
+def hits_over_time(evidence):
+    summary = evidence["summary"]
+    title = "Hits over time"
+    data = summary.get("backtest_coverage")
+    if (summary.get("coverage_unavailable") or "permutation_arm" in (summary.get("grid_fingerprint") or {})
+            or not data):
+        return [Unavailable(title, summary.get("coverage_unavailable") or
+                            "Timeline unavailable for this source. Choose an ordinary saved grid or summary with coverage.")]
+    events = data["events"]
+    cells = _coverage_codes(data)
+    window = evidence.get("window", DEFAULT_WINDOW)
+    position = evidence.get("position", ALL_POSITIONS)
+    if position != ALL_POSITIONS:
+        if position not in cells.columns.get_level_values("Position"):
+            return [Unavailable(title, f"No saved observations for position {position}.")]
+        cells = cells.loc[:, pd.IndexSlice[:, position]]
+    mode = "planned" if data["planned"] else "recorded"
+    scope = " Fold membership only." if summary.get("cross_fold_status") == "fold_component" else ""
+    note = (f"Last {window} {mode} events, including the displayed event. {position}.{scope} "
+            "Each eligible model/position observation counts once. Hit uses half-up rounding; "
+            "near miss means half-up missed and another saved rounding matched. "
+            "A gap means zero eligible observations. Rates can move by chance or with the mix of "
+            "eligible positions. No chance rate is shown here. A higher line does not justify choosing "
+            "a model or rounding.")
+    totals = []
+    for model in cells.columns.get_level_values("Model").unique():
+        group = cells[model]
+        counts = pd.DataFrame({"Hits": group.eq("0").sum(axis=1),
+                               "Near misses": group.eq("1").sum(axis=1),
+                               "Eligible": group.isin(["0", "1", "2"]).sum(axis=1)})
+        counts = counts.rolling(min(window, len(events)), min_periods=1).sum().astype(int)
+        counts.insert(0, "Events in window", [min(i + 1, window) for i in range(len(events))])
+        counts.insert(0, "Model", model)
+        counts.insert(0, "Event", events)
+        counts["Window"] = counts["Events in window"].map(lambda n: "Partial" if n < window else "Full")
+        counts["Family"] = model_family(model)
+        totals.append(counts)
+    panels = []
+    for family, frame in pd.concat(totals, ignore_index=True).groupby("Family", sort=True):
+        for numerator, measure in [("Hits", "Hit rate"), ("Near misses", "Near-miss rate")]:
+            table = frame[["Event", "Family", "Model", "Events in window", "Window", numerator, "Eligible"]].copy()
+            table[measure] = table[numerator].div(table["Eligible"].where(table["Eligible"] > 0))
+            figure = go.Figure()
+            for model, series in table.groupby("Model", sort=False):
+                figure.add_scatter(name=model, x=series.Event.tolist(),
+                                   y=[None if pd.isna(v) else v for v in series[measure]],
+                                   mode="lines+markers", connectgaps=False)
+            figure.update_layout(xaxis_title="Backtest event", yaxis_title=measure,
+                                 yaxis_range=[0, 1], yaxis_tickformat=".0%")
+            panels.append(Section(f"{title} · {family} · {measure}", note, table, figure))
+    return panels
+
+
+BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),
+                                             ("Hits over time", hits_over_time))
 
 
 def prepare(evidence: Mapping) -> list[Section | Unavailable]:
