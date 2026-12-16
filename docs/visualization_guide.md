@@ -38,7 +38,11 @@ Inspect each star era separately under the U15 date-confirmation policy. Unconfi
 
 U16 keeps fixed forecasts and reassigns complete draw outcomes within TRAIN and within EVAL separately. It reruns the optimizer for each assignment. The histogram locates the ordinary strategy's observed edge in EUR among the valid shuffled edges. Its shape shows clustering and tails.
 
-Read the valid and planned replicate counts. The upper tail includes ties at the unrounded observed edge. For a complete control the reported p-value adds one to the upper-tail count and one to the planned replicate count before division. A partial control retains its reasons.
+In **Insights**, choose a saved optimizer summary to see **Luck check** for a matching control. The table gives the same bin edges and shuffle counts as the bars. Bins include their lower edge. The final bin also includes the largest edge. When all edges are equal, one bar records that value. The vertical line marks the observed edge.
+
+Read the valid and planned replicate counts. The upper tail includes ties at the unrounded observed edge. For a complete control the reported p-value adds one to the upper-tail count and one to the planned replicate count before division. The smallest possible value with K shuffles is 1/(K+1). The p-value is per strategy, with no adjustment for examining multiple strategies. A partial control gives the available shuffled counts and reasons. Its p-value is unavailable.
+
+**Reload Luck check** picks up a newer matching control. Report generation uses the same summary and control snapshot as the page. A different control creates a different export. The newest matching control determines what both Insights and Optimize & Score show. The matching count includes readable permutation records with the same experiment identity, including those that fail scientific validation.
 
 ## 6. Rolling positional hits
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import hashlib
 from html import escape
@@ -17,6 +17,7 @@ from plotly.offline import get_plotlyjs
 
 from dynamix import constants, viz
 from dynamix.rounding_comparison import ALL_ERAS, ERAS
+from dynamix.webapp.optimize_results import PermutationEvidence, read_permutation
 
 STAR_TEN_START = "2014-10-10"
 
@@ -28,6 +29,7 @@ class SavedRun:
     summary: dict
     saved_time: float
     is_grid: bool = False
+    permutation: PermutationEvidence | None = None
 
     @property
     def label(self):
@@ -47,6 +49,11 @@ class SavedRun:
             if relationships and relationships[-1] in {"same file", "added draws", "same parsed history"}:
                 notes.append(f"Latest training segment: {relationships[-1]}.")
         return " ".join([*notes, self.grid_input_status()])
+
+    def control_provenance(self):
+        if self.permutation and self.permutation.digest:
+            return f"Permutation control {self.permutation.source} · SHA-256 {self.permutation.digest}"
+        return ""
 
     def grid_input_status(self):
         digest = self.summary.get("input_csv_sha256")
@@ -146,6 +153,10 @@ def discover(reports: Path):
     return runs, problems
 
 
+def attach_permutation(run: SavedRun, directory: Path) -> SavedRun:
+    return replace(run, permutation=read_permutation(directory, run.summary, run.summary["scoreboard"]))
+
+
 def read_grid(reports: Path, name: str):
     from opt.opt_config import OptConfig
     from opt.opt_data import load_statgrid_run
@@ -193,7 +204,8 @@ def prepare_run(run, settings=TimelineSettings()):
         return viz.position_distributions(run.evidence)
     return viz.prepare({"summary": run.summary, "summary_sha256": run.digest,
                         "window": settings.window, "position": settings.position,
-                        "era": settings.era, "verified_star_dates": settings.verified_star_dates})
+                        "era": settings.era, "verified_star_dates": settings.verified_star_dates,
+                        "permutation": run.permutation})
 
 
 EMPTY = "No oversight sections are available for this saved run."
@@ -228,10 +240,13 @@ def render_html(run, sections, settings=TimelineSettings()):
         title = "Your numbers against the exact odds"
         source = "Draw CSV"
         setting = f"Star dates {'confirmed' if run.verified_star_dates else 'unconfirmed'}"
+        control = ""
     else:
         title = "Run insights"
         source = "StatGrid evidence" if run.is_grid else "Summary"
         setting = settings.label()
+        provenance = run.control_provenance()
+        control = f"<p>{escape(provenance)}</p>" if provenance else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>
@@ -242,7 +257,7 @@ th{{background:#e8eef4;position:sticky;top:0}}p{{overflow-wrap:anywhere}}
 @media(max-width:760px){{.pair{{grid-template-columns:minmax(0,1fr)}}}}
 </style>{library}</head><body><h1>{title}</h1><p>{escape(run.label)}</p>
 <p>{source} SHA-256 {run.digest}</p>
-<p>{escape(setting)}</p><p>{escape(run.input_status())}</p>{content}</body></html>"""
+<p>{escape(setting)}</p><p>{escape(run.input_status())}</p>{control}{content}</body></html>"""
 
 
 def write_report(run, sections, reports: Path, settings=TimelineSettings()):
@@ -258,7 +273,10 @@ def write_report(run, sections, reports: Path, settings=TimelineSettings()):
             suffix += "-" + settings.era.replace(" ", "-")
         if settings.verified_star_dates:
             suffix += "-verified-stars"
-        target = directory / f"{'grid' if run.is_grid else 'run'}-{run.digest}{suffix}.html"
+        identity = run.digest
+        if run.permutation and run.permutation.digest:
+            identity = hashlib.sha256(f"{run.digest}:{run.permutation.digest}".encode()).hexdigest()
+        target = directory / f"{'grid' if run.is_grid else 'run'}-{identity}{suffix}.html"
     html = render_html(run, sections, settings)
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         temporary = Path(stream.name)
@@ -287,7 +305,8 @@ def main():
         if args.draw_csv is not None:
             run = read_draw_history(args.draw_csv, args.draw_csv.read_bytes(), verified_star_dates=args.verified_star_dates)
         else:
-            run = read_run(args.summary) if args.summary is not None else read_grid(reports, args.grid)
+            run = (attach_permutation(read_run(args.summary), args.summary.parent) if args.summary is not None
+                   else read_grid(reports, args.grid))
         print(write_report(run, prepare_run(run, settings), reports, settings))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Report unavailable ({type(exc).__name__}): {exc}\n")

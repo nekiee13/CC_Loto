@@ -761,8 +761,16 @@ def page_insights() -> None:
                                 index=options.index(previous.digest) if previous else 0,
                                 key="insights_selected")
         run = runs[selected]
+        refresh = run.summary.get("permutation_experiment_identity") and st.button("Reload Luck check")
+        if previous is not None and previous.digest == run.digest and previous.permutation is not None and not refresh:
+            run = previous
+        else:
+            run = insights_report.attach_permutation(run, reports / "Optimization")
         st.session_state.insights_snapshot = run
         st.text(f"Summary SHA-256 {run.digest}")
+        provenance = run.control_provenance()
+        if provenance:
+            st.text(provenance)
     st.text(run.input_status())
     window = st.text_input("Timeline window (events)", str(viz.DEFAULT_WINDOW))
     position = st.selectbox("Timeline and rounding position", (viz.ALL_POSITIONS, *viz.POSITIONS))

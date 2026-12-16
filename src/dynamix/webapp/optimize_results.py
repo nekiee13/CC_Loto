@@ -12,6 +12,7 @@ Pure and Streamlit-free. Missing / malformed files degrade to an empty view inst
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from dataclasses import dataclass, field
@@ -112,73 +113,107 @@ def _f(v: Any) -> Optional[float]:
         return None
 
 
-def _permutation_evidence(directory, data, scoreboard):
+@dataclass(frozen=True)
+class PermutationEvidence:
+    rows: dict
+    status: str
+    source: str | None = None
+    digest: str | None = None
+
+
+def _finite_edge(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def _permutation_rows(payload, data, scoreboard):
+    if payload["experiment"].get("comparator_version") != data.get("comparator_version"):
+        raise ValueError("incompatible comparator version")
+    master_seed = payload["master_seed"]
+    if type(master_seed) is not int:
+        raise ValueError("invalid permutation seed")
+    k = payload["replicates"]
+    rows = payload["scoreboard"]
+    expected = {s for s, m in scoreboard.items() if m.get("role") != "descriptive_control"}
+    if type(k) is not int or k < 1 or not expected.issubset(rows):
+        raise ValueError("invalid strategy coverage or replicate count")
+    for strategy in expected:
+        row = rows[strategy]
+        obs = row["observed_edge_eur"]
+        observed = row["observed"]
+        if observed["status"] == "valid":
+            if not _finite_edge(obs) or observed["edge_eur"] != obs or _f(scoreboard[strategy].get("edge_eur")) != obs:
+                raise ValueError("observed edge mismatch")
+        elif observed["status"] not in ("failed", "unavailable") or obs is not None or observed["edge_eur"] is not None:
+            raise ValueError("invalid observed comparison")
+        trials = row["shuffled"]
+        valid = [trial["edge_eur"] for trial in trials if trial["status"] == "valid"]
+        failed = sum(trial["status"] == "failed" for trial in trials)
+        unavailable = sum(trial["status"] == "unavailable" for trial in trials)
+        if (len(trials) != k or row["planned"] != k or len(valid) != row["valid"]
+                or failed != row["failed"] or unavailable != row["unavailable"]
+                or len(valid) + failed + unavailable != k):
+            raise ValueError("inconsistent comparison counts")
+        if any(not _finite_edge(edge) for edge in valid):
+            raise ValueError("invalid shuffled edge")
+        tail = sum(edge >= obs for edge in valid) if obs is not None else None
+        ties = valid.count(obs) if obs is not None else None
+        if row["tail_count"] != tail or row["tie_count"] != ties:
+            raise ValueError("invalid upper-tail counts")
+        complete = len(valid) == k and observed["status"] == "valid"
+        p = row["permutation_p"]
+        if complete:
+            if row["status"] != "complete" or not _finite_edge(p) or p != (1 + tail) / (1 + k):
+                raise ValueError("invalid permutation result")
+        elif row["status"] != "incomplete" or p is not None:
+            raise ValueError("incomplete comparison")
+    caption = (f"Master seed {master_seed}. Whole draws shuffled independently within TRAIN and EVAL. Planned {k} per strategy. "
+               "The upper-tail p-value counts shuffled edges at least as large as observed, "
+               "including the observed comparison once. Blank p-values indicate incomplete comparisons.")
+    return {strategy: rows[strategy] for strategy in sorted(expected)}, caption
+
+
+def read_permutation(directory: Path, data: dict, scoreboard: dict) -> PermutationEvidence:
+    """Capture the newest matching control. Older matches contribute only to the count."""
+    fingerprint = data.get("grid_fingerprint")
+    if isinstance(fingerprint, dict) and "permutation_arm" in fingerprint:
+        return PermutationEvidence({}, "Permutation evidence requires an ordinary optimizer summary.")
     identity = data.get("permutation_experiment_identity")
     if not identity:
-        return {}, "Permutation evidence unavailable for this historical or resumed summary."
-    paths = sorted(directory.glob("control_*.json"), key=lambda p: (p.stat().st_mtime_ns, p.name), reverse=True)
+        return PermutationEvidence({}, "Permutation evidence unavailable for this historical or resumed summary.")
+    paths = []
     unreadable = False
+    for path in directory.glob("control_*.json"):
+        try:
+            paths.append((path.stat().st_mtime_ns, path.name, path))
+        except OSError:
+            unreadable = True
     matching = 0
     selected = None
-    for path in paths:
-        matched = False
+    for _, name, path in sorted(paths, reverse=True):
         try:
-            report = json.loads(path.read_text(encoding="utf-8"))
+            raw = path.read_bytes()
+            report = json.loads(raw)
             payload = report["scientific"]
             if report["control"] != "permutation" or payload["experiment"]["identity"] != identity:
                 continue
-            matched = True
-            matching += 1
-            if payload["experiment"].get("comparator_version") != data.get("comparator_version"):
-                raise ValueError("incompatible comparator version")
-            if selected is not None:
-                continue
-            master_seed = payload["master_seed"]
-            if type(master_seed) is not int:
-                raise ValueError("invalid permutation seed")
-            k = payload["replicates"]
-            rows = payload["scoreboard"]
-            expected = {s for s, m in scoreboard.items() if m.get("role") != "descriptive_control"}
-            if type(k) is not int or k < 1 or not expected.issubset(rows):
-                raise ValueError("invalid strategy coverage or replicate count")
-            for s in expected:
-                row = rows[s]
-                obs = row["observed_edge_eur"]
-                if obs is not None and _f(scoreboard[s].get("edge_eur")) != obs:
-                    raise ValueError("observed edge mismatch")
-                trials = row["shuffled"]
-                valid = [trial["edge_eur"] for trial in trials if trial["status"] == "valid"]
-                failed = sum(trial["status"] == "failed" for trial in trials)
-                unavailable = sum(trial["status"] == "unavailable" for trial in trials)
-                if (len(trials) != k or row["planned"] != k or len(valid) != row["valid"]
-                        or failed != row["failed"] or unavailable != row["unavailable"]
-                        or len(valid) + failed + unavailable != k):
-                    raise ValueError("inconsistent comparison counts")
-                complete = len(valid) == k and row["observed"]["status"] == "valid"
-                if complete:
-                    if _f(obs) is None or any(_f(v) is None for v in valid):
-                        raise ValueError("invalid edge")
-                    tail = sum(v >= obs for v in valid)
-                    if (row["tail_count"] != tail or row["tie_count"] != valid.count(obs)
-                            or row["permutation_p"] != (1 + tail) / (1 + k)):
-                        raise ValueError("invalid permutation result")
-                elif row["permutation_p"] is not None:
-                    raise ValueError("incomplete comparison")
-            selected = rows, (f"Master seed {master_seed}. Whole draws shuffled independently within TRAIN and EVAL. Planned {k} per strategy. "
-                          "The upper-tail p-value counts shuffled edges at least as large as observed, "
-                          "including the observed comparison once. Blank p-values indicate incomplete comparisons.")
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            if matched:
-                selected = {}, "Matching permutation evidence is invalid."
             unreadable = True
-    if selected is not None:
-        rows, caption = selected
-        return rows, f"Matching controls: {matching}. Showing newest. {caption}"
+            continue
+        matching += 1
+        if selected is None:
+            selected = payload, name, hashlib.sha256(raw).hexdigest()
+    if selected:
+        payload, name, digest = selected
+        try:
+            rows, caption = _permutation_rows(payload, data, scoreboard)
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+            rows, caption = {}, "Matching permutation evidence is invalid."
+        return PermutationEvidence(rows, f"Matching controls: {matching}. Showing newest. {caption}", name, digest)
     if unreadable:
-        return {}, "Permutation evidence is unreadable or has no matching identity."
+        return PermutationEvidence({}, "Permutation evidence is unreadable or has no matching identity.")
     if paths:
-        return {}, "Available permutation controls belong to other grids, settings or product versions."
-    return {}, "No permutation control has been published for this summary."
+        return PermutationEvidence({}, "Available permutation controls belong to other grids, settings or product versions.")
+    return PermutationEvidence({}, "No permutation control has been published for this summary.")
 
 
 def load_summary(path: Path) -> SummaryView:
@@ -200,7 +235,7 @@ def load_summary(path: Path) -> SummaryView:
     if not isinstance(baseline, dict):
         baseline = {}
 
-    permutation, status = _permutation_evidence(path.parent, data, scoreboard)
+    control = read_permutation(path.parent, data, scoreboard)
     return SummaryView(
         ok=True,
         error=None,
@@ -209,8 +244,8 @@ def load_summary(path: Path) -> SummaryView:
         grid_run_id=data.get("grid_run_id"),
         scoreboard=scoreboard,
         baseline=baseline,
-        permutation_rows=permutation,
-        permutation_status=status,
+        permutation_rows=control.rows,
+        permutation_status=control.status,
         raw=data,
     )
 

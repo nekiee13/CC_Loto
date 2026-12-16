@@ -51,9 +51,13 @@ class InsightsPage(unittest.TestCase):
                         encoding="utf-8")
         self.open()
         self.assertTrue(any("Mixed draw data" in item.value for item in self.page.text))
+        missing_control = "Permutation evidence unavailable for this historical or resumed summary."
+        self.assertIn(missing_control, [item.value for item in self.page.info])
         self.page.button[0].click().run()
         report, = (self.reports / "Insights").glob("*.html")
-        self.assertIn("Mixed draw data", report.read_text(encoding="utf-8"))
+        html = report.read_text(encoding="utf-8")
+        self.assertIn("Mixed draw data", html)
+        self.assertIn(missing_control, html)
 
     def test_realistic_coverage_map_page_and_report(self):
         events = list(range(198, 598))
@@ -230,6 +234,38 @@ class InsightsPage(unittest.TestCase):
         self.assertIn("<td>40</td>", html)
         self.assertIn("<td>16.0</td>", html)
         self.assertIn(viz.EQUITY_GUIDE, html)
+
+    def test_luck_check_snapshot_stays_with_selected_summary(self):
+        from opt.opt_permutation import summarize
+        from tests.contract.test_insights_permutation import control, fixture, valid
+
+        summary = fixture(self.opt)
+        original_bytes = summary.read_bytes()
+        stamp = 1_700_000_000_000_000_000
+        control(self.opt, "control_first.json", stamp)
+        self.open()
+        first_spec = json.loads(self.page.get("plotly_chart")[0].proto.spec)
+        self.assertEqual(first_spec["data"][0]["y"], [2, 2])
+        self.assertEqual(first_spec["layout"]["shapes"][0]["x0"], 10)
+        self.assertEqual(self.page.dataframe[0].value["Shuffles"].tolist(), ["2", "2"])
+        self.assertTrue(any("Permutation p = 0.6" in item.value for item in self.page.text))
+
+        newer = summarize(valid(10), [valid(-5), valid(0), valid(0), valid(0)])
+        control(self.opt, "control_second.json", stamp + 100_000_000, row=newer)
+        self.page.text_input[0].set_value("2").run()
+        self.assertTrue(any("Permutation p = 0.6" in item.value for item in self.page.text))
+        next(button for button in self.page.button if button.label == "Generate offline report").click().run()
+        first, = (self.reports / "Insights").glob("*.html")
+        html = first.read_text(encoding="utf-8")
+        self.assertIn("control_first.json", html)
+        self.assertIn("Permutation p = 0.6", html)
+        next(button for button in self.page.button if button.label == "Reload Luck check").click().run()
+        self.assertTrue(any("Permutation p = 0.2" in item.value for item in self.page.text))
+        next(button for button in self.page.button if button.label == "Generate offline report").click().run()
+        second, = set((self.reports / "Insights").glob("*.html")) - {first}
+        self.assertIn("control_second.json", second.read_text(encoding="utf-8"))
+        self.assertEqual(first.read_text(encoding="utf-8"), html)
+        self.assertEqual(summary.read_bytes(), original_bytes)
 
     def test_selected_grid_snapshot_survives_replacement_until_explicit_reload(self):
         from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards

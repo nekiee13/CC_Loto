@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from math import isclose, isfinite
+from math import ceil, isclose, isfinite, sqrt
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from dynamix.coverage_map import COLORS, STATUSES
@@ -323,10 +324,63 @@ def equity_curves(evidence):
     return sections or [Unavailable(title, "No saved strategy equity paths.")]
 
 
+def permutation_histograms(evidence):
+    title = "Luck check"
+    control = evidence.get("permutation")
+    if control is None:
+        return [Unavailable(title, "Choose an ordinary saved optimizer summary for the matching permutation control.")]
+    if not control.rows:
+        return [Unavailable(title, control.status)]
+    sections = []
+    ordinary = {name for name, row in evidence["summary"]["scoreboard"].items()
+                if row.get("role") != "descriptive_control"}
+    for strategy in sorted(ordinary & control.rows.keys()):
+        row = control.rows[strategy]
+        name = f"{title} · {strategy}"
+        edges = [trial["edge_eur"] for trial in row["shuffled"] if trial["status"] == "valid"]
+        planned = row["planned"]
+        p = row["permutation_p"] if row["status"] == "complete" else None
+        result = f"Permutation p = {p}" if p is not None else "Permutation p unavailable"
+        count_note = (f"{len(edges)} of {planned} shuffles valid. "
+                      f"{row['failed']} failed, {row['unavailable']} unavailable. {result}.")
+        reasons = sorted({trial["reason"] for trial in [row["observed"], *row["shuffled"]]
+                          if trial["status"] != "valid" and trial.get("reason")})
+        if reasons:
+            count_note += " Recorded reasons: " + ", ".join(reasons) + "."
+        if not edges:
+            sections.append(Unavailable(name, count_note + " No valid shuffled edges to plot."))
+            continue
+        if min(edges) == max(edges):
+            limits = [edges[0], edges[0]]
+            counts = [len(edges)]
+        else:
+            counts, limits = np.histogram(edges, bins=min(40, ceil(sqrt(len(edges)))))
+        frame = pd.DataFrame({"Lower edge EUR": limits[:-1], "Upper edge EUR": limits[1:], "Shuffles": counts})
+        frame["Upper edge included"] = [False] * (len(frame) - 1) + [True]
+        low, high = frame["Lower edge EUR"], frame["Upper edge EUR"]
+        fig = go.Figure(go.Bar(x=(low / 2 + high / 2).tolist(), y=frame["Shuffles"].tolist(),
+                               width=(high - low).tolist() if min(edges) != max(edges) else None,
+                               customdata=frame[["Lower edge EUR", "Upper edge EUR", "Upper edge included"]].values.tolist(),
+                               hovertemplate="Lower edge %{customdata[0]} EUR<br>Upper edge %{customdata[1]} EUR"
+                                             "<br>Upper edge included %{customdata[2]}<br>Shuffles %{y}<extra></extra>"))
+        observed = row["observed_edge_eur"]
+        if observed is not None:
+            fig.add_vline(x=observed, line_color="#b54d36", annotation_text=f"Observed {observed} EUR · {result}")
+            count_note += (f" Observed edge {observed} EUR. {row['tail_count']} shuffled edges reached or exceeded it. "
+                           f"Of those, {row['tie_count']} tied.")
+        note = (f"{count_note} Smallest possible p at K={planned} for a complete control is {1 / (planned + 1)}. "
+                "The p-value is per strategy, with no adjustment for examining several strategies. "
+                "Whole draw outcomes were shuffled within TRAIN and EVAL separately against fixed forecasts.")
+        fig.update_layout(xaxis_title="Shuffled edge EUR", yaxis_title="Shuffles", bargap=0)
+        sections.append(Section(name, note, frame, fig))
+    return sections or [Unavailable(title, control.status)]
+
+
 BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),
                                              ("Hits over time", hits_over_time),
                                              ("Comparing the roundings", comparing_roundings),
-                                             ("Money over time", equity_curves))
+                                             ("Money over time", equity_curves),
+                                             ("Luck check", permutation_histograms))
 
 
 def prepare(evidence: Mapping) -> list[Section | Unavailable]:
