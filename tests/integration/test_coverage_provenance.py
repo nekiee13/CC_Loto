@@ -100,6 +100,7 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
         optimize("--train-end-step", "6")
         ordinary = json.loads((optimization / "summary_current.json").read_bytes())
         self.assertEqual(ordinary["input_csv_sha256"], digest)
+        self.assertEqual(ordinary["equity"]["events"], ordinary["slice"]["eval_steps_dataset_index"])
         self.assertEqual(ordinary["training_segments"], history)
         coverage = ordinary["backtest_coverage"]
         self.assertTrue(coverage["planned"])
@@ -109,6 +110,7 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
         resumed = json.loads((optimization / "summary_current.json").read_bytes())
         self.assertEqual(resumed["backtest_coverage"], coverage)
         self.assertEqual(resumed["scoreboard"], ordinary["scoreboard"])
+        self.assertEqual(resumed["equity"], ordinary["equity"])
 
         optimize("--validation", "walk-forward", "--fold-train-size", "6", "--fold-eval-size", "4")
         fold, = (optimization / "WalkForward").rglob("summary_current.json")
@@ -129,6 +131,7 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
         optimize("--train-end-step", "6", "--resume", "latest")
         stale = json.loads((optimization / "summary_current.json").read_bytes())
         self.assertNotIn("backtest_coverage", stale)
+        self.assertNotIn("equity", stale)
         self.assertIn("no matching full grid", stale["coverage_unavailable"])
         self.assertEqual(stale["scoreboard"], ordinary["scoreboard"])
         optimize("--train-end-step", "6")

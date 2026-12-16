@@ -211,6 +211,26 @@ class InsightsPage(unittest.TestCase):
         self.assertEqual(len(self.page.get("plotly_chart")), 5)
         self.assertEqual(csv.read_bytes(), updated)
 
+    def test_equity_page_and_history_report_share_values(self):
+        from tests.contract.test_insights_equity import EVENTS, fixture
+        summary, _ = fixture()
+        path = self.opt / "summary_synthetic_equity.json"
+        path.write_text(json.dumps(summary), encoding="utf-8")
+        self.open()
+        self.assertFalse(self.page.exception)
+        table = self.page.dataframe[0].value
+        spec = json.loads(self.page.get("plotly_chart")[0].proto.spec)["data"]
+        self.assertEqual(spec[2]["x"], EVENTS)
+        self.assertEqual(spec[2]["y"], list(map(float, table["Cumulative net EUR"])))
+        self.assertEqual(spec[0]["y"], list(map(float, table["Random p5 EUR"])))
+        self.assertEqual(table["Cumulative ticket cost EUR"].tolist(), ["4.0", "8.0", "12.0", "16.0"])
+        self.page.button[0].click().run()
+        target, = (self.reports / "Insights").glob("*.html")
+        html = target.read_text(encoding="utf-8")
+        self.assertIn("<td>40</td>", html)
+        self.assertIn("<td>16.0</td>", html)
+        self.assertIn(viz.EQUITY_GUIDE, html)
+
     def test_selected_grid_snapshot_survives_replacement_until_explicit_reload(self):
         from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
         folder = self.reports / "Exports/StatGrid/synthetic-independent"

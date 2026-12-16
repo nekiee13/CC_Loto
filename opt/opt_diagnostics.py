@@ -183,6 +183,32 @@ def write_calibration_current_and_history(cfg: OptConfig, opt_run_id: str, grid_
 
     return cal
 
+
+def equity_evidence(diag_df, scoreboard, events, ticket_cost, band):
+    """Snapshot EVAL observations in planned order before diagnostics can be replaced."""
+    strategies = {}
+    for strategy, metrics in scoreboard.items():
+        if strategy in ("naive_greedy", "analytic_reference"):
+            continue
+        rows = diag_df.loc[diag_df["optimizer"] == strategy]
+        if (metrics.get("sample_status") != "valid" or "tickets_count" not in rows or len(rows) != len(events)
+                or set(rows.dataset_index) != set(events)):
+            strategies[strategy] = {"reason": "Incomplete or invalid EVAL observations."}
+            continue
+        aligned = rows.set_index("dataset_index").loc[events]
+        net = pd.to_numeric(aligned["profit"], errors="coerce")
+        tickets = pd.to_numeric(aligned["tickets_count"], errors="coerce")
+        cost = tickets * ticket_cost
+        if (not np.isfinite(net).all() or not np.isfinite(cost).all()
+                or not tickets.ge(0).all() or not tickets.mod(1).eq(0).all()
+                or not np.isclose(net.sum(), metrics["net_eur"], rtol=1e-12, atol=1e-9)
+                or int(tickets.sum()) != metrics["actual_tickets"]):
+            strategies[strategy] = {"reason": "EVAL profit or ticket counts do not match the saved scoreboard."}
+            continue
+        strategies[strategy] = dict(net=net.tolist(), cost=cost.cumsum().tolist())
+    return dict(version=1, events=events, strategies=strategies, band=band)
+
+
 def write_final_summary(
     cfg: OptConfig,
     opt_run_id: str,
@@ -200,6 +226,7 @@ def write_final_summary(
     experiment_identity: str | None = None,
     analytic_control: Dict[str, Any] | None = None,
     coverage_evidence: Dict[str, Any] | None = None,
+    equity_band: Dict[str, Any] | None = None,
 ) -> Dict[str, Dict[str, Any]]:
     # Honest EV/ROI + calibration scoreboard (E1.4): per-strategy verdict vs. random control.
     scoreboard = build_strategy_scoreboard(
@@ -307,6 +334,9 @@ def write_final_summary(
         summary["permutation_experiment_identity"] = experiment_identity
     if coverage_evidence:
         summary.update(coverage_evidence)
+    if equity_band is not None:
+        summary["equity"] = equity_evidence(diag_df, scoreboard, slice_info["eval_steps_dataset_index"],
+                                           cfg.ticket_cost_eur, equity_band)
     if seed_sensitivity is not None:
         summary["seed_sensitivity"] = seed_sensitivity
     out = cfg.opt_dir / "summary_current.json"

@@ -22,7 +22,11 @@ Select the run first. Within a section, match the chart's draw, position, strate
 
 Follow cumulative winnings minus ticket costs in EVAL order. A portfolio gaining EUR 10 on each of four draws and one gaining EUR 40 only on the last draw both finish at EUR 40. Their paths show different concentrations of returns.
 
-The random comparison uses equal-budget portfolios evaluated against the same outcomes. At each draw the lower and upper boundaries are the fifth and ninety-fifth percentiles of the random portfolios' cumulative net EUR at that step. This describes the central 90% pointwise range. A crossing, including a sustained crossing, has no calibrated sequential significance level. Final totals across seeds alone cannot identify earlier boundaries.
+On **Insights**, open a saved optimizer result and find **Money over time** for the strategy. The chart and table follow the same EVAL events. The horizontal zero line marks break-even. The table gives net EUR for each draw and cumulative net and ticket cost. A matched rule-only portfolio appears as a separate reference line when the run measured it under the same conditions.
+
+The random comparison uses equal-budget portfolios evaluated against the same outcomes. At each draw the lower and upper boundaries are the fifth and ninety-fifth percentiles of the random portfolios' cumulative net EUR at that step. This describes the central 90% pointwise range. Small seed populations give a coarse reference because each boundary depends on a few extreme paths at that draw. With one seed, both boundaries follow that seed's path. A crossing, including a sustained crossing, has no calibrated sequential significance level.
+
+A saved result needs ordered EVAL equity observations. Earlier summaries containing only final seed totals have no band to display. A strategy with fewer tickets keeps its realized path when the observations are complete. Its comparison band requires matched spending. A walk-forward fold report shows that fold's EVAL events.
 
 ## 4. Observed and fair positional distributions
 

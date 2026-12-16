@@ -203,7 +203,10 @@ def render_html(run, sections, settings=TimelineSettings()):
     body = []
     has_figures = False
     for index, section in enumerate(sections):
-        title = f"<h2>{escape(section.title)}</h2>"
+        heading = escape(section.title)
+        if isinstance(section, viz.Section) and section.guide:
+            heading = f'<a href="{escape(section.guide, quote=True)}">{heading}</a>'
+        title = f"<h2>{heading}</h2>"
         if isinstance(section, viz.Unavailable):
             body.append(f"<section>{title}<p>{escape(section.reason)}</p></section>")
             continue

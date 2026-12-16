@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from math import isclose, isfinite
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -12,6 +13,8 @@ from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS
 DEFAULT_WINDOW = 50
 ALL_POSITIONS = "All positions"
 POSITIONS = tuple(f"TS_{i}" for i in range(1, 8))
+EQUITY_GUIDE = ("https://github.com/nekiee13/CC_Loto/blob/main/docs/visualization_guide.md"
+                "#3-equity-and-the-pointwise-random-band")
 
 
 @dataclass
@@ -20,6 +23,7 @@ class Section:
     evidence: str
     frame: pd.DataFrame
     figure: go.Figure
+    guide: str | None = None
 
     def display_table(self):
         """Use identical, round-trippable numeric text on both surfaces."""
@@ -223,9 +227,106 @@ def position_distributions(evidence):
     return sections
 
 
+def _saved_values(values, events):
+    if len(values) != len(events) or not all(type(v) in (float, int) and isfinite(v) for v in values):
+        raise ValueError("Invalid saved equity values")
+    return values
+
+
+def _equity_frame(saved, summary, strategy, events):
+    values = saved["strategies"][strategy]
+    metrics = summary["scoreboard"][strategy]
+    if values.get("reason"):
+        raise ValueError(values["reason"])
+    frame = pd.DataFrame({"Event": events, "Net EUR": _saved_values(values["net"], events),
+                          "Cumulative ticket cost EUR": _saved_values(values["cost"], events)})
+    frame["Cumulative net EUR"] = frame["Net EUR"].cumsum()
+    if (metrics["sample_status"] != "valid" or
+            not isclose(frame["Cumulative net EUR"].iloc[-1], metrics["net_eur"], rel_tol=1e-12, abs_tol=1e-9)):
+        raise ValueError("Saved equity does not match the strategy scoreboard.")
+    band = saved["band"]
+    distribution = summary.get("baseline_distribution") or {}
+    note = "Random band unavailable for the saved EVAL observations."
+    if metrics["exposure"] != "matched":
+        note = "Random band unavailable because ticket exposure differs or is unknown."
+    elif band:
+        lower = _saved_values(band["p5"], events)
+        upper = _saved_values(band["p95"], events)
+        seeds = band["seeds"]
+        if (band["events"] == events and band["first_seed"] == 0
+                and type(seeds) is int and seeds > 0 and seeds == distribution.get("n_seeds")
+                and band["tickets_per_draw"] == metrics["control_tickets_per_draw"]
+                and all(a <= b for a, b in zip(lower, upper))
+                and isclose(lower[-1], distribution["p5"], rel_tol=1e-12, abs_tol=1e-9)
+                and isclose(upper[-1], distribution["p95"], rel_tol=1e-12, abs_tol=1e-9)):
+            frame["Random p5 EUR"] = lower
+            frame["Random p95 EUR"] = upper
+            frame["Random seeds"] = seeds
+            if seeds == 1:
+                note = "Random band: both boundaries follow the single seed's path."
+            else:
+                note = (f"Random band: 5th to 95th percentile across {seeds} seeds. "
+                        "Each percentile is computed at one draw. Small seed counts give a coarse reference.")
+    reference = summary["scoreboard"].get("analytic_reference", {})
+    if (metrics.get("analytic_comparison") in ("higher", "tied", "lower") and reference.get("status") == "measured"
+            and reference.get("exposure") == "matched" and reference.get("eval_draw_ids") == events):
+        draws = reference["draws"]
+        if [row["dataset_index"] for row in draws] == events:
+            path = pd.Series(_saved_values([row["net_eur"] for row in draws], events)).cumsum()
+            if isclose(path.iloc[-1], reference["net_eur"], rel_tol=1e-12, abs_tol=1e-9):
+                frame["Rule-only cumulative net EUR"] = path
+    return frame, note
+
+
+def equity_curves(evidence):
+    title = "Money over time"
+    summary = evidence["summary"]
+    if "permutation_arm" in (summary.get("grid_fingerprint") or {}):
+        return [Unavailable(title, "Permutation experiment arm.")]
+    if summary.get("coverage_unavailable"):
+        return [Unavailable(title, summary["coverage_unavailable"])]
+    saved = summary.get("equity")
+    if not saved:
+        return [Unavailable(title, "No saved EVAL equity paths. Final seed totals cannot recover the random band.")]
+    events = saved["events"]
+    if (saved["version"] != 1 or not events or any(type(event) is not int for event in events)
+            or len(set(events)) != len(events) or events != summary["slice"]["eval_steps_dataset_index"]):
+        return [Unavailable(title, "Saved equity does not match the EVAL draw IDs.")]
+    sections = []
+    for strategy in sorted(summary["scoreboard"].keys() - {"naive_greedy", "analytic_reference"}):
+        name = f"{title} · {strategy}"
+        try:
+            frame, note = _equity_frame(saved, summary, strategy, events)
+        except (ValueError, KeyError, TypeError) as exc:
+            reason = str(exc) if isinstance(exc, ValueError) else "Missing or malformed saved EVAL observations."
+            sections.append(Unavailable(name, reason))
+            continue
+        fig = go.Figure()
+        if "Random seeds" in frame:
+            fig.add_scatter(x=events, y=frame["Random p5 EUR"].tolist(), name="Random p5", mode="lines",
+                            line={"width": 1, "color": "#89b2cd"})
+            fig.add_scatter(x=events, y=frame["Random p95 EUR"].tolist(), name="Random p95", mode="lines",
+                            fill="tonexty", fillcolor="rgba(137,178,205,0.28)",
+                            line={"width": 1, "color": "#89b2cd"})
+        fig.add_scatter(x=events, y=frame["Cumulative net EUR"].tolist(), name=strategy, mode="lines+markers",
+                        customdata=frame["Cumulative ticket cost EUR"].tolist(),
+                        hovertemplate="Event %{x}<br>Net EUR %{y:.2f}<br>Ticket cost EUR %{customdata:.2f}")
+        if "Rule-only cumulative net EUR" in frame:
+            fig.add_scatter(x=events, y=frame["Rule-only cumulative net EUR"].tolist(),
+                            name="Rule-only reference", mode="lines+markers")
+        fig.add_hline(y=0, line_dash="dot", line_color="#667387")
+        fig.update_layout(xaxis_title="EVAL event", yaxis_title="Cumulative net EUR")
+        scope = " Fold EVAL only." if summary.get("cross_fold_status") == "fold_component" else ""
+        sections.append(Section(name, note + scope + " The zero line marks break-even. "
+                                "Band crossings are descriptive and have no sequential significance level.",
+                                frame, fig, guide=EQUITY_GUIDE))
+    return sections or [Unavailable(title, "No saved strategy equity paths.")]
+
+
 BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),
                                              ("Hits over time", hits_over_time),
-                                             ("Comparing the roundings", comparing_roundings))
+                                             ("Comparing the roundings", comparing_roundings),
+                                             ("Money over time", equity_curves))
 
 
 def prepare(evidence: Mapping) -> list[Section | Unavailable]:

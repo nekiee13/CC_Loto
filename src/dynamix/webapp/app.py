@@ -787,7 +787,10 @@ def _render_insights_report(run, reports, settings=None) -> None:
     if not sections:
         st.info(insights_report.EMPTY)
     for section_index, section in enumerate(sections):
-        st.subheader(section.title)
+        if isinstance(section, viz.Section) and section.guide:
+            st.subheader(f"[{section.title}]({section.guide})")
+        else:
+            st.subheader(section.title)
         if isinstance(section, viz.Unavailable):
             st.info(section.reason)
             continue

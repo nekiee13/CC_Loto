@@ -676,7 +676,9 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     # Final summary
     log.info("[OPT] Writing final summary...")
     t_sum = time.monotonic()
-    distribution = baseline_distribution(cfg, value_pools, eval_truth=eval_truth)
+    include_equity = "permutation_arm" not in grid_fp and "coverage_unavailable" not in coverage
+    distribution = baseline_distribution(cfg, value_pools, eval_truth=eval_truth, include_equity=include_equity)
+    equity_band = distribution.pop("equity_band", None)
     from opt.opt_seed_check import replay_slice, summarize_seed_check
     replicas = {}
     if getattr(cfg, "seed_check", None) is not None:
@@ -691,7 +693,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
         baseline=baseline, distribution=distribution, control_seed=int(cfg.seed), seed_sensitivity=seed_summary,
         naive_control=naive_control, experiment_identity=experiment_identity,
         analytic_control=analytic_reference(cfg, grid, eval_truth),
-        coverage_evidence=coverage,
+        coverage_evidence=coverage, equity_band=equity_band,
     )
     log.info(f"[OPT] Final summary done (elapsed={_fmt_hms(time.monotonic() - t_sum)})")
 
