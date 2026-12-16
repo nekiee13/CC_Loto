@@ -180,6 +180,37 @@ class InsightsPage(unittest.TestCase):
         report, = (self.reports / "Insights").glob("*verified-stars.html")
         self.assertIn(f"<td>{table['Expected hits'].iloc[0]}</td>", report.read_text(encoding="utf-8"))
 
+    def test_draw_history_report_stays_on_selected_snapshot(self):
+        import hashlib
+        from tests.contract.test_insights_positions import HISTORY
+        csv = self.root / "synthetic-draws.csv"
+        csv.write_bytes(HISTORY)
+        original_digest = hashlib.sha256(HISTORY).hexdigest()
+        self.open()
+        self.page.radio[0].set_value("Draw CSV").run()
+        self.assertFalse(self.page.get("plotly_chart"))
+        self.page.text_input[0].set_value(str(csv)).run()
+        self.page.button[0].click().run()
+        self.assertFalse(self.page.exception)
+        self.assertEqual(len(self.page.get("plotly_chart")), 5)
+        self.assertEqual(self.page.dataframe[0].value["Count"].iloc[0], "1")
+        self.page.checkbox[0].check().run()
+        self.assertEqual(len(self.page.get("plotly_chart")), 9)
+
+        updated = HISTORY.replace(b"1,2,3,4,5,7,8", b"2,3,4,5,6,7,8")
+        csv.write_bytes(updated)
+        self.page.button[1].click().run()
+        self.assertEqual(self.page.dataframe[0].value["Count"].iloc[0], "1")
+        self.assertTrue(any(original_digest in item.value for item in self.page.text))
+        target, = (self.reports / "Insights").glob(f"draws-{original_digest}-*.html")
+        self.assertIn("<td>0.2</td>", target.read_text(encoding="utf-8"))
+
+        self.page.button[0].click().run()
+        self.assertFalse(self.page.exception)
+        self.assertEqual(self.page.dataframe[0].value["Count"].iloc[0], "0")
+        self.assertEqual(len(self.page.get("plotly_chart")), 5)
+        self.assertEqual(csv.read_bytes(), updated)
+
     def test_selected_grid_snapshot_survives_replacement_until_explicit_reload(self):
         from tests._builders import SyntheticGridSpec, make_synthetic_statgrid, write_statgrid_run_shards
         folder = self.reports / "Exports/StatGrid/synthetic-independent"

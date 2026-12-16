@@ -80,6 +80,20 @@ python -m dynamix.insights_report --grid synthetic-roundings --position TS_6 --e
 
 An older summary without per-rule evidence offers the explicit StatGrid route. A fold summary uses only its own events. With 400 synthetic events, eight models and seven positions, the 156,800 expanded rows took 2.268 seconds to summarize including coverage. The per-rule field added 167,239 bytes to the test's JSON serialization. AppTest navigation and server rendering took 1.040 seconds. The report action, including a page rerender, took 1.648 seconds and produced 6,944,957 bytes.
 
-## 9. Reading the views together
+## 9. Your numbers against the exact odds
+
+On **Insights**, choose **Draw CSV**, enter the draw file and select **Load draw CSV**. The report names the source, dates, number of draws and SHA-256. Select **Reload draw CSV** to include edits to that file. **Generate offline report** uses the snapshot displayed on the page. A draw-history report has its own file under the configured `Output/Reports/Insights` directory.
+
+Each bar is the observed share of draws in which its ball appeared in that sorted position. The line gives the exact fair-draw probability. The adjacent table includes the observed count, expected count and signed share difference. Zero observations stay visible, including for balls with a positive expected probability. **Single-cell count SD** is the standard deviation of one ball's count under independent draws. Several positions and balls can vary together, and some gaps occur by chance when examining many cells. Use **Draw fairness** for U15's tests and multiple-comparison adjustment.
+
+The five main positions use the 5/50 pool. Confirm the draw dates to include star odds. Each supported era has its own pair of panels, 2/10 from 10 October 2014 through 24 March 2022 and 2/12 starting 25 March 2022. Draws before 10 October 2014 supply main-position counts. Their earlier 2/8 star rules are outside this comparison. [WestLotto Eurojackpot factsheet](https://www.westlotto.de/newsroom/wp-content/uploads/2023/03/Eurojackpot-Factsheet-Stand-Februar-2023.pdf) · [2/12 rule change](https://www.lotto.de/eurojackpot/produktaenderung-2022)
+
+```powershell
+python -m dynamix.insights_report --draw-csv synthetic-history.csv --verified-star-dates
+```
+
+In the 200-draw planted synthetic example, ball 1 appeared in TS_1 in every draw. Its observed share was 100%, the exact fair-draw probability was 10%, and the gap was 90 percentage points. The plant checks the location and scale of the chart under a known bias.
+
+## 10. Reading the views together
 
 Start with coverage to locate gaps, then check supporting counts in the rolling timeline. Use the positional views to locate empirical departures, the equity path to locate returns, and the permutation distribution to read the observed edge against shuffled comparisons. U1 verdicts, U6 recommendations, U14 instrument status, U15 fairness conclusions and U16 p-values retain their own evidence and decision rules.

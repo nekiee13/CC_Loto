@@ -687,20 +687,50 @@ def page_reports(status: "project_state.ProjectStatus") -> None:
     )
 
 
+def _draw_history_insights(reports: Path) -> None:
+    import hashlib
+    from dynamix import insights_report
+
+    st.subheader("Your numbers against the exact odds")
+    path = Path(st.text_input("Draw CSV path", value=str(_data_file())))
+    snapshot = st.session_state.get("insights_draw_snapshot")
+    selected = snapshot is not None and snapshot[0] == path
+    if st.button("Reload draw CSV" if selected else "Load draw CSV"):
+        try:
+            data = path.read_bytes()
+        except OSError:
+            st.warning("The selected draw CSV could not be read.")
+            return
+        snapshot = path, data, hashlib.sha256(data).hexdigest()
+        st.session_state.insights_draw_snapshot = snapshot
+        selected = True
+    if not selected:
+        return
+    _, data, digest = snapshot
+    st.text(f"Draw CSV {path.name} · SHA-256 {digest}")
+    confirmed = st.checkbox("I verified the dates in this draw CSV", key=f"insights_draw_dates_{digest}")
+    try:
+        load = st.cache_data(show_spinner=False, max_entries=4)(insights_report.read_draw_history)
+        run = load(path, data, verified_star_dates=confirmed)
+    except ValueError as exc:
+        st.warning(str(exc))
+        return
+    st.text(run.input_status())
+    _render_insights_report(run, reports)
+
+
 def page_insights() -> None:
     from dynamix import constants, insights_report, viz
 
     st.header("Insights")
     reports = Path(constants.OUTPUT_REPORTS_DIR)
-    runs, problems = insights_report.discover(reports)
-    for problem in problems:
-        st.caption(problem)
-    previous = st.session_state.get("insights_snapshot")
-    if previous is not None:
-        runs.setdefault(previous.digest, previous)
     grid_root = reports / "Exports" / "StatGrid"
     grids = sorted(p.name for p in grid_root.glob("*") if p.is_dir())
-    source = st.radio("Evidence source", ["Saved summary", "StatGrid"], horizontal=True) if grids else "Saved summary"
+    sources = ["Saved summary", "StatGrid", "Draw CSV"] if grids else ["Saved summary", "Draw CSV"]
+    source = st.radio("Evidence source", sources, horizontal=True)
+    if source == "Draw CSV":
+        _draw_history_insights(reports)
+        return
     if source == "StatGrid":
         name = st.selectbox("StatGrid run", grids, index=None, placeholder="Select a grid to load")
         if not name:
@@ -717,6 +747,12 @@ def page_insights() -> None:
             return
         st.text(f"{run.label} · Evidence SHA-256 {run.digest}")
     else:
+        runs, problems = insights_report.discover(reports)
+        for problem in problems:
+            st.caption(problem)
+        previous = st.session_state.get("insights_snapshot")
+        if previous is not None:
+            runs.setdefault(previous.digest, previous)
         if not runs:
             st.info("No saved optimizer summaries are available.")
             return
@@ -740,6 +776,13 @@ def page_insights() -> None:
     except ValueError:
         st.warning("Enter a positive whole number of events for the timeline window.")
         return
+    _render_insights_report(run, reports, settings)
+
+
+def _render_insights_report(run, reports, settings=None) -> None:
+    from dynamix import insights_report, viz
+
+    settings = settings if settings is not None else insights_report.TimelineSettings()
     sections = insights_report.prepare_run(run, settings)
     if not sections:
         st.info(insights_report.EMPTY)

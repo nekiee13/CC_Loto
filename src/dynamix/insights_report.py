@@ -1,4 +1,4 @@
-"""Select an ordinary saved run and explicitly generate its offline Insights report."""
+"""Generate a self-contained Insights report from a saved run or draw CSV."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import hashlib
 from html import escape
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ from plotly.offline import get_plotlyjs
 
 from dynamix import constants, viz
 from dynamix.rounding_comparison import ALL_ERAS, ERAS
+
+STAR_TEN_START = "2014-10-10"
 
 
 @dataclass
@@ -57,6 +60,58 @@ class SavedRun:
         if current == digest.lower():
             return f"Verified input match. Raw CSV SHA-256 {current}."
         return f"Verified input mismatch. This run used different draw data (SHA-256 {digest})."
+
+
+@dataclass(frozen=True)
+class DrawHistory:
+    source: str
+    digest: str
+    evidence: dict
+    verified_star_dates: bool
+
+    @property
+    def label(self):
+        return f"Draw CSV {self.source}"
+
+    def input_status(self):
+        return (f"{self.evidence['draws']} draws · {self.evidence['first_date']} "
+                f"through {self.evidence['last_date']}")
+
+
+def read_draw_history(path: Path, data: bytes, *, verified_star_dates=False):
+    """Keep the original CSV identity while limiting stars to supported eras."""
+    import pandas as pd
+    from dynamix.data_utils import read_draw_csv
+    from dynamix.fairness import STAR_CHANGE, analyze
+
+    try:
+        result = analyze(data, path.name, verified_star_dates=verified_star_dates)
+        positions = [r for r in result["tests"] if r["kind"] == "position"]
+        if result["first_date"] < STAR_TEN_START:
+            raw = read_draw_csv(BytesIO(data))
+            dates = pd.to_datetime(raw[constants.DATE_COL], format=constants.DATE_FORMAT)
+            older = dates < STAR_TEN_START
+            earlier = raw.loc[~older & (dates < STAR_CHANGE)]
+            supported_rows = []
+            if verified_star_dates and not earlier.empty:
+                supported = earlier.to_csv(index=False, sep=constants.CSV_SEPARATOR).encode(constants.CSV_ENCODING)
+                split = analyze(supported, path.name, verified_star_dates=True)
+                supported_rows = [r for r in split["tests"] if r["kind"] == "position" and r["era"] == "2/10"]
+            if not supported_rows:
+                reason = ("No draws in the supported 2/10 era." if verified_star_dates
+                          else "Confirm the draw dates to include star odds.")
+                supported_rows = [{"era": "2/10", "observed": None, "conclusion": reason}]
+            count = int(older.sum())
+            unsupported = {"era": "Before 2014-10-10", "observed": None,
+                           "conclusion": f"The earlier 2/8 star rules applied to {count} "
+                                         f"{'draw' if count == 1 else 'draws'}."}
+            positions = ([r for r in positions if r["era"] == "all"] + [unsupported] + supported_rows
+                         + [r for r in positions if r["era"] == "2/12"])
+    except (ValueError, KeyError) as exc:
+        raise ValueError("Check the draw CSV format, dates and sorted ball columns.") from exc
+    evidence = {k: result[k] for k in ("draws", "first_date", "last_date")}
+    evidence["positions"] = positions
+    return DrawHistory(path.name, result["sha256"], evidence, verified_star_dates)
 
 
 def read_run(path: Path) -> SavedRun:
@@ -134,6 +189,8 @@ class TimelineSettings:
 
 
 def prepare_run(run, settings=TimelineSettings()):
+    if isinstance(run, DrawHistory):
+        return viz.position_distributions(run.evidence)
     return viz.prepare({"summary": run.summary, "summary_sha256": run.digest,
                         "window": settings.window, "position": settings.position,
                         "era": settings.era, "verified_star_dates": settings.verified_star_dates})
@@ -164,28 +221,41 @@ def render_html(run, sections, settings=TimelineSettings()):
 {{responsive:true,displaylogo:false}});}})();</script></section>""")
     library = f"<script>{get_plotlyjs()}</script>" if has_figures else ""
     content = "".join(body) or f"<p>{EMPTY}</p>"
+    if isinstance(run, DrawHistory):
+        title = "Your numbers against the exact odds"
+        source = "Draw CSV"
+        setting = f"Star dates {'confirmed' if run.verified_star_dates else 'unconfirmed'}"
+    else:
+        title = "Run insights"
+        source = "StatGrid evidence" if run.is_grid else "Summary"
+        setting = settings.label()
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Run insights</title><style>
+<title>{title}</title><style>
 body{{font:1rem system-ui,sans-serif;margin:2vw;color:#182538}}section{{margin:2rem 0}}
 .pair{{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1rem}}
 .values{{overflow:auto;max-height:32rem}}th,td{{padding:.35rem .65rem;text-align:right}}
 th{{background:#e8eef4;position:sticky;top:0}}p{{overflow-wrap:anywhere}}
 @media(max-width:760px){{.pair{{grid-template-columns:minmax(0,1fr)}}}}
-</style>{library}</head><body><h1>Run insights</h1><p>{escape(run.label)}</p>
-<p>{'StatGrid evidence' if run.is_grid else 'Summary'} SHA-256 {run.digest}</p>
-<p>{escape(settings.label())}</p><p>{escape(run.input_status())}</p>{content}</body></html>"""
+</style>{library}</head><body><h1>{title}</h1><p>{escape(run.label)}</p>
+<p>{source} SHA-256 {run.digest}</p>
+<p>{escape(setting)}</p><p>{escape(run.input_status())}</p>{content}</body></html>"""
 
 
 def write_report(run, sections, reports: Path, settings=TimelineSettings()):
     directory = reports / "Insights"
     directory.mkdir(parents=True, exist_ok=True)
-    suffix = "" if settings == TimelineSettings() else f"-w{settings.window}-{settings.position.replace(' ', '-')}"
-    if settings.era != ALL_ERAS:
-        suffix += "-" + settings.era.replace(" ", "-")
-    if settings.verified_star_dates:
-        suffix += "-verified-stars"
-    target = directory / f"{'grid' if run.is_grid else 'run'}-{run.digest}{suffix}.html"
+    if isinstance(run, DrawHistory):
+        source_id = hashlib.sha256(run.source.encode("utf-8")).hexdigest()
+        suffix = "-verified-stars" if run.verified_star_dates else ""
+        target = directory / f"draws-{run.digest}-{source_id}{suffix}.html"
+    else:
+        suffix = "" if settings == TimelineSettings() else f"-w{settings.window}-{settings.position.replace(' ', '-')}"
+        if settings.era != ALL_ERAS:
+            suffix += "-" + settings.era.replace(" ", "-")
+        if settings.verified_star_dates:
+            suffix += "-verified-stars"
+        target = directory / f"{'grid' if run.is_grid else 'run'}-{run.digest}{suffix}.html"
     html = render_html(run, sections, settings)
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         temporary = Path(stream.name)
@@ -202,15 +272,19 @@ def main():
     sources = parser.add_mutually_exclusive_group(required=True)
     sources.add_argument("summary", nargs="?", type=Path, help="ordinary optimizer summary JSON")
     sources.add_argument("--grid", help="run name under the configured Reports/Exports/StatGrid")
+    sources.add_argument("--draw-csv", type=Path, help="draw history for comparison against exact odds")
     parser.add_argument("--window", type=int, default=viz.DEFAULT_WINDOW, help="trailing events (default 50)")
     parser.add_argument("--position", choices=viz.POSITIONS, help="show one position (default all)")
     parser.add_argument("--era", choices=(ALL_ERAS, *ERAS), default=ALL_ERAS, help="rounding comparison date filter")
-    parser.add_argument("--verified-star-dates", action="store_true", help="confirm this run's saved draw dates")
+    parser.add_argument("--verified-star-dates", action="store_true", help="confirm the source draw dates")
     args = parser.parse_args()
     try:
         settings = TimelineSettings(args.window, args.position or viz.ALL_POSITIONS, args.era, args.verified_star_dates)
         reports = Path(constants.OUTPUT_REPORTS_DIR)
-        run = read_run(args.summary) if args.summary is not None else read_grid(reports, args.grid)
+        if args.draw_csv is not None:
+            run = read_draw_history(args.draw_csv, args.draw_csv.read_bytes(), verified_star_dates=args.verified_star_dates)
+        else:
+            run = read_run(args.summary) if args.summary is not None else read_grid(reports, args.grid)
         print(write_report(run, prepare_run(run, settings), reports, settings))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Report unavailable ({type(exc).__name__}): {exc}\n")

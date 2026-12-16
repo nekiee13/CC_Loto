@@ -177,6 +177,52 @@ def comparing_roundings(evidence):
     return sections
 
 
+def position_distributions(evidence):
+    """Prepare positional frequencies and exact fair-draw odds from one CSV snapshot."""
+    from dynamix.order_stats import pmf
+
+    sections = []
+    unavailable = set()
+    for row in evidence["positions"]:
+        era = row["era"]
+        if row["observed"] is None:
+            if era not in unavailable:
+                sections.append(Unavailable(f"Stars · {era}", row["conclusion"]))
+                unavailable.add(era)
+            continue
+        position = row["target"]
+        index = int(position.split("_")[1])
+        population = len(row["observed"])
+        probs = pmf(index if era == "all" else index - 5, population, 5 if era == "all" else 2)
+        draws = row["draws"]
+        counts = row["observed"]
+        frame = pd.DataFrame({"Ball": range(1, population + 1), "Count": counts,
+                              "Observed share": [count / draws for count in counts], "Exact probability": probs})
+        frame["Share difference"] = frame["Observed share"] - frame["Exact probability"]
+        frame["Expected count"] = draws * probs
+        frame["Single-cell count SD"] = (draws * probs * (1 - probs)) ** 0.5
+        fig = go.Figure()
+        fig.add_bar(name="Observed share", x=frame.Ball.tolist(), y=frame["Observed share"].tolist(),
+                    customdata=frame[["Count", "Share difference"]].values.tolist(),
+                    hovertemplate="Ball %{x}<br>Share %{y:.2%}<br>Count %{customdata[0]:.0f}"
+                                  "<br>Gap %{customdata[1]:+.2%}<extra></extra>")
+        fig.add_scatter(name="Exact probability", x=frame.Ball.tolist(), y=frame["Exact probability"].tolist(),
+                        mode="lines+markers",
+                        customdata=frame[["Expected count", "Single-cell count SD"]].values.tolist(),
+                        hovertemplate="Ball %{x}<br>Probability %{y:.2%}<br>Expected count %{customdata[0]:.2f}"
+                                      "<br>Single-cell count SD %{customdata[1]:.2f}<extra></extra>")
+        fig.update_layout(xaxis_title="Ball", yaxis_title="Share of draws", yaxis_tickformat=".0%")
+        pool = "5/50" if era == "all" else era
+        dates = {"all": "all draw dates", "2/10": "10 October 2014 through 24 March 2022",
+                 "2/12": "from 25 March 2022"}[era]
+        note = (f"{draws} draws · {pool} · {dates}. The line shows the exact fair-draw odds for this sorted position. "
+                "The count SD describes one ball's count under independent draws. When examining many "
+                "balls and positions, some gaps will occur by chance. See Draw fairness for the "
+                "tests and their multiple-comparison adjustment.")
+        sections.append(Section(f"{position} · {pool}", note, frame, fig))
+    return sections
+
+
 BUILDERS: tuple[tuple[str, Builder], ...] = (("Did the run work?", backtest_coverage),
                                              ("Hits over time", hits_over_time),
                                              ("Comparing the roundings", comparing_roundings))
