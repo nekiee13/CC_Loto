@@ -75,6 +75,7 @@ import pandas as pd
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
+from dynamix.atomic_output import temporary_replacement
 from dynamix.coverage_map import training_segment
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
 from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed
@@ -716,8 +717,9 @@ def save_checkpoint(stats_dir: Path, step: int, payload: dict) -> None:
     try:
         Path(stats_dir).mkdir(parents=True, exist_ok=True)
         cp = checkpoint_path(Path(stats_dir), step)
-        with open(cp, "wb") as f:
-            pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+        with temporary_replacement(cp) as temporary:
+            with temporary.open("wb") as f:
+                pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
         log.info("Checkpoint saved: %s (last_step=%d)", cp, step)
     except Exception:  # noqa: BLE001
         log.exception("Checkpoint save failed.")

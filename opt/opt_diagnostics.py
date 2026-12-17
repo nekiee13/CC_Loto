@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from dynamix.atomic_output import write_atomic_text
 from dynamix.detector_status import instrument_status
 
 from .opt_config import COMPARATOR_VERSION, SELECTION_POLICY, OptConfig
@@ -339,9 +340,9 @@ def write_final_summary(
                                            cfg.ticket_cost_eur, equity_band)
     if seed_sensitivity is not None:
         summary["seed_sensitivity"] = seed_sensitivity
-    out = cfg.opt_dir / "summary_current.json"
-    out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    text = json.dumps(summary, indent=2)
+    write_atomic_text(cfg.opt_dir / "summary_current.json", text)
 
     hist = cfg.opt_dir / f"summary_{opt_run_id}_{grid_run_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-    hist.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    write_atomic_text(hist, text)
     return scoreboard

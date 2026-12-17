@@ -56,6 +56,7 @@ from opt.opt_strategies import (
 # logic (extracted to dynamix.candidate_grid in E4). If the environment lacks some forecast
 # models, the collector logs warnings and continues best-effort.
 from dynamix import data_utils as DU  # type: ignore
+from dynamix.atomic_output import write_atomic_text
 from dynamix.candidate_grid import (  # type: ignore
     collect_model_forecasts_for_step,
     build_candidate_grid_rows,
@@ -417,7 +418,7 @@ def _write_forecast_report(
     d = Path(cfg.state_dir) / str(opt_run_id)
     d.mkdir(parents=True, exist_ok=True)
     p = d / "forecast.json"
-    p.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_atomic_text(p, json.dumps(report, indent=2))
     return p
 
 

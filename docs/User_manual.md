@@ -943,8 +943,9 @@ pip install -e .[gui]
 dynamix-gui
 ```
 
-This opens the app in your web browser. To stop it, close the browser tab. Then
-press `Ctrl+C` in the terminal.
+This opens the app in your web browser. Press `Ctrl+C` in the terminal that
+started `dynamix-gui` to shut down the GUI server. On Windows, shutting down
+that server ends its owned jobs. Closing a browser tab leaves those jobs running.
 
 > There is also an older window app. Start it with `python gui.py`. The new
 > browser app is easier, so use `dynamix-gui` if you can.
@@ -989,6 +990,33 @@ To test each model with a small synthetic forecast, run
    **Stop** at any time.
 3. **Forecast** — click **Make tickets**. Your tickets show in a table. You can
    download them.
+
+### Stop and recover a job on Windows
+
+Press **Stop** on the panel where you started the run. Windows ends the command
+and its owned workers, including optimizer solver processes. The panel waits up
+to five seconds for termination confirmation. **Stopped** means the app
+confirmed that the owned computation ended. If the run had already finished,
+the panel reports that outcome. If Windows cannot confirm termination, the
+run may be unable to start more workers. Use **Retry Stop** on the panel.
+Shut down the GUI server if you need to stop its jobs after losing the original
+browser session.
+
+Windows can end the process during a calculation or write. Work since the last
+completed save may be lost. Training checkpoints, current and historical optimizer
+summaries, optimizer state files and forecast JSON replace an existing file only
+after a complete new file has been written. On Windows, the app retries a denied
+replacement for about one second. If it still cannot replace the file, the
+previous save stays in place. A stop can leave temporary files,
+partial diagnostics or an interrupted export. Optimizer state and its metadata
+are saved independently and can reflect different completed saves.
+
+Resume training from **Resume from** in Advanced settings or with
+`dynamix-stat --resume latest`. If needed, choose an earlier valid numbered
+checkpoint from the configured Stats directory. Resume a single-split optimizer
+run with `dynamix-opt --resume latest` and the same grid and settings. Walk-forward
+evaluation restarts its folds in a new run. Previously published reports remain
+available as saved results.
 
 ### It is the same as the commands
 

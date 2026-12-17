@@ -5,26 +5,18 @@ from __future__ import annotations
 
 import gzip
 import json
-import os
 import pickle
 import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from dynamix.atomic_output import temporary_replacement, write_atomic_text
+
 from .opt_config import OptConfig
 
 
 _OPT_NAME_RE = re.compile(r"^opt_(\d{8})_(\d{6})$")
-
-
-def _atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
-    # Robust even if caller forgets to create parent dirs
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text, encoding=encoding)
-    os.replace(str(tmp), str(path))
 
 
 def _state_paths(cfg: OptConfig, opt_run_id: str) -> Tuple[Path, Path]:
@@ -40,10 +32,9 @@ def save_state(cfg: OptConfig, opt_run_id: str, state: Dict[str, Any]) -> None:
     state["updated_at"] = datetime.now().isoformat(timespec="seconds")
 
     raw = pickle.dumps(state, protocol=pickle.HIGHEST_PROTOCOL)
-    tmp_pkl = str(pkl_path) + ".tmp"
-    with gzip.open(tmp_pkl, "wb") as f:
-        f.write(raw)
-    os.replace(tmp_pkl, str(pkl_path))
+    with temporary_replacement(pkl_path) as temporary:
+        with gzip.open(temporary, "wb") as f:
+            f.write(raw)
 
     # Sidecar meta (safe to read without unpickling)
     config_identity = state.get("config_identity", {})
@@ -61,7 +52,7 @@ def save_state(cfg: OptConfig, opt_run_id: str, state: Dict[str, Any]) -> None:
         "results_keys": sorted(list((state.get("results") or {}).keys())),
         "resuming": bool(state.get("resuming", False)),
     }
-    _atomic_write_text(json_path, json.dumps(meta, indent=2), encoding="utf-8")
+    write_atomic_text(json_path, json.dumps(meta, indent=2))
 
 
 def _load_state_from_path(p: Path) -> Dict[str, Any]:

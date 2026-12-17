@@ -12,6 +12,7 @@ the pages here are thin views. Later epics fill in the Data/Train/Forecast bodie
 from __future__ import annotations
 
 from datetime import datetime
+import os
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
@@ -171,6 +172,9 @@ def render_job_panel(
     """
     ss = st.session_state
     jkey = f"job_{key}"
+    start_error_key = f"start_error_{key}"
+    stop_request_key = f"stop_request_{key}"
+    windows = os.name == "nt"
 
     if jkey not in ss:
         proceed = True
@@ -178,18 +182,52 @@ def render_job_panel(
             proceed = st.checkbox(confirm_text, key=f"confirm_{key}")
         if st.button(start_label, key=f"start_{key}", type="primary", disabled=not proceed):
             log_path = _log_dir() / f"gui_{action}_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.log"
-            ss[jkey] = runner.start_job(runner.build_command(action, options or {}), log_path)
-            ss.pop(f"stopped_{key}", None)
-            st.rerun()
+            try:
+                with st.spinner("Starting the run..."):
+                    ss[jkey] = runner.start_job(runner.build_command(action, options or {}), log_path)
+            except OSError as exc:
+                ss[start_error_key] = str(exc)
+            else:
+                ss.pop(start_error_key, None)
+                ss.pop(f"stopped_{key}", None)
+                st.rerun()
+        if start_error_key in ss:
+            st.error(f"Could not start this run. {ss[start_error_key]}")
         return
 
     job = ss[jkey]
 
+    def _request_stop() -> None:
+        if windows:
+            with st.spinner("Stop requested. Waiting for the Windows workers to exit..."):
+                runner.stop_job(job)
+        else:
+            runner.stop_job(job)
+            ss[f"stopped_{key}"] = True
+        st.rerun()
+
+    def _queue_windows_stop() -> None:
+        ss[stop_request_key] = job
+
     def _body(in_fragment: bool) -> None:
+        # Streamlit processes widget callbacks before the next render. Consume a Stop
+        # click even if the job finished after the button was drawn.
+        if windows and ss.pop(stop_request_key, None) is job:
+            _request_stop()
         view = runner.job_view(job, stopped=bool(ss.get(f"stopped_{key}")))
         state, prog, text = view["state"], view["progress"], view["text"]
 
-        if state == "running":
+        if windows and state in {"running", "stop_unconfirmed"}:
+            st.caption("Closing this tab leaves the run active. Shut down the GUI server to stop its Windows jobs.")
+        if state == "stop_unconfirmed":
+            st.error(
+                "Windows did not confirm that all workers stopped. "
+                f"The run may be unable to start more workers. {view['stop_error']}"
+            )
+            st.button("Retry Stop", key=f"retry_stop_{key}", on_click=_queue_windows_stop)
+        elif state == "running":
+            if view["lifecycle_error"]:
+                st.error(f"Could not check the Windows job. {view['lifecycle_error']}")
             if prog and prog[1] > 0:
                 frac = min(prog[0] / prog[1], 1.0)
                 is_rolling = "walk-forward" in job.cmd
@@ -201,12 +239,17 @@ def render_job_panel(
                 st.progress(frac, text=label)
             else:
                 st.progress(0.0, text="Working… (starting up)")
-            if st.button("Stop", key=f"stop_{key}"):
-                runner.stop_job(job)
-                ss[f"stopped_{key}"] = True
-                st.rerun()
+            if windows:
+                st.button("Stop", key=f"stop_{key}", on_click=_queue_windows_stop)
+            elif st.button("Stop", key=f"stop_{key}"):
+                _request_stop()
         elif state == "stopped":
-            st.warning("Stopped.")
+            st.warning("Stopped. All owned Windows workers have exited." if windows else "Stopped.")
+        elif view["stop_status"] == "already_finished":
+            if view["returncode"] == 0:
+                st.info("This run had already finished when Stop was pressed.")
+            else:
+                st.error(f"This run had already failed (exit code {view['returncode']}). See the log below.")
         elif state == "done":
             st.success("Done.")
             if on_success:
@@ -216,12 +259,12 @@ def render_job_panel(
 
         st.code(text or "(waiting for output…)", language="log")
 
-        if state != "running" and st.button("Clear output", key=f"clear_{key}"):
+        if state in {"stopped", "done", "failed"} and st.button("Clear output", key=f"clear_{key}"):
             ss.pop(jkey, None)
             ss.pop(f"stopped_{key}", None)
             st.rerun()
 
-        if in_fragment and state != "running":
+        if in_fragment and view["returncode"] is not None:
             st.rerun()  # break out of the live fragment to a static render
 
     if runner.is_running(job):
@@ -336,7 +379,7 @@ def page_forecast(status: "project_state.ProjectStatus") -> None:
     )
 
 
-def _render_latest_scoreboard() -> None:
+def _render_latest_scoreboard(*, saved: bool = False) -> None:
     path = optimize_results.latest_summary()
     if not path:
         st.info("No optimize summary found yet.")
@@ -355,6 +398,8 @@ def _render_latest_scoreboard() -> None:
     else:
         st.subheader("Legacy scoreboard")
         st.caption("Historical selection used realized candidate errors. Rerun optimize to measure prospective performance.")
+    if saved:
+        st.caption("Latest saved optimizer scoreboard.")
     if view.raw.get("cross_fold_status") == "single_split":
         st.caption("A single split supplies one evaluation window. Cross-fold recommendations require walk-forward evaluation.")
     elif "cross_fold_status" not in view.raw:
@@ -467,6 +512,7 @@ def _render_walkforward(path: Path) -> None:
     import json
 
     st.subheader("Walk-forward evaluation")
+    st.caption("Latest saved walk-forward report.")
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
         csv_bytes = path.with_suffix(".csv").read_bytes()
@@ -544,15 +590,18 @@ def page_optimize(status: "project_state.ProjectStatus") -> None:
     options: Dict[str, object] = {"run_id": "latest", "optimizer": optimizer, "seed": int(seed),
                                   "validation": validation, "max_tickets": int(max_tickets), **windows}
 
+    active_job = st.session_state.get("job_optimize")
     render_job_panel(
         key="optimize",
         start_label="Run optimize",
         action="optimize",
         options=options,
-        on_success=_render_latest_scoreboard if validation == "single-split" else None,
+        on_success=_render_latest_scoreboard if (
+            active_job is not None and "walk-forward" not in active_job.cmd
+        ) else None,
     )
     if "job_optimize" not in st.session_state and optimize_results.latest_summary():
-        _render_latest_scoreboard()
+        _render_latest_scoreboard(saved=True)
     report = optimize_results.latest_walkforward()
     if report:
         _render_walkforward(report)

@@ -247,7 +247,7 @@ class TestWindowsJobTree(unittest.TestCase):
             self.assertEqual(stop.status, "unconfirmed")
             self.assertIn("injected termination failure", stop.reason)
             self.assertTrue(runner.is_running(job))
-            self.assertEqual(runner.job_view(job, stopped=True)["state"], "running")
+            self.assertEqual(runner.job_view(job, stopped=True)["state"], "stop_unconfirmed")
             self.assertTrue(all(not _exited(handle) for handle in handles))
         self._confirm_stop(job, handles)
 
@@ -312,7 +312,9 @@ class TestWindowsJobTree(unittest.TestCase):
         (self.work / "finish").touch()
         self.assertEqual(job.proc.wait(15), 0)
         _until(lambda: all(_exited(handle) for handle in handles))
-        self.assertEqual(runner.job_view(job, stopped=True)["state"], "failed")
+        # A Windows venv can leave its redirector processes briefly in the job.
+        _until(lambda: runner.returncode(job) == 0)
+        self.assertEqual(runner.job_view(job, stopped=True)["state"], "stop_unconfirmed")
         self.assertEqual(runner.stop_job(job).status, "already_finished")
         self.assertEqual(runner.job_view(job, stopped=True)["state"], "done")
         self.log.rename(self.work / "renamed.log")
@@ -387,6 +389,8 @@ class TestWindowsJobTree(unittest.TestCase):
         (self.work / "finish").touch()
         self.assertEqual(job.proc.wait(15), 0)
         _until(lambda: all(_exited(handle) for handle in handles))
+        # A Windows venv can leave its redirector processes briefly in the job.
+        _until(lambda: runner.returncode(job) == 0)
         self.assertEqual(runner.returncode(job), 0)
         self.assertEqual(runner.stop_job(job).status, "already_finished")
         self.assertEqual(runner.job_view(job)["state"], "done")

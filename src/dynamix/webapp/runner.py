@@ -254,7 +254,8 @@ def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str
     """Pure view-model for the live panel: the job's state + progress + tail text.
 
     ``state`` is one of ``running`` | ``stopped`` | ``done`` | ``failed``. Keeping this
-    Streamlit-free means the UI panel is a trivial, testable mapping over it.
+    Streamlit-free means the UI panel is a testable mapping over it. Windows
+    can also report stop_unconfirmed while its job remains available for retry.
     """
     code = returncode(job)
     if "walk-forward" in job.cmd:
@@ -268,15 +269,18 @@ def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str
         prog = parse_progress(text)
     stop_status = job.stop_result.status if job.stop_result is not None else None
     confirmed_stop = stop_status == "stopped" if job._windows else stopped
-    if code is None:
+    if job._windows and stop_status == "unconfirmed":
+        state = "stop_unconfirmed"
+    elif code is None:
         state = "running"
-    elif job._windows and stop_status == "unconfirmed":
-        state = "failed"
     elif confirmed_stop:
         state = "stopped"
     else:
         state = "done" if code == 0 else "failed"
-    return {"state": state, "progress": prog, "returncode": code, "text": text}
+    return {"state": state, "progress": prog, "returncode": code, "text": text,
+            "stop_status": stop_status,
+            "stop_error": job.stop_result.reason if job.stop_result is not None else None,
+            "lifecycle_error": job.lifecycle_error}
 
 
 _ETA = re.compile(r"eta\s*=\s*([0-9:]+)", re.IGNORECASE)
