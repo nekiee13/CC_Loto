@@ -10,10 +10,12 @@ real start/stream/stop cycle using a trivial `python -c` job (no ML deps).
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 from dynamix.webapp import runner
 
@@ -126,10 +128,34 @@ class TestJobView(unittest.TestCase):
 
     def test_view_stopped_flag(self) -> None:
         v = runner.job_view(self._finished_job(0, "x"), stopped=True)
-        self.assertEqual(v["state"], "stopped")
+        self.assertEqual(v["state"], "done" if os.name == "nt" else "stopped")
 
 
 class TestProcessLifecycle(unittest.TestCase):
+    def _windows_job(self):
+        temp = self.enterContext(tempfile.TemporaryDirectory())
+        proc = Mock(spec=["tree_returncode", "stop"])
+        return runner.Job(proc, Path(temp) / "job.log", [sys.executable], _windows=True)
+
+    def test_windows_query_error_preserves_running_state_and_stop_retry(self) -> None:
+        job = self._windows_job()
+        job.proc.tree_returncode.side_effect = OSError("job query failed")
+        self.assertIsNone(runner.returncode(job))
+        self.assertEqual(job.lifecycle_error, "job query failed")
+        self.assertTrue(runner.is_running(job))
+        self.assertEqual(runner.job_view(job)["state"], "running")
+        job.proc.stop.side_effect = [OSError("termination denied"), True]
+        self.assertEqual(runner.stop_job(job).status, "unconfirmed")
+        self.assertTrue(runner.is_running(job))
+        self.assertEqual(runner.stop_job(job).status, "stopped")
+
+    def test_windows_stop_passes_the_five_second_bound(self) -> None:
+        job = self._windows_job()
+        job.proc.stop.return_value = True
+        self.assertEqual(runner.WINDOWS_STOP_TIMEOUT, 5.0)
+        self.assertEqual(runner.stop_job(job).status, "stopped")
+        job.proc.stop.assert_called_once_with(5.0)
+
     def test_start_streams_to_log_and_completes(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             log = Path(td) / "job.log"
