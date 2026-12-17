@@ -8,7 +8,7 @@ does, see [architecture.md](architecture.md); for the dependency surface, [SRS.m
 
 ## 1. Prerequisites
 
-- **Python 3.11 or 3.12** for the hosted CI matrix; the owner-designated Windows 11 model
+- **Python 3.11 or 3.12** for the supported core profile; the owner-designated Windows 11 model
   runtime was verified on Python 3.13 on 2026-12-01. `requires-python` is `>=3.11`.
   Check binary-wheel availability before selecting another Python version.
 - **pip** and **venv**. On some minimal Linux images these are separate OS packages
@@ -255,6 +255,42 @@ dynamix-opt --help
 
 A clean core install yields `OK (skipped=N)` — skips are model-dependent tests with no model
 runtime installed, which is expected.
+
+### Continuous compatibility checks
+
+| Hosted environment | Dependencies and checks | Effect on CI |
+|---|---|---|
+| Ubuntu, Python 3.11 and 3.12 | Editable core, MILP and coverage. Default tests, native POSIX Stop, installed Health and committed input. | Blocking |
+| Windows, Python 3.12 | Editable core, MILP and Streamlit. All six default layers, including required native Stop, GUI, and browser tests. | Advisory during initial rollout |
+| Ubuntu, Python 3.13 and 3.14 | Separate editable core, MILP and dev environments. Each installs and runs the default tests independently. | Advisory canaries |
+| Ubuntu, Python 3.12 | Separate GUI/Health, optional-dependency and pinned lockfile checks. | GUI/Health and lockfile blocking. Optional dependencies advisory. |
+
+A blocking check changes the workflow result when it fails. GitHub branch
+protection and required checks are configured separately.
+
+Inspect the compatibility job's summary and individual step outcomes for the
+exact commit and attempt. Select the artifact for that profile, Python version
+and attempt number. The test results artifact lists counts, skips and
+durations by layer when the test runner reaches discovery. The summary records
+setup, dependency, installed import, test and evidence failures separately.
+Use the failure traceback to distinguish an interpreter or package runtime
+problem from a test assertion. Missing optional model runtimes appear as named
+skips when the test supports their absence. If the summary is missing, inspect
+the job log and runner status for provisioning, cancellation or reporting
+failures. A green workflow can contain an advisory failure.
+
+A failed canary gives an early compatibility warning. A passing canary
+establishes the tested core profile on that runner. The production environment
+described in this guide is verified separately.
+
+Catalogue real compatibility failures with owner approval under the
+`ci-compatibility` label. Check open issues for the same platform, Python
+version, failing phase and underlying error before creating one. Record the
+exact commit and run attempt, raw step result and relevant log excerpt. Update
+an existing match only when the attempt isn't already recorded. The workflow
+keeps read-only permissions. Windows rollout starts advisory. Promote it in a
+separate reviewed change after the first actual hosted pass and verify that
+the promoted Windows job passes with failure propagation enabled.
 
 ---
 

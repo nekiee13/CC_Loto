@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from dynamix.webapp import runner
+from tests.webapp.test_windows_runner import _until
 
 
 class TestBuildCommand(unittest.TestCase):
@@ -113,6 +114,8 @@ class TestJobView(unittest.TestCase):
             [sys.executable, "-c", f"import sys; print({out!r}); sys.exit({code})"], log
         )
         job.proc.wait(timeout=30)
+        # On Windows the root can exit before the job reports full completion.
+        _until(lambda: runner.returncode(job) is not None, seconds=5)
         return job
 
     def test_view_done(self) -> None:
@@ -161,6 +164,7 @@ class TestProcessLifecycle(unittest.TestCase):
             log = Path(td) / "job.log"
             job = runner.start_job([sys.executable, "-c", "print('hello-from-job')"], log)
             job.proc.wait(timeout=30)
+            _until(lambda: runner.returncode(job) is not None, seconds=5)
             self.assertFalse(runner.is_running(job))
             self.assertEqual(runner.returncode(job), 0)
             self.assertIn("hello-from-job", log.read_text(encoding="utf-8"))

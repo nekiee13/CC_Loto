@@ -31,7 +31,9 @@ Key behaviors:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import time
 import unittest
 from pathlib import Path
 from typing import Iterable, List
@@ -94,6 +96,52 @@ def _resolve_layers(requested_layer: str, include_optional: bool) -> List[str]:
     return layers
 
 
+class _ReportedResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started = []
+        self.passed = []
+
+    def startTest(self, test):
+        self.started.append(test.id())
+        super().startTest(test)
+
+    def addSuccess(self, test):
+        self.passed.append(test.id())
+        super().addSuccess(test)
+
+
+def _run_reported(layers, args, repo_root):
+    """Run the selected layers and record actual results for each layer."""
+    suites = {layer: _suite_for_layers([layer], args.pattern, repo_root=repo_root) for layer in layers}
+    report = {"python": sys.version, "platform": sys.platform, "pattern": args.pattern, "layers": {}}
+    runner = unittest.TextTestRunner(verbosity=args.verbosity, failfast=args.failfast,
+                                     resultclass=_ReportedResult)
+    successful = True
+    for layer, suite in suites.items():
+        print(f"Layer {layer}", file=runner.stream)
+        discovered = suite.countTestCases()
+        start = time.monotonic()
+        result = runner.run(suite)
+        report["layers"][layer] = {
+            "discovered": discovered,
+            "ran": result.testsRun,
+            "duration_seconds": round(time.monotonic() - start, 3),
+            "started": result.started,
+            "passed": result.passed,
+            "skips": {test.id(): reason for test, reason in result.skipped},
+            "failures": [test.id() for test, _ in result.failures],
+            "errors": [test.id() for test, _ in result.errors],
+            "expected_failures": [test.id() for test, _ in result.expectedFailures],
+            "unexpected_successes": [test.id() for test in result.unexpectedSuccesses],
+        }
+        successful &= result.wasSuccessful()
+        if args.failfast and not successful:
+            break
+    args.ci_results.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 0 if successful else 1
+
+
 # ----------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------
@@ -126,6 +174,7 @@ def main() -> int:
         default=2,
         help="unittest verbosity (default: 2).",
     )
+    parser.add_argument("--ci-results", type=Path, help="Record per-layer test outcomes and durations as JSON.")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent
@@ -137,6 +186,8 @@ def main() -> int:
         sys.path.insert(0, str(src_dir))
 
     layers = _resolve_layers(args.layer, args.include_optional)
+    if args.ci_results is not None:
+        return _run_reported(layers, args, repo_root)
 
     suite = _suite_for_layers(layers, args.pattern, repo_root=repo_root)
     runner = unittest.TextTestRunner(verbosity=args.verbosity, failfast=args.failfast)

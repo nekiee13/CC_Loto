@@ -68,22 +68,42 @@ class NaiveDemo(unittest.TestCase):
         summary = json.loads((self.root / "Output/Reports/Optimization/summary_current.json").read_text())
         return summary
 
-    def test_demo_to_summary(self):
-        started = time.monotonic()
+    def install_offline_guard(self):
         # Apply the network guard in each real subprocess, including spawned workers.
         guard = self.root / "offline"
         guard.mkdir()
         attempted = guard / "network-attempt"
         (guard / "sitecustomize.py").write_text(
-            "import sys\n"
+            "import socket, sys\n"
             "def offline(event, args):\n"
-            "    if event in ('socket.connect', 'socket.getaddrinfo'):\n"
+            "    # Python 3.14 uses local Unix IPC to reach the worker forkserver.\n"
+            "    external_connect = event == 'socket.connect' and args[0].family != getattr(socket, 'AF_UNIX', None)\n"
+            "    if event == 'socket.getaddrinfo' or external_connect:\n"
             f"        with open({str(attempted)!r}, 'a') as log:\n"
             "            log.write(event + '\\n')\n"
             "        raise RuntimeError('Offline demo attempted network access')\n"
             "sys.addaudithook(offline)\n", encoding="utf-8"
         )
         self.env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(guard), self.env.get("PYTHONPATH"))))
+        return attempted
+
+    def test_offline_guard_detects_ip_connection_and_name_lookup(self):
+        attempted = self.install_offline_guard()
+        for expression, expected in (
+            ("socket.socket(socket.AF_INET).connect(('127.0.0.1', 1))", "socket.connect"),
+            ("socket.getaddrinfo('localhost', 80)", "socket.getaddrinfo"),
+        ):
+            with self.subTest(event=expected):
+                result = subprocess.run([sys.executable, "-c", f"import socket; {expression}"],
+                                        env=self.env, cwd=self.root, capture_output=True,
+                                        text=True, errors="replace", timeout=10)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Offline demo attempted network access", result.stderr)
+                self.assertEqual(attempted.read_text(encoding="utf-8").splitlines()[-1], expected)
+
+    def test_demo_to_summary(self):
+        started = time.monotonic()
+        attempted = self.install_offline_guard()
         self.run_module("dynamix.demo", "--output", "demo.csv", "--seed", "42", "--draws", "200")
         with (self.root / "demo.csv").open() as stream:
             history = list(csv.DictReader(stream))

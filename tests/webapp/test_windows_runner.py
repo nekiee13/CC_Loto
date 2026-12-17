@@ -379,6 +379,7 @@ class TestWindowsJobTree(unittest.TestCase):
             with self.subTest(code=code):
                 job = self._start([sys.executable, "-B", "-c", f"print('complete'); raise SystemExit({code})"])
                 self.assertEqual(job.proc.wait(15), code)
+                _until(lambda: runner.returncode(job) is not None, seconds=5)
                 self.assertEqual(runner.returncode(job), code)
                 self.assertEqual(runner.stop_job(job).status, "already_finished")
                 self.assertEqual(runner.job_view(job)["state"], "done" if code == 0 else "failed")
