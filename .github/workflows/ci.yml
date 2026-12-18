@@ -75,8 +75,13 @@ jobs:
 
       - name: Run test suite with coverage
         run: |
+          coverage_sources="src/dynamix/*,opt/*"
+          coverage_json="$RUNNER_TEMP/core-coverage.json"
           coverage run run_tests.py
-          coverage report --include="src/dynamix/*,opt/*"
+          coverage report --include="$coverage_sources"
+          coverage json --include="$coverage_sources" -o "$coverage_json"
+          # Owner-approved floor: 62% line coverage, about two points below the 64.23% baseline on both Core jobs.
+          python tools/ci/check_line_coverage.py "$coverage_json" --fail-under 62
 
       - name: Confirm POSIX process-group test executes
         run: |
