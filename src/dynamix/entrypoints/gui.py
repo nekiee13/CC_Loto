@@ -27,7 +27,6 @@ from __future__ import annotations
 import logging
 import os
 import queue
-import sys
 import threading
 import traceback
 from pathlib import Path

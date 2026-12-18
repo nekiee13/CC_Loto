@@ -1,7 +1,7 @@
 """Read-only AST inventory for audit E4/E6; never imports product modules."""
 import ast
 import csv
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]

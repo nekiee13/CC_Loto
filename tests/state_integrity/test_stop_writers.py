@@ -6,7 +6,6 @@ import gzip
 import json
 import os
 from pathlib import Path
-import pickle
 import runpy
 import sys
 import tempfile

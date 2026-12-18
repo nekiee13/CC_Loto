@@ -24,9 +24,11 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict as Dict
+from typing import List
+from typing import Tuple as Tuple
 
-from dynamix.domain import TS_VALUE_DOMAINS
+from dynamix.domain import TS_VALUE_DOMAINS as TS_VALUE_DOMAINS
 
 
 # ----------------------------------------------------------------------
@@ -329,7 +331,8 @@ TRAINING_WINDOW_ENFORCE_MIN: bool = True
 TRAINING_WINDOW_MAX_ROUNDS: int = 0
 
 # Preserve discovery and wildcard imports of the two lazy device constants.
-__all__ = [name for name in globals() if not name.startswith("_")] + ["DYNAMIX_DEVICE", "DARTS_DEVICE"]
+# Both device exports resolve lazily through __getattr__.
+__all__ = [name for name in globals() if not name.startswith("_")] + ["DYNAMIX_DEVICE", "DARTS_DEVICE"]  # noqa: F822
 
 
 def __dir__() -> list[str]:

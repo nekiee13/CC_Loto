@@ -10,7 +10,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, Mapping, Optional, Sequence, Tuple, cast
+from typing import Any, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd

@@ -84,8 +84,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import pandas as pd
-
 from dynamix.statgrid_schema import detect_schema, normalize_parts, read_part, validate_list_headers
 
 

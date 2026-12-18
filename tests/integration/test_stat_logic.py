@@ -91,14 +91,13 @@ def _import_by_name_candidates(names: Sequence[str], repo_root: Path) -> Optiona
     """
     Try importing by module name. Reject wrong modules (stdlib stat, etc.).
     """
-    last_err: Optional[BaseException] = None
     for name in names:
         try:
             mod = importlib.import_module(name)
             if isinstance(mod, ModuleType) and _looks_like_project_stat(mod, repo_root):
                 return mod
-        except Exception as e:  # pragma: no cover
-            last_err = e
+        except Exception:  # pragma: no cover
+            continue
 
     return None
 

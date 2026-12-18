@@ -57,16 +57,12 @@ import os
 import pickle
 import sys
 import time
-import traceback
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta
-from decimal import Decimal, ROUND_HALF_DOWN, ROUND_HALF_UP
-from enum import Enum, auto
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import numpy as np
 import pandas as pd
 
 
@@ -84,7 +80,7 @@ from dynamix.range_diagnostics import new_range_summary, observe_step
 # Forecast collection + candidate-grid construction (extracted to dynamix.candidate_grid in E4).
 # Re-imported here so dynamix.stat keeps exposing these names for backward compatibility.
 from dynamix.candidate_grid import (  # type: ignore  # noqa: E402
-    DartCore,
+    DartCore as DartCore,
     HAS_DARTS_CORE,
     TS_LIST,
     MODEL_NAMES,
@@ -95,9 +91,9 @@ from dynamix.candidate_grid import (  # type: ignore  # noqa: E402
     ROUNDING_MODE_LABELS,
     rounding_mode_id,
     apply_round,
-    _is_event_mode,
+    _is_event_mode as _is_event_mode,
     _format_step_label,
-    _forecast_single_series,
+    _forecast_single_series as _forecast_single_series,
     collect_model_forecasts_for_step,
     build_candidate_grid_rows,
     build_candidate_grid_rows_deduped,

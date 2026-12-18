@@ -16,7 +16,6 @@ from __future__ import annotations
 import math
 import unittest
 
-import numpy as np
 
 from opt.opt_config import OptConfig
 from opt.opt_engine import ConditionalProbEngine, TSShortlistItem

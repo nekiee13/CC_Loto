@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
-from typing import Optional, Sequence, Tuple, Any
+from typing import Optional, Sequence
 from unittest.mock import patch
 
 import numpy as np

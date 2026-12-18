@@ -20,7 +20,7 @@ from typing import Any, Dict, List
 
 import pandas as pd
 
-from dynamix.stat import build_candidate_grid_rows, TS_LIST, MODEL_NAMES
+from dynamix.stat import build_candidate_grid_rows, TS_LIST
 from opt.opt_data import REQUIRED_COLS
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "candidate_grid_golden.json"

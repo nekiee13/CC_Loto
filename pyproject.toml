@@ -63,3 +63,8 @@ dynamix = ["calibration_evidence/*.json", "calibration_evidence/*.md"]
 [tool.coverage.run]
 branch = true
 source = ["src/dynamix", "opt"]
+
+[tool.ruff.lint]
+# Syntax errors and Pyflakes diagnostics catch undefined names and unused code.
+# Leave formatting and style rules to a separate change.
+select = ["E9", "F"]

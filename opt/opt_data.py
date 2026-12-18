@@ -18,7 +18,12 @@ from dynamix.lottery_rules import validate_truth_value
 from dynamix.coverage_map import load_plan
 from dynamix.naive_core import ANALYTIC_MODELS
 from dynamix.statgrid_schema import (
-    INT_COLS, REQUIRED_COLS, detect_schema, expand_deduped_grid, normalize_parts, read_part,
+    INT_COLS as INT_COLS,
+    REQUIRED_COLS as REQUIRED_COLS,
+    detect_schema,
+    expand_deduped_grid as expand_deduped_grid,
+    normalize_parts,
+    read_part,
 )
 
 from .opt_config import OptConfig

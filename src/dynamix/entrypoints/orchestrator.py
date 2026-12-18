@@ -13,7 +13,7 @@ from dataclasses import replace
 from functools import partial
 from uuid import uuid4
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 
@@ -25,7 +25,7 @@ from opt.opt_diagnostics import (
     write_diagnostics_current_and_history,
     write_final_summary,
 )
-from opt.opt_engine import ConditionalProbEngine, Ticket
+from opt.opt_engine import ConditionalProbEngine, Ticket as Ticket
 from opt.opt_features import build_truth_history_tables
 from opt.opt_state import load_state_or_init, save_state, validate_resume_or_fail
 from opt.opt_permutation import expanded_grid_digest, experiment, run_permutation
