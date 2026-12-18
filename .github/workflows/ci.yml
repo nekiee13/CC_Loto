@@ -77,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: windows-latest, python-version: "3.12", profile: windows, label: Windows default layers, advisory: true}
+          - {os: windows-latest, python-version: "3.12", profile: windows, label: Windows default layers, advisory: false}
           - {os: ubuntu-latest, python-version: "3.13", profile: linux, label: Newer Python canary, advisory: true}
           - {os: ubuntu-latest, python-version: "3.14", profile: linux, label: Newer Python canary, advisory: true}
     defaults:

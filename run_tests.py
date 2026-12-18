@@ -123,13 +123,18 @@ def _run_reported(layers, args, repo_root):
         discovered = suite.countTestCases()
         start = time.monotonic()
         result = runner.run(suite)
+        skip_reasons = {}
+        for test, reason in result.skipped:
+            # unittest reports skipped subtests separately, but counts their parent once.
+            parent = getattr(test, "test_case", test)
+            skip_reasons.setdefault(parent.id(), []).append(reason)
         report["layers"][layer] = {
             "discovered": discovered,
             "ran": result.testsRun,
             "duration_seconds": round(time.monotonic() - start, 3),
             "started": result.started,
             "passed": result.passed,
-            "skips": {test.id(): reason for test, reason in result.skipped},
+            "skips": {test_id: " | ".join(reasons) for test_id, reasons in skip_reasons.items()},
             "failures": [test.id() for test, _ in result.failures],
             "errors": [test.id() for test, _ in result.errors],
             "expected_failures": [test.id() for test, _ in result.expectedFailures],

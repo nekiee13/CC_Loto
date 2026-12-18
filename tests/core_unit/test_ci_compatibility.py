@@ -62,6 +62,7 @@ class TestCompatibilityEvidence(unittest.TestCase):
         self.assertIn("All six default layers must run in order.", verify(baseline, "windows", "3.12"))
 
     def test_requires_full_discovery_and_minimum_layer_size(self):
+        self.assertEqual(tuple(BASELINE.values()), (111, 166, 36, 17, 70, 114))
         baseline = _report()
         layer = baseline["layers"]["core-unit"]
         minimum = BASELINE["core-unit"]
@@ -92,6 +93,44 @@ class TestCompatibilityEvidence(unittest.TestCase):
 
 
 class TestCompatibilityReporter(unittest.TestCase):
+    def test_subtest_skips_count_once_and_do_not_hide_a_failure(self):
+        class Cases(unittest.TestCase):
+            def test_partial(self):
+                with self.subTest(case="available"):
+                    pass
+                for reason in ("runtime unavailable", "feature unavailable"):
+                    with self.subTest(reason=reason):
+                        self.skipTest(reason)
+
+            def test_failing(self):
+                self.test_partial()
+                with self.subTest(case="failure"):
+                    self.fail("synthetic subtest failure")
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = SimpleNamespace(pattern="test*.py", ci_results=root / "results.json",
+                                   verbosity=2, failfast=False)
+            for name, code in (("test_partial", 0), ("test_failing", 1)):
+                with self.subTest(case=name):
+                    test = Cases(name)
+                    with patch.object(run_tests, "_suite_for_layers", return_value=unittest.TestSuite([test])), \
+                         redirect_stderr(StringIO()):
+                        self.assertEqual(run_tests._run_reported(["core-unit"], args, root), code)
+                    layer = json.loads(args.ci_results.read_text(encoding="utf-8"))["layers"]["core-unit"]
+                    self.assertEqual((layer["discovered"], layer["ran"]), (1, 1))
+                    self.assertEqual(layer["started"], [test.id()])
+                    self.assertEqual(layer["passed"], [])
+                    self.assertEqual(layer["skips"], {test.id(): "runtime unavailable | feature unavailable"})
+                    self.assertEqual(layer["failures"], [test.id() + " (case='failure')"] if code else [])
+                    aggregate = _report()
+                    core = aggregate["layers"]["core-unit"]
+                    core["started"][0] = test.id()
+                    core["passed"].pop(0)
+                    core.update(skips=layer["skips"], failures=layer["failures"])
+                    expected = ["core-unit contains failures or errors."] if code else []
+                    self.assertEqual(verify(aggregate, "windows", "3.12"), expected)
+
     def test_report_and_exit_reflect_actual_test_outcomes(self):
         def passes():
             pass

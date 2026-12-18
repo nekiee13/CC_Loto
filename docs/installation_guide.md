@@ -261,7 +261,7 @@ runtime installed, which is expected.
 | Hosted environment | Dependencies and checks | Effect on CI |
 |---|---|---|
 | Ubuntu, Python 3.11 and 3.12 | Editable core, MILP and coverage. Default tests, native POSIX Stop, installed Health and committed input. | Blocking |
-| Windows, Python 3.12 | Editable core, MILP and Streamlit. All six default layers, including required native Stop, GUI, and browser tests. | Advisory during initial rollout |
+| Windows, Python 3.12 | Editable core, MILP and Streamlit. All six default layers, including required native Stop, GUI, and browser tests. | Blocking |
 | Ubuntu, Python 3.13 and 3.14 | Separate editable core, MILP and dev environments. Each installs and runs the default tests independently. | Advisory canaries |
 | Ubuntu, Python 3.12 | Separate GUI/Health, optional-dependency and pinned lockfile checks. | GUI/Health and lockfile blocking. Optional dependencies advisory. |
 
@@ -288,9 +288,8 @@ Catalogue real compatibility failures with owner approval under the
 version, failing phase and underlying error before creating one. Record the
 exact commit and run attempt, raw step result and relevant log excerpt. Update
 an existing match only when the attempt isn't already recorded. The workflow
-keeps read-only permissions. Windows rollout starts advisory. Promote it in a
-separate reviewed change after the first actual hosted pass and verify that
-the promoted Windows job passes with failure propagation enabled.
+keeps read-only permissions. Windows ran as an advisory check during the
+initial rollout. It became blocking after its independently verified hosted pass.
 
 ---
 

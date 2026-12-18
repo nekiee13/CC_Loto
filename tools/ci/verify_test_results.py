@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 
-# Counts on the published U11 parent. New tests can raise these counts.
+# Counts from the first verified hosted Windows run. New tests may exceed these floors.
 BASELINE = dict(zip(("core-unit", "contract", "optimization-core", "state-integrity", "integration", "webapp"),
-                    (105, 166, 36, 8, 69, 85)))
+                    (111, 166, 36, 17, 70, 114)))
 
 WINDOWS_WITNESSES = {
     "tests.webapp.test_windows_runner.TestWindowsJobTree": (
