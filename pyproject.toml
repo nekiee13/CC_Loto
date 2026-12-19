@@ -78,3 +78,32 @@ mypy_path = "src"
 explicit_package_bases = true
 # Resolve imported types without adding dependencies to the checked source list.
 follow_imports = "silent"
+
+# U17 inventory: docs/plans/CC_Loto_ENHANCED_UPGRADE_PLAN.md#epic-u17--complexity-hotspot-containment-new--from-afi-22
+# All tracked Python sources and stubs use the inclusive ceiling. Each listed function
+# must match its cap and remains an extract-on-touch trigger below the ceiling.
+# Lower a cap in the same change that lowers its score. Carry the cap on reviewed renames
+# and remove entries with reviewed deletions. The ceiling and caps only move downward.
+# CI checks current scores. Review the inventory against the parent for cap or ceiling
+# increases, new exceptions, and removals, including changes made alongside source edits.
+[tool.dynamix.complexity]
+ceiling = 25
+
+[tool.dynamix.complexity.caps."src/dynamix/entrypoints/gui.py"]
+"DynaMixLotteryApp._run_forecast_worker" = 39
+
+[tool.dynamix.complexity.caps."src/dynamix/pce_narx.py"]
+predict_pce_narx = 37
+
+[tool.dynamix.complexity.caps."src/dynamix/stat.py"]
+print_overlay_witness_report = 20
+run_statistics = 49
+
+[tool.dynamix.complexity.caps."src/dynamix/webapp/app.py"]
+render_job_panel = 28
+
+[tool.dynamix.complexity.caps."tools/maintenance/fix_darts_install.py"]
+main = 11
+
+[tool.dynamix.complexity.caps."tools/support/agent_coord.py"]
+validate = 49

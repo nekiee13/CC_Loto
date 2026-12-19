@@ -30,7 +30,9 @@ jobs:
 
       - name: Lint tracked Python sources
         shell: bash
-        run: git ls-files -z -- '*.py' '*.pyi' | xargs -0 ruff check --
+        run: |
+          git ls-files -z -- '*.py' '*.pyi' | xargs -0 ruff check --
+          python tools/ci/check_complexity.py
 
   mypy:
     name: Mypy contract checks
