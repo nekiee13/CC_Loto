@@ -10,7 +10,7 @@ import json
 import math
 from numbers import Integral
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, TypedDict
 
 import pandas as pd
 
@@ -29,6 +29,27 @@ from dynamix.statgrid_schema import (
 from .opt_config import OptConfig
 
 
+class _SliceMembership(TypedDict):
+    slice_mode: str
+    N_steps_total: int
+    train_frac: float | None
+    train_end_step_pos: int
+    eval_start_step_pos: int
+    eval_end_step_pos: int
+    train_steps_dataset_index: list[int]
+    eval_steps_dataset_index: list[int]
+
+
+class _WalkForwardFold(_SliceMembership):
+    fold: int
+    start_position: int
+
+
+class _WalkForwardPlan(TypedDict):
+    folds: list[_WalkForwardFold]
+    dropped_tail: list[int]
+
+
 def list_run_ids(cfg: OptConfig) -> List[str]:
     """
     Returns run-id directory names under cfg.exports_dir (Output/Reports/Exports/StatGrid/<run_id>/).
@@ -39,7 +60,9 @@ def list_run_ids(cfg: OptConfig) -> List[str]:
     return sorted([p.name for p in root.iterdir() if p.is_dir()])
 
 
-def load_statgrid_run(cfg: OptConfig, run_id: str, *, coverage_plan: dict | None = None) -> pd.DataFrame:
+def load_statgrid_run(
+    cfg: OptConfig, run_id: str, *, coverage_plan: dict[str, object] | None = None,
+) -> pd.DataFrame:
     """Load the grid. If requested, return verified reporting metadata in a separate dict."""
     run_dir = Path(cfg.exports_dir) / str(run_id)
     if not run_dir.is_dir():
@@ -50,13 +73,17 @@ def load_statgrid_run(cfg: OptConfig, run_id: str, *, coverage_plan: dict | None
         raise FileNotFoundError(f"No grid_part_*.csv.gz (or .csv) under: {run_dir}")
     if coverage_plan is not None:
         coverage_plan.clear()
-    plan = load_plan(run_dir) if coverage_plan is not None else None
-    if plan and isinstance(plan.get("parts"), dict) and set(plan["parts"]) == {p.name for p in parts}:
+    plan: dict[str, object] | None = load_plan(run_dir) if coverage_plan is not None else None
+    part_hashes = plan.get("parts") if plan else None
+    if (
+        coverage_plan is not None and plan and isinstance(part_hashes, dict)
+        and set(part_hashes) == {p.name for p in parts}
+    ):
         loaded = []
         matched = True
         for path in parts:
             data = path.read_bytes()
-            matched &= hashlib.sha256(data).hexdigest() == plan["parts"][path.name]
+            matched &= hashlib.sha256(data).hexdigest() == part_hashes[path.name]
             loaded.append((path, pd.read_csv(io.BytesIO(data),
                                              compression="gzip" if path.suffix == ".gz" else None)))
         grid = normalize_parts(run_dir, schema, loaded)
@@ -159,7 +186,7 @@ def compute_grid_fingerprint(grid: pd.DataFrame, ts_list: List[str], sample_step
     }
 
 
-def plan_walk_forward(steps_ordered: List[int], train_size: int, eval_size: int) -> Dict[str, Any]:
+def plan_walk_forward(steps_ordered: List[int], train_size: int, eval_size: int) -> _WalkForwardPlan:
     """Split ordered unique draw identities into fixed rolling TRAIN and complete EVAL windows.
 
     Window positions in the returned slices are one-based relative to that window.
@@ -177,12 +204,12 @@ def plan_walk_forward(steps_ordered: List[int], train_size: int, eval_size: int)
     if len(steps) < width:
         raise ValueError(f"No complete fold: need {train_size} TRAIN + {eval_size} EVAL draws, have {len(steps)}")
 
-    folds = []
+    folds: list[_WalkForwardFold] = []
     for start in range(0, len(steps) - width + 1, eval_size):
         window = steps[start : start + width]
         membership = resolve_slices(window, train_frac=None, train_end_step=train_size,
                                     eval_start_step=None, eval_end_step=None)
-        folds.append(dict(fold=len(folds) + 1, start_position=start + 1, **membership))
+        folds.append({"fold": len(folds) + 1, "start_position": start + 1, **membership})
     return {"folds": folds, "dropped_tail": steps[train_size + len(folds) * eval_size:]}
 
 
@@ -194,7 +221,7 @@ def resolve_slices(
     eval_start_step: Optional[int],
     eval_end_step: Optional[int],
     slice_mode: str = "pos",
-) -> Dict[str, Any]:
+) -> _SliceMembership:
     """
     Resolve TRAIN/EVAL slices from an ordered list of dataset_index steps.
 

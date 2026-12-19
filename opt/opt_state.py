@@ -9,7 +9,7 @@ import pickle
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 from dynamix.atomic_output import temporary_replacement, write_atomic_text
 
@@ -58,7 +58,8 @@ def save_state(cfg: OptConfig, opt_run_id: str, state: Dict[str, Any]) -> None:
 def _load_state_from_path(p: Path) -> Dict[str, Any]:
     """Deserialize only a path validated against the configured local state directory."""
     with gzip.open(p, "rb") as f:
-        return pickle.loads(f.read())
+        # save_state serializes a state dictionary, including legacy open-ended fields.
+        return cast(Dict[str, Any], pickle.loads(f.read()))
 
 
 def _trusted_state_path(cfg: OptConfig, path: Path) -> Path:

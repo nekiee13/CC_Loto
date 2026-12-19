@@ -7,9 +7,11 @@ import os
 import platform
 import sys
 import tempfile
+from collections.abc import Callable, Mapping
 from contextlib import ExitStack
 from importlib import metadata, util
 from pathlib import Path
+from typing import Literal, NotRequired, TypedDict, cast
 
 from dynamix import constants as C
 from dynamix.naive_core import ANALYTIC_MODELS, NAIVE_MODELS
@@ -33,7 +35,54 @@ REMEDIES = {
 }
 
 
-def _dependency(distribution: str) -> dict:
+class _Status(TypedDict):
+    status: str
+    reason: NotRequired[str]
+    next_step: NotRequired[str]
+
+
+class _Dependency(_Status):
+    version: NotRequired[str | None]
+
+
+class _Family(_Status):
+    dependencies: dict[str, _Dependency]
+
+
+class _DataStatus(_Status):
+    present: NotRequired[bool]
+    shape: NotRequired[list[int]]
+    domain_valid: NotRequired[bool]
+
+
+class _OutputStatus(_Status):
+    creatable: NotRequired[bool]
+
+
+class _DeviceStatus(_Status):
+    device: NotRequired[str]
+
+
+class _ProbeFamily(_Status):
+    models: dict[str, _Status]
+
+
+class _HealthReport(TypedDict):
+    mode: Literal["shallow", "deep"]
+    python: dict[str, str]
+    package: _Dependency
+    core: dict[str, _Dependency]
+    built_in_models: list[str]
+    optional: dict[str, _Family]
+    device: _DeviceStatus
+    data: _DataStatus
+    output: _OutputStatus
+    probes: NotRequired[dict[str, _ProbeFamily]]
+    status: NotRequired[str]
+    forecast_capability: NotRequired[str]
+
+
+def _dependency(distribution: str) -> _Dependency:
     module = {"scikit-learn": "sklearn"}.get(distribution, distribution.replace("-", "_"))
     try:
         version = metadata.version(distribution)
@@ -61,7 +110,7 @@ def _has_upstream_source() -> bool:
     )
 
 
-def _family(name: str, installed: dict) -> dict:
+def _family(name: str, installed: dict[str, _Dependency]) -> _Family:
     deps = {dep: installed[dep] for dep in FAMILIES[name]}
     if name == "DynaMix":
         deps["upstream_source"] = {"status": "installed" if _has_upstream_source() else "missing"}
@@ -79,7 +128,7 @@ def _family(name: str, installed: dict) -> dict:
     }
 
 
-def _data() -> dict:
+def _data() -> _DataStatus:
     # Import the required CSV stack here so missing/broken binaries can be diagnosed.
     try:
         from dynamix import data_utils
@@ -94,21 +143,24 @@ def _data() -> dict:
     except (OSError, ValueError):
         return {"status": "invalid", "reason": "Cannot read the configured CSV.",
                 "next_step": "Check the file permissions, CSV format and encoding."}
-    result = {"present": True, "shape": list(raw.shape)}
+    result: _DataStatus = {"present": True, "shape": list(raw.shape), "status": "valid"}
     try:
         validated = data_utils.validate_draw_frame(raw, logger=None)
     except (ValueError, TypeError, OverflowError):
         # Production exceptions can include the original value.
-        return {**result, "status": "invalid", "domain_valid": False,
-                "next_step": "Check the Date and seven TS columns against the published date and positional integer rules."}
+        result["status"] = "invalid"
+        result["domain_valid"] = False
+        result["next_step"] = "Check the Date and seven TS columns against the published date and positional integer rules."
+        return result
+    result["domain_valid"] = True
     minimum = C.MIN_HISTORY_LENGTH
     if len(validated) < minimum:
-        return {**result, "status": "insufficient_history", "domain_valid": True,
-                "next_step": f"Provide at least {minimum} observations for the default forecast."}
-    return {**result, "status": "valid", "domain_valid": True}
+        result["status"] = "insufficient_history"
+        result["next_step"] = f"Provide at least {minimum} observations for the default forecast."
+    return result
 
 
-def _output() -> dict:
+def _output() -> _OutputStatus:
     path = Path(os.environ.get("DYNAMIX_OUTPUT_DIR", "").strip() or C.OUTPUT_DIR)
     try:
         # Test real creation (including nested names and ACLs). Remove only probe-owned
@@ -135,12 +187,13 @@ def _output() -> dict:
         return {"status": "unwritable", "next_step": "Set DYNAMIX_OUTPUT_DIR to a writable directory."}
 
 
-def _collect_installation() -> dict:
+def _collect_installation() -> _HealthReport:
     """Return one JSON-compatible snapshot. Dependency discovery never runs a model."""
     names = set(CORE).union(*FAMILIES.values())
     installed = {name: _dependency(name) for name in names}
     core = {name: installed[name] for name in CORE}
     optional = {name: _family(name, installed) for name in FAMILIES}
+    package: _Dependency
     try:
         package = {"status": "installed", "version": metadata.version("dynamix-lottery")}
     except (metadata.PackageNotFoundError, OSError, ValueError):
@@ -164,7 +217,7 @@ def _collect_installation() -> dict:
     }
 
 
-def _summarize(report: dict) -> tuple[str, str]:
+def _summarize(report: _HealthReport) -> tuple[str, str]:
     """Summarize input readiness separately from the evidence that a model can run."""
     core_ready = all(dep["status"] == "installed" for dep in report["core"].values())
     if not core_ready or report["data"]["status"] != "valid" or report["output"]["status"] != "writable":
@@ -185,17 +238,19 @@ def _summarize(report: dict) -> tuple[str, str]:
     return ("degraded" if degraded else "healthy"), capability
 
 
-def build_health_report(*, deep: bool = False) -> dict:
+def build_health_report(*, deep: bool = False) -> _HealthReport:
     """Collect health evidence, optionally running bounded synthetic forecasts."""
     report = _collect_installation()
     if deep:
         from dynamix.health_probe import probe_runtime
         report["mode"] = "deep"
-        report["probes"] = probe_runtime(report)
+        # Worker JSON supplies a status and per-model status map for each family.
+        run_probes = cast(Callable[[_HealthReport], dict[str, _ProbeFamily]], probe_runtime)
+        report["probes"] = run_probes(report)
     report["status"], report["forecast_capability"] = _summarize(report)
     return report
 
 
-def serialize_health_report(report: dict) -> bytes:
+def serialize_health_report(report: Mapping[str, object]) -> bytes:
     """Canonical CLI and Streamlit download format, including its final newline."""
     return (json.dumps(report, indent=2, allow_nan=False, sort_keys=True) + "\n").encode("utf-8")

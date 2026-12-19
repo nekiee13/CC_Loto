@@ -68,3 +68,13 @@ source = ["src/dynamix", "opt"]
 # Syntax errors and Pyflakes diagnostics catch undefined names and unused code.
 # Leave formatting and style rules to a separate change.
 select = ["E9", "F"]
+
+[tool.mypy]
+# These modules define draw domains, optimizer input/resume identity, and health reporting.
+files = ["opt/opt_data.py", "opt/opt_state.py", "src/dynamix/domain.py", "src/dynamix/health.py"]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+explicit_package_bases = true
+# Resolve imported types without adding dependencies to the checked source list.
+follow_imports = "silent"

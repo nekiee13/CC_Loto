@@ -32,6 +32,24 @@ jobs:
         shell: bash
         run: git ls-files -z -- '*.py' '*.pyi' | xargs -0 ruff check --
 
+  mypy:
+    name: Mypy contract checks
+    runs-on: ubuntu-latest
+    # Keep failures visible while collecting two qualifying green weeks.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install mypy and pandas stubs
+        run: python -m pip install mypy==2.5.0 pandas-stubs==3.1.2.261202
+
+      - name: Check contract-critical modules
+        run: python -m mypy --config-file pyproject.toml
+
   core:
     # Blocking job: core dependencies only. Optional model runtimes (torch/darts/chaospy)
     # are import-guarded and fail soft, so their absence must NOT fail the suite
