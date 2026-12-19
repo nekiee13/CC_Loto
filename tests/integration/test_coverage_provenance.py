@@ -95,7 +95,7 @@ for option in sys.argv[1:]:
 
                 source.write_bytes(b"".join(lines[:203]))
                 resumed = run(gui)
-                self.assertIn(f"Selected backtest checkpoint: {recent}", resumed.stdout + resumed.stderr)
+                self.assertIn(f"Selected backtest checkpoint: {recent.resolve()}", resumed.stdout + resumed.stderr)
                 self.assertIn(f"dataset index {first_save + 1}", resumed.stdout + resumed.stderr)
                 resumed_path, = set(stats.glob("*.pkl")) - old.keys() - {recent}
                 self.assertEqual(resumed_path.name, recent.name.replace(f"step_{first_save}_", "step_201_"))
