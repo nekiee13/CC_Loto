@@ -181,6 +181,9 @@ recovery, rerun Git, support, and applicable native checks and record literal co
 - M4 cannot be inferred from completed slices. Aggregate validation, rollback evidence,
   independent review, and the owner's explicit decision remain separate gates.
 
+A change to logic inside a function listed in the [U17 complexity inventory](pyproject.toml)
+must extract the touched logic into a pure helper with focused tests in the same change.
+
 ## Token efficiency
 
 Optimize token consumption without weakening processing quality, evidence integrity, validation

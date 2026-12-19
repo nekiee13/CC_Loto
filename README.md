@@ -173,6 +173,9 @@ python run_tests.py --layer core-unit --pattern test_constants.py   # single fil
 Run via `run_tests.py` rather than `python -m unittest` directly — a bare unittest run from
 the repo root will fail to import `dynamix.*` because `src/` won't be on the path.
 
+A change to logic inside a function listed in the [U17 complexity inventory](pyproject.toml)
+must extract the touched logic into a pure helper with focused tests in the same change.
+
 ## Project layout
 
 ```

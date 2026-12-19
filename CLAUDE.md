@@ -87,6 +87,9 @@ but no generated `dynamix-health` script, only the download-parity test skips.
 Prefer `run_tests.py` over invoking `python -m unittest` directly — a bare unittest run from
 the repo root will fail to import `dynamix.*` because `src/` won't be on the path.
 
+A change to logic inside a function listed in the [U17 complexity inventory](pyproject.toml)
+must extract the touched logic into a pure helper with focused tests in the same change.
+
 ## Conventions and gotchas
 
 - **Config is centralized** in `src/dynamix/constants.py` (imported as `C`). All filesystem
