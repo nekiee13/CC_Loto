@@ -55,6 +55,7 @@ import logging
 import math
 import os
 import pickle
+import re
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -62,6 +63,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from uuid import uuid4
 
 import pandas as pd
 
@@ -72,7 +74,7 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore  # noqa: E402
 from dynamix import data_utils as DU  # type: ignore  # noqa: E402
 from dynamix.atomic_output import temporary_replacement
-from dynamix.coverage_map import training_segment
+from dynamix.coverage_map import ResumeHistoryError, training_segment, validate_resume_history
 from dynamix.lottery_rules import validate_truth_value  # noqa: E402
 from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed
 from dynamix.range_diagnostics import new_range_summary, observe_step
@@ -109,6 +111,7 @@ STATS_PROGRESS_EVERY_STEPS: int = int(getattr(C, "STATS_PROGRESS_EVERY_STEPS", 1
 DEFAULT_STATS_DIR: Path = Path(getattr(C, "OUTPUT_DIR", Path("Output"))) / "Stats"
 CHECKPOINT_PREFIX = "stats_checkpoint_step_"
 CHECKPOINT_SUFFIX = ".pkl"
+_CHECKPOINT_NAME = re.compile(r"stats_checkpoint_step_([0-9]+)(?:_([0-9a-f]{32}))?\.pkl")
 CHECKPOINT_EVERY_STEPS: int = int(getattr(C, "STATS_CHECKPOINT_EVERY_STEPS", 10))
 
 # Max workers for ProcessPool (defaults to CPU count - 1, min 1)
@@ -685,8 +688,12 @@ def update_stats_for_step(
 # ----------------------------------------------------------------------
 # Checkpointing
 # ----------------------------------------------------------------------
-def checkpoint_path(stats_dir: Path, step: int) -> Path:
-    return Path(stats_dir) / f"{CHECKPOINT_PREFIX}{step}{CHECKPOINT_SUFFIX}"
+def checkpoint_path(stats_dir: Path, step: int, *, run_id: str | None = None) -> Path:
+    identifier = f"{step}_{run_id}" if run_id is not None else str(step)
+    name = f"{CHECKPOINT_PREFIX}{identifier}{CHECKPOINT_SUFFIX}"
+    if not _CHECKPOINT_NAME.fullmatch(name):
+        raise ValueError(f"Invalid backtest checkpoint name: {name}")
+    return Path(stats_dir) / name
 
 
 def validate_local_checkpoint_path(cp_path: Path, stats_dir: Path) -> Path:
@@ -694,25 +701,17 @@ def validate_local_checkpoint_path(cp_path: Path, stats_dir: Path) -> Path:
     source = Path(cp_path)
     root = Path(stats_dir).resolve()
     candidate = source.resolve(strict=True)
-    name = candidate.name
-    index = name[len(CHECKPOINT_PREFIX) : -len(CHECKPOINT_SUFFIX)]
-    if (
-        candidate.parent != root
-        or not candidate.is_file()
-        or not name.startswith(CHECKPOINT_PREFIX)
-        or not name.endswith(CHECKPOINT_SUFFIX)
-        or not index.isdigit()
-    ):
+    if candidate.parent != root or not candidate.is_file() or not _CHECKPOINT_NAME.fullmatch(candidate.name):
         raise ValueError(
             f"Checkpoint must be a numbered program checkpoint directly under {root}: {source}"
         )
     return candidate
 
 
-def save_checkpoint(stats_dir: Path, step: int, payload: dict) -> None:
+def save_checkpoint(stats_dir: Path, step: int, payload: dict, *, run_id: str | None = None) -> None:
     try:
         Path(stats_dir).mkdir(parents=True, exist_ok=True)
-        cp = checkpoint_path(Path(stats_dir), step)
+        cp = checkpoint_path(stats_dir, step, run_id=run_id)
         with temporary_replacement(cp) as temporary:
             with temporary.open("wb") as f:
                 pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -736,23 +735,26 @@ def load_checkpoint(cp_path: Path) -> dict:
         return _StatUnpickler(f).load()
 
 
-def find_latest_checkpoint(stats_dir: Path) -> Optional[Path]:
+def find_latest_checkpoint(stats_dir: Path, *, step: int | None = None) -> Optional[Path]:
+    """Find the most recently written checkpoint, optionally at a specific step."""
     stats_dir = Path(stats_dir)
     if not stats_dir.is_dir():
         return None
 
-    candidates: List[Tuple[int, Path]] = []
+    candidates: list[tuple[int, int, Path]] = []
     for p in stats_dir.iterdir():
-        if p.name.startswith(CHECKPOINT_PREFIX) and p.name.endswith(CHECKPOINT_SUFFIX):
-            try:
-                idx = int(p.name[len(CHECKPOINT_PREFIX) : -len(CHECKPOINT_SUFFIX)])
-                candidates.append((idx, p))
-            except ValueError:
-                continue
+        match = _CHECKPOINT_NAME.fullmatch(p.name)
+        if match is None or not p.is_file():
+            continue
+        index = int(match[1])
+        if step is not None and index != step:
+            continue
+        try:
+            candidates.append((p.lstat().st_mtime_ns, index, p))
+        except FileNotFoundError:
+            continue
 
-    if not candidates:
-        return None
-    return sorted(candidates, key=lambda x: x[0])[-1][1]
+    return max(candidates)[2] if candidates else None
 
 
 # ----------------------------------------------------------------------
@@ -1068,32 +1070,28 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
 
     effective_window, window_notes = _resolve_effective_training_window()
 
-    # Ensure Reports/Exports dirs exist (no deletions)
-    OUTPUT_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    EXPORT_ROOT_DIR.mkdir(parents=True, exist_ok=True)
-
     export_mode = _export_mode_normalize(export_mode)
 
-    # Decide whether export is enabled.
     export_enabled = STATS_EXPORT_GRID_DEFAULT and (export_mode != "none")
-    export_run_id = _make_export_run_id(export_mode if export_enabled else "none")
 
-    exporter: Optional[CandidateGridExporter] = None
-    if export_enabled:
-        try:
-            exporter = CandidateGridExporter(
-                EXPORT_ROOT_DIR, export_run_id, STATS_EXPORT_FLUSH_EVERY_STEPS, dedupe=dedupe
-            )
-            log.info(
-                "[STAT-EXPORT] Enabled. mode=%s run_id=%s export_dir=%s",
-                export_mode,
-                export_run_id,
-                exporter.export_dir,
-            )
-        except Exception as e:  # noqa: BLE001
-            exporter = None
-            export_enabled = False
-            log.exception("[STAT-EXPORT] Failed to initialize exporter. Export disabled. err=%r", e)
+    cp_path: Optional[Path] = None
+    if resume_arg == "latest":
+        cp_path = find_latest_checkpoint(stats_dir)
+    elif resume_arg:
+        if Path(resume_arg).exists():
+            cp_path = Path(resume_arg)
+        elif resume_arg.isdigit():
+            step = int(resume_arg)
+            cp_path = find_latest_checkpoint(stats_dir, step=step) or checkpoint_path(stats_dir, step)
+        else:
+            raise FileNotFoundError(f"Checkpoint spec not found: {resume_arg}")
+    checkpoint_run_id = uuid4().hex
+    if cp_path is not None:
+        cp_path = validate_local_checkpoint_path(cp_path, stats_dir)
+        log.info("Selected backtest checkpoint: %s", cp_path)
+        # A numbered legacy save can be resumed into a new namespace without overwriting it.
+        prior_run_id = cp_path.stem.removeprefix(CHECKPOINT_PREFIX).partition("_")[2]
+        checkpoint_run_id = prior_run_id or checkpoint_run_id
 
     log.info("Darts support: HAS_DARTS_CORE=%s, DARTS_ENABLED=%s", HAS_DARTS_CORE, getattr(C, "DARTS_ENABLED", True))
     log.info(
@@ -1131,11 +1129,15 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         STATS_PROGRESS_EVERY_STEPS,
     )
     log.info("Log file: %s", log_path)
-    log.info("[STAT-EXPORT] mode=%s enabled=%s run_id=%s", export_mode, export_enabled, export_run_id)
 
     try:
-        _ts_array, _date_index, ts_df = DU.load_lottery_data(record_input_digest=True)
+        # A truncated but readable CSV must reach the resume check even below the usual minimum.
+        _ts_array, _date_index, ts_df = DU.load_lottery_data(
+            min_history=0 if cp_path is not None else None, record_input_digest=True,
+        )
     except Exception as e:  # noqa: BLE001
+        if cp_path is not None:
+            raise ResumeHistoryError("the current draw history could not be read", checkpoint=cp_path.name) from e
         if "DynaMix" not in MODEL_NAMES:
             raise
         log.exception("Data load failed: %r", e)
@@ -1147,12 +1149,6 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         pass
 
     n_obs = ts_df.shape[0]
-    if n_obs <= MIN_STAT_HISTORY:
-        if "DynaMix" not in MODEL_NAMES:
-            raise ValueError(f"Need more than {MIN_STAT_HISTORY} draws for this warmup")
-        log.error("Insufficient data for statistics: n_obs=%d min_history=%d", n_obs, MIN_STAT_HISTORY)
-        return
-
     total_steps = n_obs - MIN_STAT_HISTORY
     log.info(
         f"[STAT] Dataset observations: {n_obs} (min history={MIN_STAT_HISTORY}). "
@@ -1163,11 +1159,6 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         log.info("[STAT] Training window: DISABLED (full history).")
     else:
         log.info(f"[STAT] Training window: last {effective_window} rounds.")
-
-    if exporter is not None:
-        log.info(f"[STAT] Export grid: ENABLED (mode={export_mode}) -> {exporter.export_dir}")
-    else:
-        log.info(f"[STAT] Export grid: DISABLED (mode={export_mode})")
 
     identity = {"models": MODEL_NAMES, "warmup": MIN_STAT_HISTORY,
                 "frequency_seed": naive_seed() if "naive-freq" in MODEL_NAMES else None}
@@ -1183,65 +1174,77 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         "error_counts": init_error_counts(),
         "recent_errors": [],
         "training_window_rounds": int(effective_window),
-        # export provenance
-        "export_mode": str(export_mode),
-        "export_run_id": str(export_run_id),
-        "export_dir": str((EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else "",
     }
 
-    if resume_arg:
-        cp_path: Optional[Path] = None
-        if resume_arg == "latest":
-            cp_path = find_latest_checkpoint(stats_dir)
-        elif Path(resume_arg).exists():
-            cp_path = Path(resume_arg)
-        elif resume_arg.isdigit():
-            cp_path = checkpoint_path(stats_dir, int(resume_arg))
-        else:
-            raise FileNotFoundError(f"Checkpoint spec not found: {resume_arg}")
+    if cp_path is not None:
+        saved = load_checkpoint(cp_path)
+        if not isinstance(saved, dict) or type(saved.get("last_step")) is not int:
+            raise ResumeHistoryError("the checkpoint does not record verifiable draw history for every saved step",
+                                     checkpoint=cp_path.name)
+        legacy_identity = {"models": list(LEGACY_MODELS), "warmup": C.STATS_MIN_HISTORY,
+                           "frequency_seed": None}
+        if saved.get("forecast_identity", legacy_identity) != identity:
+            raise ValueError("Checkpoint model selection, seed or warmup differs. Start a fresh run.")
+        try:
+            validate_resume_history(ts_df, saved.get("training_segments"), MIN_STAT_HISTORY, saved["last_step"])
+        except ResumeHistoryError as exc:
+            raise ResumeHistoryError(exc.reason, checkpoint=cp_path.name) from exc
+        log.info("Resuming from checkpoint: %s", cp_path)
+        state.update(saved)
 
-        if cp_path is not None:
-            cp_path = validate_local_checkpoint_path(cp_path, stats_dir)
-            log.info("Resuming from checkpoint: %s", cp_path)
-            saved = load_checkpoint(cp_path)
-            if isinstance(saved, dict):
-                legacy_identity = {"models": list(LEGACY_MODELS), "warmup": C.STATS_MIN_HISTORY,
-                                   "frequency_seed": None}
-                if saved.get("forecast_identity", legacy_identity) != identity:
-                    raise ValueError("Checkpoint model selection, seed or warmup differs. Start a fresh run.")
-                state.update(saved)
+        state.setdefault("overlay_witnesses", [])
+        state.setdefault("error_counts", init_error_counts())
+        state.setdefault("recent_errors", [])
+        cp_window = int(state.get("training_window_rounds", 0) or 0)
 
-            state.setdefault("overlay_witnesses", [])
-            state.setdefault("error_counts", init_error_counts())
-            state.setdefault("recent_errors", [])
-            cp_window = int(state.get("training_window_rounds", 0) or 0)
+        if "training_window_rounds" not in saved:
+            log.warning(
+                "Legacy checkpoint detected (no training_window_rounds stored). "
+                "Assuming checkpoint window=0 (full history) for provenance."
+            )
 
-            if "training_window_rounds" not in (saved or {}):
-                log.warning(
-                    "Legacy checkpoint detected (no training_window_rounds stored). "
-                    "Assuming checkpoint window=0 (full history) for provenance."
-                )
+        if cp_window != int(effective_window):
+            log.warning(
+                "Training window differs between checkpoint and current run: "
+                "checkpoint=%d, current_effective=%d. "
+                "Resume is allowed, but results will be a mixed-regime run.",
+                cp_window,
+                int(effective_window),
+            )
 
-            if cp_window != int(effective_window):
-                log.warning(
-                    "Training window differs between checkpoint and current run: "
-                    "checkpoint=%d, current_effective=%d. "
-                    "Resume is allowed, but results will be a mixed-regime run.",
-                    cp_window,
-                    int(effective_window),
-                )
+        # Always store current run's effective window for provenance going forward.
+        state["training_window_rounds"] = int(effective_window)
 
-            # Always store current run's effective window for provenance going forward.
-            state["training_window_rounds"] = int(effective_window)
+    if n_obs <= MIN_STAT_HISTORY:
+        if "DynaMix" not in MODEL_NAMES:
+            raise ValueError(f"Need more than {MIN_STAT_HISTORY} draws for this warmup")
+        log.error("Insufficient data for statistics: n_obs=%d min_history=%d", n_obs, MIN_STAT_HISTORY)
+        return
 
     start_idx = int(state["last_step"]) + 1
     segments = state.setdefault("training_segments", [])
-    if not segments and start_idx > MIN_STAT_HISTORY:
-        segments.append(dict(first_step=MIN_STAT_HISTORY, last_step=start_idx - 1,
-                             relationship="unknown"))
+    if start_idx == MIN_STAT_HISTORY:
+        # A verified zero-step checkpoint has no prior results to carry into the new segment.
+        segments.clear()
     segment = training_segment(ts_df, segments, start_idx)
-    if segment["relationship"] == "changed history":
-        log.warning("Mixed draw data: earlier parsed draws changed since the checkpoint.")
+    if not segments:
+        segments.append(segment)
+    # Create export directories and open the exporter only after validating any saved history.
+    OUTPUT_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    EXPORT_ROOT_DIR.mkdir(parents=True, exist_ok=True)
+    export_run_id = _make_export_run_id(export_mode if export_enabled else "none")
+    exporter: Optional[CandidateGridExporter] = None
+    if export_enabled:
+        try:
+            exporter = CandidateGridExporter(
+                EXPORT_ROOT_DIR, export_run_id, STATS_EXPORT_FLUSH_EVERY_STEPS, dedupe=dedupe
+            )
+        except Exception as e:  # noqa: BLE001
+            log.exception("[STAT-EXPORT] Failed to initialize exporter. Export disabled. err=%r", e)
+    if exporter is not None:
+        log.info(f"[STAT] Export grid: ENABLED (mode={export_mode}) -> {exporter.export_dir}")
+    else:
+        log.info(f"[STAT] Export grid: DISABLED (mode={export_mode})")
     # Legacy checkpoints contain no raw observations. Their covered steps
     # cannot be reconstructed from deduplicated or clamped candidate rows.
     state.setdefault("prediction_ranges", new_range_summary(MODEL_NAMES, TS_LIST, start_idx))
@@ -1363,7 +1366,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 )
 
                 state.update(last_step=i, prediction_ranges=next_ranges)
-                if segment["last_step"] < start_idx:
+                if segments[-1] is not segment:
                     segments.append(segment)
                 segment["last_step"] = i
 
@@ -1398,7 +1401,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                     if not STATS_STORE_RECENT_ERRORS:
                         payload["recent_errors"] = []
 
-                    save_checkpoint(stats_dir, i, payload)
+                    save_checkpoint(stats_dir, i, payload, run_id=checkpoint_run_id)
 
     except KeyboardInterrupt:
         print("\n[STAT] KeyboardInterrupt detected. Saving checkpoint and exiting...")
@@ -1410,7 +1413,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         state["export_run_id"] = str(export_run_id)
         state["export_dir"] = str((EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
         last_step = int(state.get("last_step", MIN_STAT_HISTORY - 1))
-        save_checkpoint(stats_dir, last_step, state)
+        save_checkpoint(stats_dir, last_step, state, run_id=checkpoint_run_id)
         if exporter is not None:
             try:
                 exporter.flush()
@@ -1427,7 +1430,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         state["export_run_id"] = str(export_run_id)
         state["export_dir"] = str((EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
         last_step = int(state.get("last_step", MIN_STAT_HISTORY - 1))
-        save_checkpoint(stats_dir, last_step, state)
+        save_checkpoint(stats_dir, last_step, state, run_id=checkpoint_run_id)
         if exporter is not None:
             try:
                 exporter.flush()
@@ -1469,7 +1472,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         payload = dict(state)
         payload["start_time_offset"] = float(state.get("elapsed_total", final_time))
         payload["training_window_rounds"] = int(effective_window)
-        save_checkpoint(stats_dir, int(state.get("last_step", n_obs - 1)), payload)
+        save_checkpoint(stats_dir, int(state.get("last_step", n_obs - 1)), payload, run_id=checkpoint_run_id)
     except Exception:  # noqa: BLE001
         log.exception("Final checkpoint save failed.")
 
@@ -1504,6 +1507,8 @@ def main() -> None:
     try:
         MIN_STAT_HISTORY, STATS_MAX_WORKERS = args.warmup, args.workers
         run_statistics(args.resume, args.statgrid_export, dedupe=args.statgrid_dedupe)
+    except ResumeHistoryError as exc:
+        parser.exit(1, f"{exc}\n")
     finally:
         MIN_STAT_HISTORY, STATS_MAX_WORKERS = previous
 

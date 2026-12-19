@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import io
 from pathlib import Path
 import sys
@@ -42,7 +43,9 @@ class StatRangeRates(unittest.TestCase):
         worker = self.enterContext(patch.object(candidate_grid, "_forecast_single_series", side_effect=prediction))
 
         def run(length, resume, mode, dedupe=False):
-            load.return_value = (None, None, draws.iloc[:length])
+            frame = draws.iloc[:length].copy()
+            frame.attrs["input_csv_sha256"] = hashlib.sha256(str(length).encode()).hexdigest()
+            load.return_value = (None, None, frame)
             stat.run_statistics(resume, mode, dedupe)
             return stat.load_checkpoint(stat.find_latest_checkpoint(stats))
 
@@ -72,7 +75,7 @@ class StatRangeRates(unittest.TestCase):
         self.assertIn("Prediction range warning: PCE TS_1", text)
         self.assertNotIn("50.1", text.split("Raw prediction ranges", 1)[1].split("PCE TS_7", 1)[0])
 
-        # A legacy checkpoint supplies no evidence for its historical prefix.
+        # Older range-reporting data may be absent even when draw history is verified.
         del second["prediction_ranges"]
         stat.save_checkpoint(stats, 2, second)
         resumed = run(4, "2", "none")["prediction_ranges"]

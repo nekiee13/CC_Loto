@@ -39,6 +39,56 @@ def training_segment(frame, segments, start):
                 input_csv_sha256=raw, parsed_sha256=parsed_digest(frame), relationship=relationship)
 
 
+class ResumeHistoryError(ValueError):
+    def __init__(self, reason: str, *, checkpoint: str | None = None) -> None:
+        self.reason = reason
+        location = f" for {checkpoint}" if checkpoint else ""
+        super().__init__(f"Backtest resume refused{location}: {reason}. Start a fresh backtest without --resume.")
+
+
+def _has_digest(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def validate_resume_history(frame, segments, warmup: int, last_step: int) -> None:
+    """Require a complete saved history matching the currently parsed draw prefix."""
+    missing = "the checkpoint does not record verifiable draw history for every saved step"
+    if not isinstance(segments, list) or not segments:
+        raise ResumeHistoryError(missing)
+    if not _has_digest(frame.attrs.get("input_csv_sha256")):
+        raise ResumeHistoryError("the current draw history could not be verified")
+
+    next_step = warmup
+    for index, segment in enumerate(segments):
+        if not isinstance(segment, dict):
+            raise ResumeHistoryError(missing)
+        relationship = segment.get("relationship")
+        if relationship == "changed history":
+            raise ResumeHistoryError("the checkpoint already contains mixed draw histories")
+        allowed = ("initial",) if index == 0 else ("added draws", "same file", "same parsed history")
+        start = segment.get("first_step")
+        end = segment.get("last_step")
+        count = segment.get("row_count")
+        # A run can save its input provenance when interrupted before the first forecast.
+        empty_run = len(segments) == 1 and last_step == end == warmup - 1
+        if (
+            relationship not in allowed
+            or type(start) is not int or start != next_step
+            or type(end) is not int or type(count) is not int
+            or not (end < count and (next_step <= end or empty_run))
+            or not _has_digest(segment.get("input_csv_sha256"))
+            or not _has_digest(segment.get("parsed_sha256"))
+        ):
+            raise ResumeHistoryError(missing)
+        next_step = end + 1
+    if next_step != last_step + 1:
+        raise ResumeHistoryError(missing)
+    for segment in segments:
+        count = segment["row_count"]
+        if count > len(frame) or parsed_digest(frame.iloc[:count]) != segment["parsed_sha256"]:
+            raise ResumeHistoryError("past draws changed since the checkpoint")
+
+
 def coverage_snapshot(grid, plan=None):
     """Summarize the exact expanded frame in hand, retaining explicit missing cells."""
     observed = grid[["dataset_index", "model", "ts", "rounding_id", "pred", "true", "rounded"]]

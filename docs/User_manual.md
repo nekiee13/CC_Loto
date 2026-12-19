@@ -711,6 +711,19 @@ can skip them all — the app has good defaults. Add them only if you want.
 | `--resume latest` | Pick up the newest run and continue. | off |
 | `--statgrid-dedupe` | Save the notes in a smaller way. Same result. | off |
 
+Backtest resume accepts appended draws and CSV formatting changes that preserve
+the parsed history. If past draws were corrected or removed, if a checkpoint
+already mixes different draw histories, or if its draw history cannot be
+verified, start a fresh run. Omit `--resume` on the command line, or clear
+**Resume from** and choose **Run full training** on the Train page.
+A refused resume names the checkpoint and leaves existing files untouched.
+A fresh run keeps its checkpoints separate from older saves, even at the
+same step. After a successful save, `--resume latest`, the Train page's
+incremental run, and `stat_report.py --checkpoint latest` select the most
+recently saved checkpoint, even if an older run reached a later step.
+A numbered selection uses the newest save at that step. To select a
+specific older checkpoint for reporting, give its full path.
+
 Example — train from scratch and save a smaller grid:
 
 ```

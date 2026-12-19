@@ -8,9 +8,99 @@ import tempfile
 import unittest
 
 from dynamix.demo import generate
+from dynamix.webapp.runner import build_command
 
 
 class CoverageProvenance(unittest.TestCase):
+    def test_latest_recovers_from_a_refused_save_after_a_shorter_fresh_run(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        checkout = Path(__file__).resolve().parents[2]
+        fixture = root / "synthetic.csv"
+        generate(fixture, 203, 196)
+        lines = fixture.read_bytes().splitlines(keepends=True)
+        seed_legacy = """
+import sys
+from dynamix import stat
+identity = {"models": stat.MODEL_NAMES, "warmup": 198, "frequency_seed": stat.naive_seed()}
+lower, higher = map(int, sys.argv[1:])
+_, _, draws = stat.DU.load_lottery_data(record_input_digest=True)
+segment = stat.training_segment(draws.sort_index(), [], 198)
+segment["last_step"] = lower
+stat.save_checkpoint(stat.DEFAULT_STATS_DIR, lower, {
+    "last_step": lower, "forecast_identity": identity, "training_segments": [segment],
+})
+stat.save_checkpoint(stat.DEFAULT_STATS_DIR, higher, {"last_step": higher, "forecast_identity": identity})
+"""
+        interrupt_run = """
+import sys
+from dynamix import stat
+remaining = int(sys.argv.pop(1))
+original = stat.collect_model_forecasts_for_step
+def collect(**kwargs):
+    global remaining
+    if not remaining:
+        raise KeyboardInterrupt()
+    remaining -= 1
+    return original(**kwargs)
+stat.collect_model_forecasts_for_step = collect
+stat.main()
+"""
+        report_paths = """
+import sys
+from dynamix.entrypoints import stat_report
+for option in sys.argv[1:]:
+    print(stat_report._resolve_checkpoint_path(option).name)
+"""
+        for label, stop_after, first_save in (("completed", None, 199), ("interrupted", 1, 198),
+                                               ("interrupted before first forecast", 0, 197)):
+            with self.subTest(fresh_run=label):
+                work = root / str(first_save)
+                work.mkdir()
+                source = work / "draws.csv"
+                output = work / "Output"
+                stats = output / "Stats"
+                env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (checkout / "src", checkout))),
+                           DYNAMIX_MODELS="naive", DYNAMIX_DATA_FILE=str(source),
+                           DYNAMIX_MODEL_CACHE_DIR=str(work / "Cache"), DYNAMIX_OUTPUT_DIR=str(output))
+
+                def run(cmd, expected=0):
+                    child = subprocess.run(cmd, cwd=work, env=env, capture_output=True,
+                                           timeout=120, text=True, errors="replace")
+                    self.assertEqual(child.returncode, expected, (child.stdout + child.stderr)[-4000:])
+                    return child
+
+                source.write_bytes(b"".join(lines[:201]))
+                run([sys.executable, "-c", seed_legacy, str(first_save), "214"])
+                same_step = stats / f"stats_checkpoint_step_{first_save}.pkl"
+                high = stats / "stats_checkpoint_step_214.pkl"
+                os.utime(same_step, (1_700_000_000, 1_700_000_000))
+                os.utime(high, (1_700_000_001, 1_700_000_001))
+                old = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in (same_step, high)}
+                flags = ["--warmup", "198", "--workers", "1"]
+                gui = [*build_command("train_incremental"), *flags]
+                refused = run(gui, expected=1)
+                self.assertIn(high.name, refused.stderr)
+                self.assertIn("verifiable draw history", refused.stderr)
+
+                fresh = [sys.executable, "-m", "dynamix.stat"] if stop_after is None else [
+                    sys.executable, "-c", interrupt_run, str(stop_after)]
+                result = run([*fresh, *flags, "--statgrid-export", "none"])
+                if stop_after is not None:
+                    self.assertIn("KeyboardInterrupt detected", result.stdout)
+                self.assertEqual({path: (path.read_bytes(), path.stat().st_mtime_ns) for path in old}, old)
+                recent, = set(stats.glob("*.pkl")) - old.keys()
+                self.assertTrue(recent.name.startswith(f"stats_checkpoint_step_{first_save}_"), recent)
+                paths = run([sys.executable, "-c", report_paths, "latest", str(first_save), str(same_step)])
+                self.assertEqual(paths.stdout.splitlines(), [recent.name, recent.name, same_step.name])
+
+                source.write_bytes(b"".join(lines[:203]))
+                resumed = run(gui)
+                self.assertIn(f"Selected backtest checkpoint: {recent}", resumed.stdout + resumed.stderr)
+                self.assertIn(f"dataset index {first_save + 1}", resumed.stdout + resumed.stderr)
+                resumed_path, = set(stats.glob("*.pkl")) - old.keys() - {recent}
+                self.assertEqual(resumed_path.name, recent.name.replace(f"step_{first_save}_", "step_201_"))
+                self.assertEqual({path: (path.read_bytes(), path.stat().st_mtime_ns) for path in old}, old)
+
     def test_worker_failure_is_recorded_in_incremental_and_rebuilt_exports(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         checkout = Path(__file__).resolve().parents[2]
@@ -80,19 +170,45 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
         extra = json.loads((appended / "coverage.json").read_bytes())
         self.assertEqual(extra["events"], list(range(200, 204)))
         self.assertEqual([s["relationship"] for s in extra["training_segments"]], ["initial", "added draws"])
-        # Replace an earlier observation, preserving the date and sorted numeric positions.
-        lines[2] = lines[2].split(b",", 1)[0] + b"," + lines[3].split(b",", 1)[1]
+
+        same_draws = source.read_bytes()
+        reformatted = (same_draws.replace(b"\r\n", b"\n") if b"\r\n" in same_draws
+                       else same_draws.replace(b"\n", b"\r\n"))
+        source.write_bytes(reformatted)
+        log = run("dynamix.stat", "--warmup", "198", "--resume", "latest", "--statgrid-export", "none")
+        self.assertIn("All steps already completed", log)
+
+        # Try the GUI Train page's default resume with a correction to a completed checkpoint.
+        corrected = lines[:205]
+        corrected[2] = corrected[2].split(b",", 1)[0] + b"," + corrected[3].split(b",", 1)[1]
+        self.assertNotEqual(corrected[2], lines[2])
+        def artifact_snapshot():
+            return {path: path.read_bytes() if path.is_file() else None
+                    for directory in (output / "Stats", exports) for path in directory.rglob("*")}
+
+        before = artifact_snapshot()
+        cmd = build_command("train_incremental")
+        for label, rejected in (("completed with correction", corrected), ("truncated below warmup", lines[:180])):
+            with self.subTest(history=label):
+                source.write_bytes(b"".join(rejected))
+                child = subprocess.run([*cmd, "--warmup", "198", "--workers", "1"], cwd=root, env=env,
+                                       capture_output=True, timeout=120, text=True, errors="replace")
+                self.assertEqual(child.returncode, 1, child.stdout + child.stderr)
+                self.assertIn("past draws changed since the checkpoint", child.stderr)
+                self.assertIn("Start a fresh backtest without --resume", child.stderr)
+                self.assertNotIn("All steps already completed", child.stdout + child.stderr)
+                self.assertEqual(artifact_snapshot(), before)
+
         source.write_bytes(b"".join(lines[:209]))
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        full, log = stat("--resume", "latest", "--statgrid-export", "full", "--statgrid-dedupe")
-        self.assertIn("Mixed draw data", log)
+        full, _ = stat("--resume", "latest", "--statgrid-export", "full", "--statgrid-dedupe")
         plan = json.loads((full / "coverage.json").read_bytes())
         self.assertEqual(plan["events"], list(range(198, 208)))
         self.assertEqual(plan["input_csv_sha256"], digest)
         history = plan["training_segments"]
         self.assertEqual([(s["first_step"], s["last_step"]) for s in history],
                          [(198, 199), (200, 203), (204, 207)])
-        self.assertEqual(history[-1]["relationship"], "changed history")
+        self.assertEqual(history[-1]["relationship"], "added draws")
         source.write_bytes(b"".join(lines))
         def optimize(*args):
             run("dynamix.entrypoints.orchestrator", "--run-id", full.name, "--optimizer", "greedy",

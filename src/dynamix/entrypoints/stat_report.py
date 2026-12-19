@@ -89,52 +89,17 @@ def _default_stats_dir() -> Path:
     return _as_path(v, default=fallback)
 
 
-def _find_latest_checkpoint(stats_dir: Path) -> Optional[Path]:
-    """
-    Support either:
-      - Stat.find_latest_checkpoint(stats_dir)
-    Or fallback by scanning for stats_checkpoint_step_*.pkl.
-    """
-    fn = getattr(Stat, "find_latest_checkpoint", None)
-    if callable(fn):
-        cp = fn(stats_dir)  # type: ignore[misc]
-        if cp is None:
-            return None
-        return _as_path(cp, default=stats_dir)  # default unused if cp valid
-
-    if not stats_dir.is_dir():
-        return None
-    cands = sorted(stats_dir.glob("stats_checkpoint_step_*.pkl"))
-    return cands[-1] if cands else None
-
-
-def _checkpoint_path(stats_dir: Path, step: int) -> Path:
-    """
-    Support either:
-      - Stat.checkpoint_path(stats_dir, step)
-    Or fallback to naming convention.
-    """
-    fn = getattr(Stat, "checkpoint_path", None)
-    if callable(fn):
-        cp = fn(stats_dir, step)  # type: ignore[misc]
-        # If Stat returns something odd, fall back to convention
-        fallback = stats_dir / f"stats_checkpoint_step_{int(step)}.pkl"
-        return _as_path(cp, default=fallback)
-
-    return stats_dir / f"stats_checkpoint_step_{int(step)}.pkl"
-
-
 def _resolve_checkpoint_path(arg: str) -> Path:
     """
     Accepts:
-      - 'latest'
+      - 'latest' for the most recently saved checkpoint
       - file path to a numbered checkpoint .pkl under the configured local Stats directory
-      - integer index (e.g., '558') meaning stats_checkpoint_step_558.pkl in DEFAULT_STATS_DIR
+      - integer index (e.g., '558') for the newest save at that step
     """
     stats_dir = _default_stats_dir()
 
     if arg == "latest":
-        cp = _find_latest_checkpoint(stats_dir)
+        cp = Stat.find_latest_checkpoint(stats_dir)
         if cp is None:
             raise FileNotFoundError(f"No checkpoints found in stats directory: {stats_dir}")
         return Stat.validate_local_checkpoint_path(cp, stats_dir)
@@ -145,10 +110,10 @@ def _resolve_checkpoint_path(arg: str) -> Path:
 
     if arg.isdigit():
         idx = int(arg)
-        cp = _checkpoint_path(stats_dir, idx)
-        if cp.is_file():
+        cp = Stat.find_latest_checkpoint(stats_dir, step=idx)
+        if cp is not None:
             return Stat.validate_local_checkpoint_path(cp, stats_dir)
-        raise FileNotFoundError(f"Checkpoint for index {idx} not found at: {cp}")
+        raise FileNotFoundError(f"Checkpoint for index {idx} not found in: {stats_dir}")
 
     raise FileNotFoundError(
         f"Checkpoint argument '{arg}' is neither 'latest', an existing file, nor an integer index."
