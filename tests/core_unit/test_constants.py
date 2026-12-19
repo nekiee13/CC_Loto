@@ -12,27 +12,13 @@ from types import ModuleType
 from typing import Optional
 
 
-def _bootstrap_import_paths() -> Path:
-    """
-    Ensure imports work for both legacy root-module layout and new src/ package layout.
+if not __package__:
+    # Direct invocation starts with only this test directory on sys.path.
+    repo_root = str(Path(__file__).resolve().parents[2])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
 
-    File location:
-      repo_root/tests/core_unit/test_constants.py
-
-    Therefore:
-      repo_root = parents[2]
-      src_dir   = repo_root / "src"
-    """
-    repo_root = Path(__file__).resolve().parents[2]
-    src_dir = repo_root / "src"
-
-    # Prepend so local project modules win over site-packages
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
-    if src_dir.exists() and str(src_dir) not in sys.path:
-        sys.path.insert(0, str(src_dir))
-
-    return repo_root
+from tests._bootstrap import _bootstrap_import_paths
 
 
 def _import_constants_module() -> ModuleType:

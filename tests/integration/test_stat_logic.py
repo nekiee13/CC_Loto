@@ -36,23 +36,13 @@ import pandas as pd
 # ----------------------------------------------------------------------
 # Import bootstrapping (layout-agnostic)
 # ----------------------------------------------------------------------
-def _bootstrap_import_paths() -> Path:
-    """
-    Ensure imports work for both:
-      - legacy root-module layout: repo_root/Stat.py or repo_root/stat.py
-      - src layout: repo_root/src/<pkg>/...
-    File location:
-      repo_root/tests/integration/test_stat_logic.py
-    """
-    repo_root = Path(__file__).resolve().parents[2]
-    src_dir = repo_root / "src"
+if not __package__:
+    # Direct invocation starts with only this test directory on sys.path.
+    repo_root = str(Path(__file__).resolve().parents[2])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
 
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
-    if src_dir.exists() and str(src_dir) not in sys.path:
-        sys.path.insert(0, str(src_dir))
-
-    return repo_root
+from tests._bootstrap import _bootstrap_import_paths
 
 
 REPO_ROOT = _bootstrap_import_paths()
