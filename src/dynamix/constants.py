@@ -106,6 +106,14 @@ EXPECTED_NUM_SERIES: int = 7
 INDEX_MODE: str = "event"
 
 
+def _is_event_mode() -> bool:
+    """Read the current index mode, falling back to calendar mode."""
+    try:
+        return str(INDEX_MODE).lower().strip() == "event"
+    except Exception:
+        return False
+
+
 # ----------------------------------------------------------------------
 # Event-mode identity and ordering policy
 # ----------------------------------------------------------------------

@@ -80,11 +80,7 @@ else:
 # ----------------------------------------------------------------------
 # Mode helpers
 # ----------------------------------------------------------------------
-def _is_event_mode() -> bool:
-    try:
-        return str(getattr(C, "INDEX_MODE", "calendar")).lower().strip() == "event"
-    except Exception:
-        return False
+_is_event_mode = C._is_event_mode
 
 
 def _ts_columns() -> List[str]:

@@ -82,11 +82,7 @@ ALL_DARTS_MODELS = ["GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT"]
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
-def _is_event_mode() -> bool:
-    try:
-        return str(getattr(C, "INDEX_MODE", "calendar")).lower().strip() == "event"
-    except Exception:
-        return False
+_is_event_mode = C._is_event_mode
 
 
 def _format_forecast_index_label(idx0: Any, *, index_name: Optional[str] = None) -> str:

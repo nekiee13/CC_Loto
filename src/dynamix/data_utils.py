@@ -70,11 +70,7 @@ def _repo_root() -> Path:
         return Path.cwd()
 
 
-def _is_event_mode() -> bool:
-    try:
-        return str(getattr(C, "INDEX_MODE", "calendar")).lower().strip() == "event"
-    except Exception:
-        return False
+_is_event_mode = C._is_event_mode
 
 
 def _event_id_col_name() -> str:
