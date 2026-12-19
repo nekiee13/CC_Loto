@@ -27,6 +27,7 @@ import hashlib
 import io
 import logging
 import os
+from functools import partial
 from pathlib import Path
 from typing import Any, List, Optional, Sequence, Tuple, Union
 
@@ -45,8 +46,10 @@ except ImportError:  # pragma: no cover - flat-module compatibility
 # ----------------------------------------------------------------------
 try:
     from . import constants as C  # type: ignore
+    from ._paths import _repo_root as _resolve_repo_root
 except Exception:  # pragma: no cover
     import constants as C  # type: ignore
+    from _paths import _repo_root as _resolve_repo_root
 
 log = logging.getLogger(__name__)
 
@@ -59,15 +62,7 @@ log = logging.getLogger(__name__)
 EVENT_ID_COL_DEFAULT: str = "EventIndex"
 
 
-def _repo_root() -> Path:
-    """
-    Compute repository root robustly from this file location:
-      <repo>/src/dynamix/data_utils.py -> parents[2] == <repo>
-    """
-    try:
-        return Path(__file__).resolve().parents[2]
-    except Exception:
-        return Path.cwd()
+_repo_root = partial(_resolve_repo_root, __file__)
 
 
 _is_event_mode = C._is_event_mode

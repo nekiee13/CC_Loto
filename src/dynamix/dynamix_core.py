@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
 
@@ -38,8 +39,10 @@ import pandas as pd
 # ----------------------------------------------------------------------
 try:
     from . import constants as C  # type: ignore
+    from ._paths import _repo_root as _resolve_repo_root
 except Exception:  # pragma: no cover
     import constants as C  # type: ignore
+    from _paths import _repo_root as _resolve_repo_root
 
 try:
     from . import data_utils as DU  # type: ignore
@@ -76,15 +79,7 @@ except Exception:  # pragma: no cover
 # ----------------------------------------------------------------------
 # Small utilities
 # ----------------------------------------------------------------------
-def _repo_root() -> Path:
-    """
-    Compute repository root robustly:
-      <repo>/src/dynamix/dynamix_core.py -> parents[2] == <repo>
-    """
-    try:
-        return Path(__file__).resolve().parents[2]
-    except Exception:
-        return Path.cwd()
+_repo_root = partial(_resolve_repo_root, __file__)
 
 
 def _resolve_dynamix_repo_dir() -> Path:

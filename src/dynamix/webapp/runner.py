@@ -17,8 +17,11 @@ import signal
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Dict, List, Literal, Optional, Tuple, TYPE_CHECKING
+
+from dynamix._paths import _repo_root as _resolve_repo_root
 
 if TYPE_CHECKING:
     from dynamix.webapp.windows_runner import WindowsJobProcess
@@ -34,9 +37,7 @@ _MODULES: Dict[str, str] = {
 }
 
 
-def _repo_root() -> Path:
-    # src/dynamix/webapp/runner.py -> parents[3] == repo root
-    return Path(__file__).resolve().parents[3]
+_repo_root = partial(_resolve_repo_root, __file__, levels=3, fallback_to_cwd=False)
 
 
 def _flags_for(action: str, o: Dict[str, object]) -> List[str]:
