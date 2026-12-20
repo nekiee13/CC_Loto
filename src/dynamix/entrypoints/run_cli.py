@@ -27,7 +27,7 @@ from __future__ import annotations
 import argparse
 import logging
 import warnings
-from typing import Any, List, Optional, Tuple
+from typing import Any, Iterator, List, Optional, Tuple
 
 import pandas as pd
 
@@ -38,17 +38,12 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore
 from dynamix.domain import round_clamp_ball
 from dynamix import data_utils as DU  # type: ignore
+from dynamix.families import DynamixFamily, PceFamily
+from dynamix.family_dispatch import ForecastModel, include_registry_extensions, load_legacy_wrappers, registry_models
 from dynamix.naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
 
-ACTIVE_MODELS = selected_models()
-
-if "DynaMix" in ACTIVE_MODELS:
-    from dynamix import dynamix_core as DCore
-    from dynamix import pce_narx as PCE
-    try:
-        from dynamix import darts_core as DartCore
-    except Exception:
-        DartCore = None
+ACTIVE_MODELS = include_registry_extensions(selected_models())
+DartCore = load_legacy_wrappers() if "DynaMix" in ACTIVE_MODELS else None
 
 
 def _naive_rows(frame: pd.DataFrame, horizon: int) -> List[List[str]]:
@@ -71,12 +66,6 @@ logging.getLogger("pytorch_lightning").setLevel(logging.WARNING)
 logging.getLogger("darts").setLevel(logging.WARNING)
 warnings.filterwarnings("ignore")
 log = logging.getLogger("CLI")
-
-
-# ----------------------------------------------------------------------
-# Configuration
-# ----------------------------------------------------------------------
-ALL_DARTS_MODELS = ["GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT"]
 
 
 # ----------------------------------------------------------------------
@@ -143,6 +132,29 @@ def get_first_forecast_step(
         return (label_str, None)
 
 
+def _selected_forecast_models() -> Iterator[ForecastModel | None]:
+    """Yield the configured models and the legacy skipped-Darts row when appropriate."""
+    darts_enabled = DartCore is not None and bool(getattr(C, "DARTS_ENABLED", True))
+    reported_skip = False
+    for model in registry_models():
+        if model.name not in ACTIVE_MODELS:
+            continue
+        if model.architecture is not None and not darts_enabled:
+            if not reported_skip:
+                yield None
+                reported_skip = True
+        else:
+            yield model
+
+
+def _log_label(model: ForecastModel) -> str:
+    if model.architecture is not None:
+        return f"Darts-{model.name}"
+    if isinstance(model.family, PceFamily):
+        return "PCE-NARX"
+    return model.name
+
+
 def _apply_training_window(df: pd.DataFrame, window_rounds: int) -> pd.DataFrame:
     if df is None or df.empty:
         return df
@@ -195,46 +207,19 @@ def run_single_mode(ts_df: pd.DataFrame, target_col: str, fh: int, effective_win
         DU.print_markdown_table(["Model", "Step", target_col], rows)
         return
 
-    # 1) DynaMix
-    log.info("Running DynaMix...")
-    try:
-        dm_res = DCore.run_dynamix_forecast(ts_df=ts_win, target_col=target_col, forecast_horizon=fh)
-        dm_df = dm_res.get("forecast_df") if isinstance(dm_res, dict) else None
-        d_str, val = get_first_forecast_step(dm_df, target_col)
-        rows.append(["DynaMix", d_str, format_ball_val(val, target_col)])
-    except Exception as e:
-        log.error(f"DynaMix failed: {e}")
-        rows.append(["DynaMix", "N/A", "N/A"])
-
-    # 2) PCE-NARX
-    log.info("Running PCE-NARX...")
-    try:
-        pce_df = PCE.predict_pce_narx(data=ts_win, target_col=target_col, forecast_horizon=fh)
-        d_str, val = get_first_forecast_step(pce_df, "PCE_Pred")
-        rows.append(["PCE", d_str, format_ball_val(val, target_col)])
-    except Exception as e:
-        log.error(f"PCE-NARX failed: {e}")
-        rows.append(["PCE", "N/A", "N/A"])
-
-    # 3) Darts (All Architectures)
-    if DartCore is not None and bool(getattr(C, "DARTS_ENABLED", True)):
-        for model in ALL_DARTS_MODELS:
-            log.info(f"Running Darts-{model}...")
-            try:
-                res = DartCore.run_darts_forecast(
-                    ts_df=ts_win,
-                    target_col=target_col,
-                    forecast_horizon=fh,
-                    model_type=model,
-                )
-                f_df = res.get("forecast_df") if isinstance(res, dict) else None
-                d_str, val = get_first_forecast_step(f_df, target_col)
-                rows.append([model, d_str, format_ball_val(val, target_col)])
-            except Exception as e:
-                log.error(f"Darts-{model} failed: {e}")
-                rows.append([model, "N/A", "N/A"])
-    else:
-        rows.append(["Darts (All)", "Skipped", "Module Missing/Disabled"])
+    for model in _selected_forecast_models():
+        if model is None:
+            rows.append(["Darts (All)", "Skipped", "Module Missing/Disabled"])
+            continue
+        label = _log_label(model)
+        log.info("Running %s...", label)
+        try:
+            result = model.run(ts_win, target_col, fh)
+            step, value = get_first_forecast_step(result.frame, result.value_column)
+            rows.append([model.name, step, format_ball_val(value, target_col)])
+        except Exception as error:
+            log.error("%s failed: %s", label, error)
+            rows.append([model.name, "N/A", "N/A"])
 
     headers = ["Model", "Event/Step" if _is_event_mode() else "Date", target_col]
     print("\n[Final Forecast Result]")
@@ -244,6 +229,47 @@ def run_single_mode(ts_df: pd.DataFrame, target_col: str, fh: int, effective_win
 # ----------------------------------------------------------------------
 # Batch Mode (All Series, All Models)
 # ----------------------------------------------------------------------
+def _multivariate_row(model: ForecastModel, frame: pd.DataFrame, columns: List[str], horizon: int) -> List[str]:
+    log.info("Running DynaMix (Multivariate baseline call)...")
+    row: List[str] = [model.name]
+    try:
+        result = model.run(frame, columns[0], horizon)
+        forecast = result.frame
+        step, _ = get_first_forecast_step(forecast, columns[0])
+        row.append(step)
+        if forecast is not None and not forecast.empty:
+            for col in columns:
+                row.append(format_ball_val(forecast[col].iloc[0] if col in forecast.columns else None, col))
+        else:
+            row.extend(["N/A"] * len(columns))
+    except Exception as error:
+        log.error("DynaMix failed: %s", error)
+        row.append("N/A")
+        row.extend(["N/A"] * len(columns))
+    return row
+
+
+def _per_series_row(model: ForecastModel, frame: pd.DataFrame, columns: List[str], horizon: int) -> List[str]:
+    label = _log_label(model)
+    log.info("Running %s...", label)
+    first_step = "N/A"
+    values = []
+    for col in columns:
+        try:
+            result = model.run(frame[[col]], col, horizon)
+            step, value = get_first_forecast_step(result.frame, result.value_column)
+            if first_step == "N/A":
+                first_step = step
+            values.append(format_ball_val(value, col))
+        except Exception as error:
+            if isinstance(model.family, PceFamily):
+                log.error("PCE failed for %s: %s", col, error)
+            else:
+                log.error("%s failed on %s: %s", label, col, error)
+            values.append("N/A")
+    return [model.name, first_step, *values]
+
+
 def run_batch_mode(ts_df: pd.DataFrame, fh: int, effective_window: int) -> None:
     """Runs forecasts for ALL series using ALL models (DynaMix, PCE, All Darts)."""
     print(f"\n--- Batch Mode: Forecasting All Series (Horizon={fh}) ---\n")
@@ -263,80 +289,13 @@ def run_batch_mode(ts_df: pd.DataFrame, fh: int, effective_window: int) -> None:
         DU.print_markdown_table(["Model", "Step"] + ts_cols, rows)
         return
 
-    # 1) DynaMix (Multivariate baseline — but your wrapper signature is univariate target_col;
-    # we call it with one target and then read all cols from forecast_df if available)
-    log.info("Running DynaMix (Multivariate baseline call)...")
-    dm_row: List[str] = ["DynaMix"]
-    try:
-        dm_res = DCore.run_dynamix_forecast(ts_df=ts_win, target_col=ts_cols[0], forecast_horizon=fh)
-        dm_df = dm_res.get("forecast_df") if isinstance(dm_res, dict) else None
-
-        d_str, _ = get_first_forecast_step(dm_df, ts_cols[0])
-        dm_row.append(d_str)
-
-        if dm_df is not None and not dm_df.empty:
-            for col in ts_cols:
-                dm_row.append(format_ball_val(dm_df[col].iloc[0] if col in dm_df.columns else None, col))
+    for model in _selected_forecast_models():
+        if model is None:
+            rows.append(["Darts", "Skipped"] + ["Disabled/Missing"] * len(ts_cols))
+        elif isinstance(model.family, DynamixFamily):
+            rows.append(_multivariate_row(model, ts_win, ts_cols, fh))
         else:
-            dm_row.extend(["N/A"] * len(ts_cols))
-    except Exception as e:
-        log.error(f"DynaMix failed: {e}")
-        dm_row.append("N/A")
-        dm_row.extend(["N/A"] * len(ts_cols))
-    rows.append(dm_row)
-
-    # 2) PCE-NARX (univariate per series)
-    log.info("Running PCE-NARX...")
-    pce_row: List[str] = ["PCE"]
-    pce_date = "N/A"
-    pce_vals: List[str] = []
-
-    for col in ts_cols:
-        try:
-            sub = ts_win[[col]]
-            pce_df = PCE.predict_pce_narx(data=sub, target_col=col, forecast_horizon=fh)
-            d_s, val = get_first_forecast_step(pce_df, "PCE_Pred")
-            if pce_date == "N/A":
-                pce_date = d_s
-            pce_vals.append(format_ball_val(val, col))
-        except Exception as e:
-            log.error(f"PCE failed for {col}: {e}")
-            pce_vals.append("N/A")
-
-    pce_row.append(pce_date)
-    pce_row.extend(pce_vals)
-    rows.append(pce_row)
-
-    # 3) Darts (all models per series)
-    if DartCore is not None and bool(getattr(C, "DARTS_ENABLED", True)):
-        for model in ALL_DARTS_MODELS:
-            log.info(f"Running Darts-{model}...")
-            m_row: List[str] = [model]
-            m_date = "N/A"
-            m_vals: List[str] = []
-
-            for col in ts_cols:
-                try:
-                    res = DartCore.run_darts_forecast(
-                        ts_df=ts_win[[col]],
-                        target_col=col,
-                        forecast_horizon=fh,
-                        model_type=model,
-                    )
-                    f_df = res.get("forecast_df") if isinstance(res, dict) else None
-                    d_s, val = get_first_forecast_step(f_df, col)
-                    if m_date == "N/A":
-                        m_date = d_s
-                    m_vals.append(format_ball_val(val, col))
-                except Exception as e:
-                    log.error(f"Darts-{model} failed on {col}: {e}")
-                    m_vals.append("N/A")
-
-            m_row.append(m_date)
-            m_row.extend(m_vals)
-            rows.append(m_row)
-    else:
-        rows.append(["Darts", "Skipped"] + ["Disabled/Missing"] * len(ts_cols))
+            rows.append(_per_series_row(model, ts_win, ts_cols, fh))
 
     headers = ["Model", "Event/Step" if _is_event_mode() else "Date"] + ts_cols
     print("\n[Batch Forecast Matrix]")
@@ -358,7 +317,7 @@ def main() -> None:
     parser.add_argument("--list-models", action="store_true", help="List selectable model names.")
     args = parser.parse_args()
     if args.list_models:
-        print(", ".join(LEGACY_MODELS + NAIVE_MODELS + ANALYTIC_MODELS))
+        print(", ".join(include_registry_extensions(LEGACY_MODELS) + NAIVE_MODELS + ANALYTIC_MODELS))
         return
     eff_win = resolve_effective_training_window(args.window, args.no_window)
 

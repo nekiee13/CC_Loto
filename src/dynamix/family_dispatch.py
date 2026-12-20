@@ -1,4 +1,8 @@
-"""Expand forecast families into the model identities used by callers."""
+"""Expand forecast families into the model identities used by callers.
+
+Register extensions during import of dynamix.families. Windows spawn imports
+that module afresh, so workers cannot see registrations made only in the parent.
+"""
 
 from __future__ import annotations
 
@@ -11,10 +15,12 @@ import pandas as pd
 
 from . import families
 from .families import DartsFamily, DynamixFamily, ForecastFamily, NativeForecast, PceFamily
+from .naive_core import ANALYTIC_MODELS, LEGACY_MODELS, NAIVE_MODELS
 
 
 DARTS_MODEL_TYPES = ("GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT")
 _LEGACY_FAMILIES = (DynamixFamily, PceFamily, DartsFamily)
+_RESERVED_NAMES = frozenset(LEGACY_MODELS + NAIVE_MODELS + ANALYTIC_MODELS)
 
 
 @dataclass(frozen=True)
@@ -33,7 +39,7 @@ class ForecastModel:
         return NativeForecast(frame, "forecast")
 
 
-def registry_models(darts_architectures: tuple[str, ...] = DARTS_MODEL_TYPES) -> Iterator[ForecastModel]:
+def _expand_models(darts_architectures: tuple[str, ...]) -> Iterator[ForecastModel]:
     for family in families.REGISTRY:
         if isinstance(family, DartsFamily):
             yield from (ForecastModel(name, family, name) for name in darts_architectures)
@@ -45,12 +51,23 @@ def registry_models(darts_architectures: tuple[str, ...] = DARTS_MODEL_TYPES) ->
             yield ForecastModel(family.name, family)
 
 
+def registry_models(darts_architectures: tuple[str, ...] = DARTS_MODEL_TYPES) -> Iterator[ForecastModel]:
+    models = tuple(_expand_models(darts_architectures))
+    seen = set()
+    for model in models:
+        is_extension = not isinstance(model.family, _LEGACY_FAMILIES)
+        if model.name in seen or (is_extension and model.name in _RESERVED_NAMES):
+            raise ValueError(f"Duplicate forecast model name: {model.name!r}")
+        seen.add(model.name)
+    return iter(models)
+
+
 def include_registry_extensions(selection: tuple[str, ...]) -> tuple[str, ...]:
     """Include new families when the process requests the legacy learned-model panel."""
     if "DynaMix" not in selection:
         return selection
-    return (*selection, *(family.name for family in families.REGISTRY
-                          if not isinstance(family, _LEGACY_FAMILIES) and family.name not in selection))
+    extensions = (model.name for model in registry_models() if not isinstance(model.family, _LEGACY_FAMILIES))
+    return (*selection, *extensions)
 
 
 def load_legacy_wrappers(logger: Logger | None = None) -> ModuleType | None:
