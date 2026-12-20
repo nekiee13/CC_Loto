@@ -1,6 +1,8 @@
 """Verify that installed-style CLI dispatch can run a registered extension."""
 
 import os
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +16,36 @@ from tests._builders import FakeFamily
 
 
 class RegistryCliDispatch(unittest.TestCase):
+    def test_batch_dynamix_keeps_all_columns_when_it_raises_or_returns_no_values(self):
+        import pandas as pd
+
+        from dynamix import dynamix_core
+        from dynamix.entrypoints import run_cli
+
+        columns = [f"TS_{number}" for number in range(1, 8)]
+        history = pd.DataFrame({column: [2, 4] for column in columns})
+        for result, error in (
+            (None, RuntimeError("synthetic DynaMix failure")),
+            (None, None),
+            ({"forecast_df": pd.DataFrame()}, None),
+        ):
+            output = StringIO()
+            with (
+                self.subTest(error=error, result_type=type(result)),
+                patch.object(run_cli, "ACTIVE_MODELS", LEGACY_MODELS),
+                patch.object(run_cli, "_set_runtime_window"),
+                patch.object(run_cli.C, "TS_COLUMNS", columns),
+                patch.object(run_cli.C, "DARTS_ENABLED", False),
+                patch("dynamix.pce_narx.predict_pce_narx", return_value=None),
+                patch.object(dynamix_core, "run_dynamix_forecast", return_value=result, side_effect=error),
+                redirect_stdout(output),
+            ):
+                run_cli.run_batch_mode(history, 2, 0)
+                rows = [[cell.strip() for cell in line.strip("|").split("|")]
+                        for line in output.getvalue().splitlines() if line.startswith("|")]
+                self.assertEqual(len(rows[0]), 9)
+                self.assertEqual(rows[2], ["DynaMix", *(["N/A"] * 8)])
+
     def test_duplicates_are_refused_before_listing_or_dispatch(self):
         for names in (("TFT",), ("PCE",), ("naive-freq",), ("analytic-mean",), ("duplicate", "duplicate")):
             extensions = [FakeFamily(name=name) for name in names]

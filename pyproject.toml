@@ -90,7 +90,7 @@ follow_imports = "silent"
 ceiling = 25
 
 [tool.dynamix.complexity.caps."src/dynamix/entrypoints/gui.py"]
-"DynaMixLotteryApp._run_forecast_worker" = 39
+"DynaMixLotteryApp._run_forecast_worker" = 10
 
 [tool.dynamix.complexity.caps."src/dynamix/pce_narx.py"]
 predict_pce_narx = 37

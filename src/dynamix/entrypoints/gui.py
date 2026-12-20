@@ -28,10 +28,8 @@ import logging
 import os
 import queue
 import threading
-import traceback
 from pathlib import Path
-from types import ModuleType
-from typing import Any, Dict, Optional, List, Tuple
+from typing import Any, Dict, Optional, List
 
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
@@ -44,30 +42,13 @@ import pandas as pd
 # Project imports (package entrypoint: dynamix.entrypoints.gui)
 # ----------------------------------------------------------------------
 from dynamix import constants as C  # type: ignore
-from dynamix.entrypoints.gui_table import forecast_row
+from dynamix.forecast_service import forecast_wrapper_availability, run_forecasts
 from dynamix import data_utils as DU  # type: ignore
-from dynamix import pce_narx as PCE  # type: ignore
 
 # Repo root, sourced from constants (used only for output-path fallbacks below).
 REPO_ROOT = Path(getattr(C, "REPO_ROOT", Path(__file__).resolve().parents[3]))
 
-# Try to import DynaMix core pipeline
-try:
-    from dynamix import dynamix_core as DCore  # type: ignore
-    HAS_DYNAMIX_CORE = True
-except Exception:
-    DCore = None  # type: ignore
-    HAS_DYNAMIX_CORE = False
-
-# Try to import Darts core pipeline
-DartCore: Optional[ModuleType]
-try:
-    from dynamix import darts_core as _DartCore  # type: ignore
-    DartCore = _DartCore
-    HAS_DARTS_CORE = True
-except Exception:
-    DartCore = None
-    HAS_DARTS_CORE = False
+HAS_DYNAMIX_CORE, HAS_DARTS_CORE = forecast_wrapper_availability()
 
 # Try to import Plotting utilities
 try:
@@ -141,61 +122,6 @@ def _format_markdown_table(headers: List[str], rows: List[List[Any]]) -> str:
     sep_line = "| " + " | ".join("-" * w for w in widths) + " |"
     data_lines = [fmt_row(r) for r in str_rows]
     return "\n".join([header_line, sep_line] + data_lines) + "\n"
-
-
-def _format_forecast_index_label(idx0: Any, index_name: Optional[str] = None) -> str:
-    """
-    Mode-aware formatting for the first forecast index element.
-    """
-    if _is_event_mode():
-        name = index_name or ""
-        try:
-            val_str = str(idx0)
-        except Exception:
-            val_str = "N/A"
-        lname = name.lower() if isinstance(name, str) else ""
-        if "forecast" in lname and "step" in lname:
-            return f"Step={val_str}"
-        if isinstance(val_str, str) and val_str.isdigit():
-            return f"EventID={val_str}"
-        return val_str
-
-    # Calendar mode
-    try:
-        return idx0.strftime(getattr(C, "DATE_FORMAT", "%d/%m/%Y"))
-    except Exception:
-        try:
-            return idx0.isoformat() if hasattr(idx0, "isoformat") else str(idx0)
-        except Exception:
-            return "N/A"
-
-
-def _extract_first_step_values(
-    forecast_df: pd.DataFrame,
-    ts_columns: List[str],
-) -> Tuple[Dict[str, float], Optional[str]]:
-    """Extract first forecast step values + a mode-aware index label."""
-    values: Dict[str, float] = {}
-    if forecast_df is None or forecast_df.empty:
-        return values, None
-
-    row0 = forecast_df.iloc[0]
-    for ts in ts_columns:
-        if ts in forecast_df.columns:
-            try:
-                values[ts] = float(row0[ts])
-            except Exception:
-                pass
-
-    idx_label: Optional[str] = None
-    try:
-        idx0 = forecast_df.index[0]
-        idx_name = getattr(forecast_df.index, "name", None)
-        idx_label = _format_forecast_index_label(idx0, str(idx_name) if idx_name is not None else None)
-    except Exception:
-        idx_label = None
-
-    return values, idx_label
 
 
 def _apply_training_window(ts_df: pd.DataFrame, window_rounds: int) -> pd.DataFrame:
@@ -630,9 +556,7 @@ class DynaMixLotteryApp:
     def _run_forecast_worker(self, args: Dict[str, Any]) -> None:
         target_series: str = str(args["target_series"])
         fh: int = int(args["fh"])
-        use_dynamix: bool = bool(args["use_dynamix"])
-        use_pce: bool = bool(args["use_pce"])
-        use_darts: bool = bool(args["use_darts"])
+        selected = tuple(family for family in ("dynamix", "pce", "darts") if args[f"use_{family}"])
         tw_enabled: bool = bool(args.get("training_window_enabled", False))
         effective_window: int = int(args.get("effective_training_window", 0))
 
@@ -645,12 +569,6 @@ class DynaMixLotteryApp:
         ts_df = _apply_training_window(ts_df_full, effective_window)
         ts_cols: List[str] = list(getattr(C, "TS_COLUMNS", [])) or list(ts_df_full.columns)
 
-        table_predictions: Dict[str, Dict[str, float]] = {}
-        model_first_dates: Dict[str, str] = {}
-
-        total_models = int(use_dynamix) + int(use_pce) + int(use_darts)
-        model_index = 0
-
         # Emit training window info once
         if tw_enabled and effective_window > 0:
             self.gui_queue.put(("log", f"Training window (GUI): ENABLED, last {effective_window} rows.\n"))
@@ -661,205 +579,35 @@ class DynaMixLotteryApp:
             self.gui_queue.put(("log", f"History length: full={len(ts_df_full)} rows, windowed={len(ts_df)} rows.\n"))
 
         try:
-            # -----------------
-            # DynaMix
-            # -----------------
-            if use_dynamix:
-                model_index += 1
-                model_label = "DynaMix"
-                self.gui_queue.put(("status", f"Running {model_label} forecast ({model_index}/{total_models})..."))
-                self.gui_queue.put(("log", f"Starting {model_label} forecast for {target_series}, fh={fh}\n"))
+            missing_wrappers = {}
+            if not HAS_DYNAMIX_CORE:
+                missing_wrappers["dynamix"] = "dynamix_core not available. Skipping DynaMix forecast.\n"
+            if not HAS_DARTS_CORE:
+                missing_wrappers["darts"] = "darts_core not available or missing libs. Skipping Darts forecast.\n"
+            export_pce = None
+            if HAS_PLOTTING and Plotting is not None and bool(getattr(C, "EXPORT_ENABLED", True)):
+                export_pce = Plotting.export_forecast_plot_and_csv
 
-                def progress_cb_dm(step: int, total: int) -> None:
-                    self.gui_queue.put(("progress_model", model_label, step, total, model_index, total_models))
-
-                if not HAS_DYNAMIX_CORE or DCore is None:
-                    self.gui_queue.put(("log", "dynamix_core not available. Skipping DynaMix forecast.\n"))
-                else:
-                    try:
-                        result = DCore.run_dynamix_forecast(  # type: ignore[attr-defined]
-                            ts_df=ts_df,
-                            target_col=target_series,
-                            forecast_horizon=fh,
-                            progress_callback=progress_cb_dm,
-                        )
-                        if isinstance(result, dict):
-                            forecast_df = result.get("forecast_df")
-                            if isinstance(forecast_df, pd.DataFrame) and not forecast_df.empty:
-                                vals, idx_str = _extract_first_step_values(forecast_df, ts_cols)
-                                table_predictions[model_label] = vals
-                                if idx_str:
-                                    model_first_dates[model_label] = idx_str
-
-                            html_path = result.get("html_path")
-                            csv_path = result.get("csv_path")
-                            if html_path or csv_path:
-                                msg = "DynaMix outputs saved:\n"
-                                if html_path:
-                                    msg += f"  HTML: {html_path}\n"
-                                if csv_path:
-                                    msg += f"  CSV : {csv_path}\n"
-                                self.gui_queue.put(("log", msg))
-
-                        self.gui_queue.put(("log", "DynaMix forecast completed.\n"))
-                    except Exception:
-                        err = traceback.format_exc()
-                        log.error("Error in DynaMix forecast:\n%s", err)
-                        self.gui_queue.put(("log", f"Error during DynaMix forecast:\n{err}\n"))
-
-            # -----------------
-            # PCE-NARX
-            # -----------------
-            if use_pce and bool(getattr(C, "PCE_ENABLED", True)):
-                model_index += 1
-                model_label = "PCE"
-                self.gui_queue.put(("status", f"Running PCE-NARX forecast ({model_index}/{total_models})..."))
-                self.gui_queue.put(("log", f"Starting PCE-NARX forecast for {target_series}, fh={fh}\n"))
-
-                def progress_cb_pce(step: int, total: int) -> None:
-                    self.gui_queue.put(("progress_model", "PCE-NARX", step, total, model_index, total_models))
-
-                try:
-                    forecast_df = PCE.predict_pce_narx(
-                        data=ts_df,
-                        target_col=target_series,
-                        forecast_horizon=fh,
-                        progress_callback=progress_cb_pce,
-                    )
-
-                    if forecast_df is None or forecast_df.empty:
-                        self.gui_queue.put(("log", "PCE-NARX: No forecast produced.\n"))
-                    else:
-                        pred_val: Optional[float] = None
-                        try:
-                            if "PCE_Pred" in forecast_df.columns:
-                                pred_val = float(forecast_df["PCE_Pred"].iloc[0])
-                        except Exception:
-                            pred_val = None
-
-                        if pred_val is not None:
-                            table_predictions[model_label] = {target_series: pred_val}
-
-                        # Optional export (only if plotting module is available)
-                        if HAS_PLOTTING and Plotting is not None and bool(getattr(C, "EXPORT_ENABLED", True)):
-                            try:
-                                html_path, csv_path = Plotting.export_forecast_plot_and_csv(  # type: ignore[attr-defined]
-                                    history_df=ts_df,
-                                    forecast_df=forecast_df,
-                                    target_col=target_series,
-                                    model_label="PCE-NARX",
-                                )
-                                msg = "PCE-NARX outputs saved:\n"
-                                msg += f"  HTML: {html_path}\n"
-                                msg += f"  CSV : {csv_path}\n"
-                                self.gui_queue.put(("log", msg))
-                            except Exception:
-                                err = traceback.format_exc()
-                                log.error("Error exporting PCE-NARX:\n%s", err)
-                                self.gui_queue.put(("log", f"Error while exporting PCE-NARX results:\n{err}\n"))
-
-                        try:
-                            idx0 = forecast_df.index[0]
-                            model_first_dates[model_label] = idx0.isoformat() if hasattr(idx0, "isoformat") else str(idx0)
-                        except Exception:
-                            pass
-
-                        self.gui_queue.put(("log", "PCE-NARX forecast completed.\n"))
-                except Exception:
-                    err = traceback.format_exc()
-                    log.error("Error in PCE-NARX forecast:\n%s", err)
-                    self.gui_queue.put(("log", f"Error during PCE-NARX forecast:\n{err}\n"))
-
-            # -----------------
-            # Darts
-            # -----------------
-            if use_darts and bool(getattr(C, "DARTS_ENABLED", True)):
-                model_index += 1
-                darts_model_type = str(getattr(C, "DARTS_MODEL_TYPE", "NBEATS"))
-                model_label = darts_model_type
-
-                self.gui_queue.put(("status", f"Running Darts-{model_label} forecast ({model_index}/{total_models})..."))
-                self.gui_queue.put(("log", f"Starting Darts-{model_label} forecast for {target_series}, fh={fh}\n"))
-
-                if not HAS_DARTS_CORE or DartCore is None:
-                    self.gui_queue.put(("log", "darts_core not available or missing libs. Skipping Darts forecast.\n"))
-                else:
-                    try:
-                        # Darts has no fine-grained progress hook; emit coarse 0%/100%
-                        # per model so the overall bar still advances between models.
-                        self.gui_queue.put(("progress_model", model_label, 0, fh, model_index, total_models))
-                        result = DartCore.run_darts_forecast(  # type: ignore[attr-defined]
-                            ts_df=ts_df,
-                            target_col=target_series,
-                            forecast_horizon=fh,
-                            model_type=darts_model_type,
-                        )
-
-                        if isinstance(result, dict):
-                            forecast_df = result.get("forecast_df")
-                            if isinstance(forecast_df, pd.DataFrame) and not forecast_df.empty:
-                                vals, idx_str = _extract_first_step_values(forecast_df, ts_cols)
-                                table_predictions[model_label] = vals
-                                if idx_str:
-                                    model_first_dates[model_label] = idx_str
-
-                            html_path = result.get("html_path")
-                            csv_path = result.get("csv_path")
-                            if html_path or csv_path:
-                                msg = f"Darts-{model_label} outputs saved:\n"
-                                if html_path:
-                                    msg += f"  HTML: {html_path}\n"
-                                if csv_path:
-                                    msg += f"  CSV : {csv_path}\n"
-                                self.gui_queue.put(("log", msg))
-
-                        self.gui_queue.put(("progress_model", model_label, fh, fh, model_index, total_models))
-                        self.gui_queue.put(("log", f"Darts-{model_label} forecast completed.\n"))
-                    except Exception:
-                        err = traceback.format_exc()
-                        log.error("Error in Darts forecast:\n%s", err)
-                        self.gui_queue.put(("log", f"Error during Darts forecast:\n{err}\n"))
-
-            # -----------------
-            # Always print Markdown summary table (GUI + console)
-            # -----------------
-            if table_predictions:
-                headers = ["Model"] + ts_cols
-                rows: List[List[Any]] = []
-
-                preferred_order = ["DynaMix", "PCE", "GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT"]
-                present_models = list(table_predictions.keys())
-                ordered_models = [m for m in preferred_order if m in present_models] + [
-                    m for m in present_models if m not in preferred_order
+            result = run_forecasts(
+                ts_df, ts_cols, fh, target=target_series, selected=selected, event_mode=_is_event_mode(),
+                emit=self.gui_queue.put, unavailable_wrappers=missing_wrappers, export_pce=export_pce, logger=log,
+            )
+            if result.rows:
+                md = _format_markdown_table(["Model", *result.columns], result.rows)
+                meta_lines = [
+                    "Forecast (first step):",
+                    f"- Target series: {target_series}",
+                    f"- Horizon: {fh} (table shows t+1)",
                 ]
-
-                for model in ordered_models:
-                    preds = table_predictions.get(model, {})
-                    rows.append(forecast_row(model, preds, ts_cols))
-
-                md = _format_markdown_table(headers, rows)
-
-                meta_lines: List[str] = []
-                meta_lines.append("Forecast (first step):")
-                meta_lines.append(f"- Target series: {target_series}")
-                meta_lines.append(f"- Horizon: {fh} (table shows t+1)")
                 if tw_enabled and effective_window > 0:
                     meta_lines.append(f"- Training window: last {effective_window} rounds (rows)")
                 else:
                     meta_lines.append("- Training window: disabled (full history)")
-
-                any_date = None
-                for m in ordered_models:
-                    if m in model_first_dates:
-                        any_date = model_first_dates[m]
-                        break
-                if any_date:
+                if result.first_label:
                     meta_lines.append(
-                        f"- Forecast {'step/id' if _is_event_mode() else 'date'} (t+1): {any_date}"
+                        f"- Forecast {'step/id' if _is_event_mode() else 'date'} (t+1): {result.first_label}"
                     )
-
-                meta = "\n".join(meta_lines) + "\n\n"
-                self.gui_queue.put(("mdtable", meta + md))
+                self.gui_queue.put(("mdtable", "\n".join(meta_lines) + "\n\n" + md))
             else:
                 self.gui_queue.put(("mdtable", "No forecast values were produced by the selected models.\n"))
 
