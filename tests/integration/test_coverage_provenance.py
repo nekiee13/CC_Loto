@@ -12,6 +12,86 @@ from dynamix.webapp.runner import build_command
 
 
 class CoverageProvenance(unittest.TestCase):
+    def test_stat_facade_patches_reach_the_backtest_and_exporter(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        checkout = Path(__file__).resolve().parents[2]
+        source = root / "synthetic.csv"
+        generate(source, 200, 196)
+        env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (checkout / "src", checkout))),
+                   DYNAMIX_MODELS="naive", DYNAMIX_DATA_FILE=str(source),
+                   DYNAMIX_MODEL_CACHE_DIR=str(root / "Cache"), DYNAMIX_OUTPUT_DIR=str(root / "Output"))
+        script = """
+import json
+import pickle
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch, sentinel
+from dynamix import candidate_grid, stat
+
+class FixedClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 6, 1, 10, 0, 0, tzinfo=tz)
+
+root = Path.cwd()
+checkpoint_dir = root / "patched-checkpoints"
+export_root = root / "patched-export"
+run_id = "facade-compatibility"
+with (
+    patch.object(stat, "DEFAULT_STATS_DIR", checkpoint_dir),
+    patch.object(stat, "EXPORT_ROOT_DIR", export_root),
+    patch.object(stat, "_EXPLICIT_RUN_ID", run_id),
+    patch.object(stat, "datetime", FixedClock),
+    patch.object(stat, "MODEL_NAMES", ["naive-last"]),
+    patch.object(stat, "_setup_stat_logging", return_value=root / "log-witness") as setup,
+    patch.object(stat, "ProcessPoolExecutor") as pool,
+):
+    worker = pool.return_value.__enter__.return_value
+    worker.map.side_effect = map
+    stat.main()
+    setup.assert_called_once_with(root / "Output" / "Logs")
+    pool.assert_called_once_with(max_workers=2)
+    assert worker.map.call_count == 2, worker.map.call_count
+
+checkpoint, = checkpoint_dir.glob("*.pkl")
+state = stat.load_checkpoint(checkpoint)
+assert state["forecast_identity"]["models"] == ["naive-last"], state["forecast_identity"]
+assert state["last_step"] == 199
+schema = json.loads((export_root / run_id / "schema.json").read_bytes())
+assert schema["created_at"] == "2026-06-01T10:00:00", schema
+assert "naive_frequency_seed" not in schema
+
+assert stat.DartCore is candidate_grid.DartCore
+segments = [{"input_csv_sha256": "0" * 64}]
+for enabled, skipped in ((False, ["GRU"]), (True, [])):
+    with (
+        patch.object(stat, "MODEL_NAMES", ["GRU"]),
+        patch.object(stat, "DartCore", sentinel.replacement),
+        patch.object(stat, "HAS_DARTS_CORE", enabled),
+        patch.object(stat.C, "STATS_ENABLE_DARTS", True),
+        patch.object(stat.C, "DARTS_ENABLED", True),
+    ):
+        assert candidate_grid.DartCore is not sentinel.replacement
+        exporter = stat.CandidateGridExporter(export_root, f"darts-{enabled}", 2)
+        exporter.publish_coverage(segments)
+    coverage = json.loads((exporter.export_dir / "coverage.json").read_bytes())
+    assert coverage["skipped_models"] == skipped, coverage
+
+mode = next(iter(stat.RoundingMode))
+fixture = pickle.dumps({"mode": mode}, protocol=0)
+global_name = f"c{type(mode).__module__}\\nRoundingMode\\n".encode()
+assert global_name in fixture
+for module in ("__main__", "stat", "dynamix.stat"):
+    path = root / f"synthetic-{module}.pkl"
+    path.write_bytes(fixture.replace(global_name, f"c{module}\\nRoundingMode\\n".encode()))
+    assert stat.load_checkpoint(path)["mode"] is mode, module
+"""
+        child = subprocess.run(
+            [sys.executable, "-c", script, "--warmup", "198", "--workers", "2"],
+            cwd=root, env=env, capture_output=True, timeout=90, text=True, errors="replace",
+        )
+        self.assertEqual(child.returncode, 0, (child.stdout + child.stderr)[-4000:])
+
     def test_latest_recovers_from_a_refused_save_after_a_shorter_fresh_run(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         checkout = Path(__file__).resolve().parents[2]
@@ -182,15 +262,24 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
         corrected = lines[:205]
         corrected[2] = corrected[2].split(b",", 1)[0] + b"," + corrected[3].split(b",", 1)[1]
         self.assertNotEqual(corrected[2], lines[2])
+
         def artifact_snapshot():
             return {path: path.read_bytes() if path.is_file() else None
-                    for directory in (output / "Stats", exports) for path in directory.rglob("*")}
+                    for directory in (output / "Stats", output / "Reports") for path in directory.rglob("*")}
+
+        def log_snapshot():
+            return {path: path.read_bytes() for path in (output / "Logs").glob("stat_*.log")}
 
         before = artifact_snapshot()
+        names = {path.name for path in before}
+        self.assertTrue(any(name.endswith(".pkl") for name in names))
+        self.assertTrue(any(name.endswith(".csv.gz") for name in names))
+        self.assertTrue({"schema.json", "manifest.jsonl", "coverage.json"}.issubset(names))
         cmd = build_command("train_incremental")
         for label, rejected in (("completed with correction", corrected), ("truncated below warmup", lines[:180])):
             with self.subTest(history=label):
                 source.write_bytes(b"".join(rejected))
+                logs_before = log_snapshot()
                 child = subprocess.run([*cmd, "--warmup", "198", "--workers", "1"], cwd=root, env=env,
                                        capture_output=True, timeout=120, text=True, errors="replace")
                 self.assertEqual(child.returncode, 1, child.stdout + child.stderr)
@@ -198,6 +287,7 @@ with (patch.object(stat, "MODEL_NAMES", [*stat.MODEL_NAMES, "GRU"]),
                 self.assertIn("Start a fresh backtest without --resume", child.stderr)
                 self.assertNotIn("All steps already completed", child.stdout + child.stderr)
                 self.assertEqual(artifact_snapshot(), before)
+                self.assertNotEqual(log_snapshot(), logs_before)
 
         source.write_bytes(b"".join(lines[:209]))
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
