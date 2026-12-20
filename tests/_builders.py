@@ -10,6 +10,23 @@ from typing import Sequence
 import pandas as pd
 
 
+@dataclass
+class FakeFamily:
+    name: str = "fake"
+    values: Sequence[float] = (5.0,)
+    available: bool = True
+
+    def is_available(self) -> bool:
+        return self.available
+
+    def forecast(self, history: pd.DataFrame, ts: str, horizon: int) -> pd.DataFrame | None:
+        if not self.available or len(self.values) != horizon:
+            return None
+        return pd.DataFrame(
+            {"forecast": list(self.values)}, index=pd.RangeIndex(1, horizon + 1), dtype=float
+        )
+
+
 @dataclass(frozen=True)
 class SyntheticGridSpec:
     n_steps: int = 12
