@@ -30,23 +30,22 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 from dynamix import constants as C  # type: ignore
+from dynamix.families import DartsFamily, DynamixFamily, PceFamily
+from dynamix.family_dispatch import (
+    DARTS_MODEL_TYPES as _DARTS_MODEL_TYPES,
+    include_registry_extensions,
+    load_legacy_wrappers,
+    registry_models,
+)
 from dynamix.lottery_rules import validate_truth_value
 from dynamix.naive_core import ANALYTIC_MODELS, NAIVE_MODELS, naive_seed, predict, selected_models
 
 log = logging.getLogger(__name__)
 TS_LIST: List[str] = list(getattr(C, "TS_COLUMNS", []))
-MODEL_NAMES: List[str] = list(selected_models())
-DartCore = None
-if "DynaMix" in MODEL_NAMES:
-    from dynamix import dynamix_core as DCore
-    from dynamix import pce_narx
-    try:
-        from dynamix import darts_core as DartCore
-    except Exception as exc:
-        log.warning("Darts models disabled: %r", exc)
-
+MODEL_NAMES: List[str] = list(include_registry_extensions(selected_models()))
+DartCore = load_legacy_wrappers(log) if "DynaMix" in MODEL_NAMES else None
 HAS_DARTS_CORE = DartCore is not None
-DARTS_MODEL_TYPES: List[str] = ["GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT"]
+DARTS_MODEL_TYPES: List[str] = list(_DARTS_MODEL_TYPES)
 
 WorkerError = Dict[str, Any]
 ExportRow = Dict[str, Any]
@@ -162,55 +161,31 @@ def _forecast_single_series(args: Tuple[str, pd.DataFrame, int]) -> Tuple[str, D
     if "DynaMix" not in MODEL_NAMES:
         return ts_name, forecasts_for_ts, errors
 
-    if bool(getattr(C, "STATS_ENABLE_DYNAMIX", True)):
+    disabled = _disabled_families(ts_univariate_df.shape[0] == 0)
+    for model in registry_models(tuple(DARTS_MODEL_TYPES)):
+        if isinstance(model.family, disabled):
+            continue
         try:
-            if ts_univariate_df.shape[0] > 0:
-                dm_res = DCore.run_dynamix_forecast(
-                    ts_df=ts_univariate_df,
-                    target_col=ts_name,
-                    forecast_horizon=forecast_horizon,
-                )
-                if isinstance(dm_res, dict):
-                    dm_df = dm_res.get("forecast_df")
-                    if isinstance(dm_df, pd.DataFrame) and not dm_df.empty and ts_name in dm_df.columns:
-                        forecasts_for_ts["DynaMix"] = float(dm_df[ts_name].iloc[0])
+            result = model.run(ts_univariate_df, ts_name, forecast_horizon)
+            frame = result.frame
+            if isinstance(frame, pd.DataFrame) and not frame.empty and result.value_column in frame:
+                forecasts_for_ts[model.name] = float(frame[result.value_column].iloc[0])
         except Exception as e:  # noqa: BLE001
-            _err("DynaMix", e)
-
-    if bool(getattr(C, "STATS_ENABLE_PCE", True)) and bool(getattr(C, "PCE_ENABLED", True)):
-        try:
-            pce_df = pce_narx.predict_pce_narx(
-                data=ts_univariate_df,
-                target_col=ts_name,
-                forecast_horizon=forecast_horizon,
-            )
-            if isinstance(pce_df, pd.DataFrame) and not pce_df.empty and "PCE_Pred" in pce_df.columns:
-                forecasts_for_ts["PCE"] = float(pce_df["PCE_Pred"].iloc[0])
-        except Exception as e:  # noqa: BLE001
-            _err("PCE", e)
-
-    if (
-        bool(getattr(C, "STATS_ENABLE_DARTS", True))
-        and HAS_DARTS_CORE
-        and bool(getattr(C, "DARTS_ENABLED", True))
-        and DartCore is not None
-    ):
-        for model_type in DARTS_MODEL_TYPES:
-            try:
-                darts_res = DartCore.run_darts_forecast(
-                    ts_df=ts_univariate_df,
-                    target_col=ts_name,
-                    forecast_horizon=forecast_horizon,
-                    model_type=model_type,
-                )
-                if isinstance(darts_res, dict):
-                    d_df = darts_res.get("forecast_df")
-                    if isinstance(d_df, pd.DataFrame) and not d_df.empty and ts_name in d_df.columns:
-                        forecasts_for_ts[model_type] = float(d_df[ts_name].iloc[0])
-            except Exception as e:  # noqa: BLE001
-                _err(f"Darts:{model_type}", e)
+            _err(f"Darts:{model.name}" if model.architecture is not None else model.name, e)
 
     return ts_name, forecasts_for_ts, errors
+
+
+def _disabled_families(empty_history: bool) -> tuple[type, ...]:
+    enabled = {
+        DynamixFamily: getattr(C, "STATS_ENABLE_DYNAMIX", True) and not empty_history,
+        PceFamily: getattr(C, "STATS_ENABLE_PCE", True) and getattr(C, "PCE_ENABLED", True),
+        DartsFamily: (
+            getattr(C, "STATS_ENABLE_DARTS", True) and HAS_DARTS_CORE
+            and getattr(C, "DARTS_ENABLED", True) and DartCore is not None
+        ),
+    }
+    return tuple(family for family, is_enabled in enabled.items() if not is_enabled)
 
 
 # ----------------------------------------------------------------------
