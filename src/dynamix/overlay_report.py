@@ -7,8 +7,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 
-from .backtest import HitDistribution, MultiHitCounts, OverlayDistribution, OverlayWitness, Stats
-from .candidate_grid import ROUNDING_MODE_LABELS, RoundingMode, apply_round, rounding_mode_id
+from .backtest import HitDistribution, MultiHitCounts, OverlayDistribution, OverlayWitness, Stats, _matching_roundings
+from .candidate_grid import ROUNDING_MODE_LABELS, RoundingMode, rounding_mode_id
 from .lottery_rules import validate_truth_value
 
 # Mutable configuration and legacy patch points live in the public stat facade.
@@ -71,20 +71,18 @@ def build_overlay_witness_for_step(
                 runtime.log.warning("Skipping non-finite overlay prediction ts=%s model=%s", ts_name, model_name)
                 continue
 
-            for mode in RoundingMode:
-                rounded = apply_round(pred_val, mode)
-                if rounded == true_val:
-                    abs_err = float(abs(pred_val - float(true_val)))
-                    per_ts_candidates[ts_name].append(
-                        {
-                            "model": model_name,
-                            "rounding": rounding_mode_id(mode),
-                            "pred": float(pred_val),
-                            "rounded": int(rounded),
-                            "true": int(true_val),
-                            "abs_err": abs_err,
-                        }
-                    )
+            for mode in _matching_roundings(pred_val, true_val):
+                abs_err = float(abs(pred_val - float(true_val)))
+                per_ts_candidates[ts_name].append(
+                    {
+                        "model": model_name,
+                        "rounding": rounding_mode_id(mode),
+                        "pred": float(pred_val),
+                        "rounded": int(true_val),
+                        "true": int(true_val),
+                        "abs_err": abs_err,
+                    }
+                )
 
     overlay_hits = sum(1 for ts in runtime.TS_LIST if per_ts_candidates.get(ts))
 

@@ -99,7 +99,7 @@ predict_pce_narx = 37
 print_overlay_witness_report = 20
 
 [tool.dynamix.complexity.caps."src/dynamix/backtest.py"]
-run_statistics = 49
+run_statistics = 39
 
 [tool.dynamix.complexity.caps."src/dynamix/webapp/app.py"]
 render_job_panel = 28

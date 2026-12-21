@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Sequence, Set
 from uuid import uuid4
 
 import pandas as pd
@@ -73,6 +73,11 @@ def _slice_history(ts_df: pd.DataFrame, end_idx: int, window_rounds: int) -> pd.
     return ts_df.iloc[start:end_idx]
 
 
+def _matching_roundings(prediction: float, truth: int) -> tuple[RoundingMode, ...]:
+    """Keep the modes that match the observed value in their canonical order."""
+    return tuple(mode for mode in RoundingMode if apply_round(prediction, mode) == truth)
+
+
 def update_stats_for_step(
     stats: Stats,
     multi_hit_counts: MultiHitCounts,
@@ -110,12 +115,10 @@ def update_stats_for_step(
                 runtime.log.warning("Skipping non-finite stats prediction ts=%s model=%s", ts_name, model_name)
                 continue
 
-            for mode in RoundingMode:
-                rounded = apply_round(pred_val, mode)
-                if rounded == true_val:
-                    stats[mode][model_name][ts_name] += 1
-                    matches_for_rounding[mode] += 1
-                    union_correct_hits.add(ts_name)
+            for mode in _matching_roundings(pred_val, true_val):
+                stats[mode][model_name][ts_name] += 1
+                matches_for_rounding[mode] += 1
+                union_correct_hits.add(ts_name)
 
         for mode, hits in matches_for_rounding.items():
             if 0 <= hits <= len(runtime.TS_LIST):
@@ -214,22 +217,8 @@ def _log_worker_errors(
                     del recent[:-cap]
 
 
-def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = False) -> None:
+def _select_resume_checkpoint(resume_arg: str | None, stats_dir: Path) -> tuple[Path | None, str]:
     from . import stat as runtime
-
-    _build = runtime.build_candidate_grid_rows_deduped if dedupe else runtime.build_candidate_grid_rows
-    runtime.DU.ensure_output_dirs()
-    logs_dir: Path = Path(getattr(runtime.C, "OUTPUT_LOGS_DIR", Path("Output") / "Logs"))
-    log_path = runtime._setup_stat_logging(logs_dir)
-
-    stats_dir = runtime.DEFAULT_STATS_DIR
-    stats_dir.mkdir(parents=True, exist_ok=True)
-
-    effective_window, window_notes = runtime._resolve_effective_training_window()
-
-    export_mode = runtime._export_mode_normalize(export_mode)
-
-    export_enabled = runtime.STATS_EXPORT_GRID_DEFAULT and (export_mode != "none")
 
     cp_path: Optional[Path] = None
     if resume_arg == "latest":
@@ -249,6 +238,89 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         # A numbered legacy save can be resumed into a new namespace without overwriting it.
         prior_run_id = cp_path.stem.removeprefix(runtime.CHECKPOINT_PREFIX).partition("_")[2]
         checkpoint_run_id = prior_run_id or checkpoint_run_id
+
+    return cp_path, checkpoint_run_id
+
+
+def _restore_resume_state(
+    cp_path: Path, ts_df: pd.DataFrame, state: dict[str, Any], identity: dict[str, Any],
+    effective_window: int,
+) -> None:
+    from . import stat as runtime
+
+    saved = runtime.load_checkpoint(cp_path)
+    if not isinstance(saved, dict) or type(saved.get("last_step")) is not int:
+        raise runtime.ResumeHistoryError("the checkpoint does not record verifiable draw history for every saved step",
+                                 checkpoint=cp_path.name)
+    legacy_identity = {"models": list(LEGACY_MODELS), "warmup": runtime.C.STATS_MIN_HISTORY,
+                       "frequency_seed": None}
+    if saved.get("forecast_identity", legacy_identity) != identity:
+        raise ValueError("Checkpoint model selection, seed or warmup differs. Start a fresh run.")
+    try:
+        runtime.validate_resume_history(ts_df, saved.get("training_segments"), runtime.MIN_STAT_HISTORY, saved["last_step"])
+    except runtime.ResumeHistoryError as exc:
+        raise runtime.ResumeHistoryError(exc.reason, checkpoint=cp_path.name) from exc
+    runtime.log.info("Resuming from checkpoint: %s", cp_path)
+    state.update(saved)
+
+    state.setdefault("overlay_witnesses", [])
+    state.setdefault("error_counts", init_error_counts())
+    state.setdefault("recent_errors", [])
+    cp_window = int(state.get("training_window_rounds", 0) or 0)
+
+    if "training_window_rounds" not in saved:
+        runtime.log.warning(
+            "Legacy checkpoint detected (no training_window_rounds stored). "
+            "Assuming checkpoint window=0 (full history) for provenance."
+        )
+
+    if cp_window != int(effective_window):
+        runtime.log.warning(
+            "Training window differs between checkpoint and current run: "
+            "checkpoint=%d, current_effective=%d. "
+            "Resume is allowed, but results will be a mixed-regime run.",
+            cp_window,
+            int(effective_window),
+        )
+
+    # Always store current run's effective window for provenance going forward.
+    state["training_window_rounds"] = int(effective_window)
+
+
+def _checkpoint_export_fields(
+    export_mode: str, run_id: str, root: Path, exporting: bool,
+) -> dict[str, str]:
+    """Describe the export associated with a checkpoint without reading or writing it."""
+    return {
+        "export_mode": str(export_mode),
+        "export_run_id": str(run_id),
+        "export_dir": str(root / run_id) if exporting else "",
+    }
+
+
+def _count_forecasting_models(model_names: Sequence[str], forecasts: dict[str, dict[str, float]]) -> int:
+    """Count models with usable per-position maps from a complete collection."""
+    return sum(1 for model in model_names if isinstance(forecasts[model], dict) and forecasts[model])
+
+
+def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = False) -> None:
+    from . import stat as runtime
+
+    _build = runtime.build_candidate_grid_rows_deduped if dedupe else runtime.build_candidate_grid_rows
+    runtime.DU.ensure_output_dirs()
+    logs_dir: Path = Path(getattr(runtime.C, "OUTPUT_LOGS_DIR", Path("Output") / "Logs"))
+    log_path = runtime._setup_stat_logging(logs_dir)
+
+    stats_dir = runtime.DEFAULT_STATS_DIR
+    stats_dir.mkdir(parents=True, exist_ok=True)
+
+    effective_window, window_notes = runtime._resolve_effective_training_window()
+
+    export_mode = runtime._export_mode_normalize(export_mode)
+
+    export_enabled = runtime.STATS_EXPORT_GRID_DEFAULT and (export_mode != "none")
+
+    cp_path, checkpoint_run_id = _select_resume_checkpoint(resume_arg, stats_dir)
 
     runtime.log.info("Darts support: HAS_DARTS_CORE=%s, DARTS_ENABLED=%s", runtime.HAS_DARTS_CORE, getattr(runtime.C, "DARTS_ENABLED", True))
     runtime.log.info(
@@ -334,43 +406,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     }
 
     if cp_path is not None:
-        saved = runtime.load_checkpoint(cp_path)
-        if not isinstance(saved, dict) or type(saved.get("last_step")) is not int:
-            raise runtime.ResumeHistoryError("the checkpoint does not record verifiable draw history for every saved step",
-                                     checkpoint=cp_path.name)
-        legacy_identity = {"models": list(LEGACY_MODELS), "warmup": runtime.C.STATS_MIN_HISTORY,
-                           "frequency_seed": None}
-        if saved.get("forecast_identity", legacy_identity) != identity:
-            raise ValueError("Checkpoint model selection, seed or warmup differs. Start a fresh run.")
-        try:
-            runtime.validate_resume_history(ts_df, saved.get("training_segments"), runtime.MIN_STAT_HISTORY, saved["last_step"])
-        except runtime.ResumeHistoryError as exc:
-            raise runtime.ResumeHistoryError(exc.reason, checkpoint=cp_path.name) from exc
-        runtime.log.info("Resuming from checkpoint: %s", cp_path)
-        state.update(saved)
-
-        state.setdefault("overlay_witnesses", [])
-        state.setdefault("error_counts", init_error_counts())
-        state.setdefault("recent_errors", [])
-        cp_window = int(state.get("training_window_rounds", 0) or 0)
-
-        if "training_window_rounds" not in saved:
-            runtime.log.warning(
-                "Legacy checkpoint detected (no training_window_rounds stored). "
-                "Assuming checkpoint window=0 (full history) for provenance."
-            )
-
-        if cp_window != int(effective_window):
-            runtime.log.warning(
-                "Training window differs between checkpoint and current run: "
-                "checkpoint=%d, current_effective=%d. "
-                "Resume is allowed, but results will be a mixed-regime run.",
-                cp_window,
-                int(effective_window),
-            )
-
-        # Always store current run's effective window for provenance going forward.
-        state["training_window_rounds"] = int(effective_window)
+        _restore_resume_state(cp_path, ts_df, state, identity, effective_window)
 
     if n_obs <= runtime.MIN_STAT_HISTORY:
         if "DynaMix" not in runtime.MODEL_NAMES:
@@ -528,11 +564,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 segment["last_step"] = i
 
                 step_dt = time.perf_counter() - step_wall_t0
-                ok_models = sum(
-                    1
-                    for m in runtime.MODEL_NAMES
-                    if isinstance(forecasts.get(m, {}), dict) and len(forecasts[m]) > 0
-                )
+                ok_models = _count_forecasting_models(runtime.MODEL_NAMES, forecasts)
                 runtime.log.info(
                     "Step done: step=%d/%d index=%d dt=%.3fs ok_models=%d worker_errors=%d overlay_sum=%d history_len=%d",
                     step_num,
@@ -551,9 +583,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                     payload["start_time_offset"] = elapsed_total
                     payload["training_window_rounds"] = int(effective_window)
 
-                    payload["export_mode"] = str(export_mode)
-                    payload["export_run_id"] = str(export_run_id)
-                    payload["export_dir"] = str((runtime.EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
+                    payload.update(_checkpoint_export_fields(
+                        export_mode, export_run_id, runtime.EXPORT_ROOT_DIR, exporter is not None,
+                    ))
 
                     if not runtime.STATS_STORE_RECENT_ERRORS:
                         payload["recent_errors"] = []
@@ -566,9 +598,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         state["elapsed_total"] = elapsed_total
         state["start_time_offset"] = elapsed_total
         state["training_window_rounds"] = int(effective_window)
-        state["export_mode"] = str(export_mode)
-        state["export_run_id"] = str(export_run_id)
-        state["export_dir"] = str((runtime.EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
+        state.update(_checkpoint_export_fields(
+            export_mode, export_run_id, runtime.EXPORT_ROOT_DIR, exporter is not None,
+        ))
         last_step = int(state.get("last_step", runtime.MIN_STAT_HISTORY - 1))
         runtime.save_checkpoint(stats_dir, last_step, state, run_id=checkpoint_run_id)
         if exporter is not None:
@@ -583,9 +615,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         state["elapsed_total"] = elapsed_total
         state["start_time_offset"] = elapsed_total
         state["training_window_rounds"] = int(effective_window)
-        state["export_mode"] = str(export_mode)
-        state["export_run_id"] = str(export_run_id)
-        state["export_dir"] = str((runtime.EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
+        state.update(_checkpoint_export_fields(
+            export_mode, export_run_id, runtime.EXPORT_ROOT_DIR, exporter is not None,
+        ))
         last_step = int(state.get("last_step", runtime.MIN_STAT_HISTORY - 1))
         runtime.save_checkpoint(stats_dir, last_step, state, run_id=checkpoint_run_id)
         if exporter is not None:
@@ -609,9 +641,9 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             runtime.log.warning("Coverage evidence could not be saved: %s", exc)
     state["elapsed_total"] = final_time
     state["training_window_rounds"] = int(effective_window)
-    state["export_mode"] = str(export_mode)
-    state["export_run_id"] = str(export_run_id)
-    state["export_dir"] = str((runtime.EXPORT_ROOT_DIR / export_run_id)) if exporter is not None else ""
+    state.update(_checkpoint_export_fields(
+        export_mode, export_run_id, runtime.EXPORT_ROOT_DIR, exporter is not None,
+    ))
 
     runtime.print_results(
         state["stats"],
