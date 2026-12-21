@@ -95,8 +95,10 @@ ceiling = 25
 [tool.dynamix.complexity.caps."src/dynamix/pce_narx.py"]
 predict_pce_narx = 37
 
-[tool.dynamix.complexity.caps."src/dynamix/stat.py"]
+[tool.dynamix.complexity.caps."src/dynamix/overlay_report.py"]
 print_overlay_witness_report = 20
+
+[tool.dynamix.complexity.caps."src/dynamix/backtest.py"]
 run_statistics = 49
 
 [tool.dynamix.complexity.caps."src/dynamix/webapp/app.py"]
