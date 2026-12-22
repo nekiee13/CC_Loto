@@ -30,6 +30,7 @@ if __name__ != "__mp_main__":
     from dynamix import constants as C  # type: ignore  # noqa: E402
     from dynamix import data_utils as DU  # type: ignore  # noqa: E402, F401
     from dynamix.atomic_output import temporary_replacement
+    from dynamix.run_audit import audit_attempt
     from dynamix.coverage_map import (
         ResumeHistoryError,
         training_segment as training_segment,
@@ -348,10 +349,15 @@ if __name__ != "__mp_main__":
         if args.warmup < C.STATS_MIN_HISTORY or args.workers < 1:
             parser.error(f"warmup must be >= {C.STATS_MIN_HISTORY} and workers >= 1")
         previous = MIN_STAT_HISTORY, STATS_MAX_WORKERS
-        try:
-            MIN_STAT_HISTORY, STATS_MAX_WORKERS = args.warmup, args.workers
-            run_statistics(args.resume, args.statgrid_export, dedupe=args.statgrid_dedupe)
-        except ResumeHistoryError as exc:
-            parser.exit(1, f"{exc}\n")
-        finally:
-            MIN_STAT_HISTORY, STATS_MAX_WORKERS = previous
+        arguments = dict(resume=bool(args.resume), export=args.statgrid_export, dedupe=args.statgrid_dedupe,
+                         warmup=args.warmup, workers=args.workers)
+        with audit_attempt("stat", arguments, interrupt_exit=130) as attempt:
+            try:
+                MIN_STAT_HISTORY, STATS_MAX_WORKERS = args.warmup, args.workers
+                run_statistics(args.resume, args.statgrid_export, dedupe=args.statgrid_dedupe)
+            except ResumeHistoryError as exc:
+                if attempt is not None:
+                    attempt.fail("resume_refused", exc)
+                parser.exit(1, f"{exc}\n")
+            finally:
+                MIN_STAT_HISTORY, STATS_MAX_WORKERS = previous

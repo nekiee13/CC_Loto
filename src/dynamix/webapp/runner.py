@@ -16,12 +16,15 @@ import re
 import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
+from threading import Lock
 from typing import Dict, List, Literal, Optional, Tuple, TYPE_CHECKING
 
 from dynamix._paths import _repo_root as _resolve_repo_root
+from dynamix.run_audit import ATTEMPT_ENV, confirm_stop, new_attempt_id, output_root
 
 if TYPE_CHECKING:
     from dynamix.webapp.windows_runner import WindowsJobProcess
@@ -122,6 +125,10 @@ class Job:
     _windows: bool = field(default=False, repr=False)
     stop_result: Optional[StopResult] = field(default=None, init=False)
     lifecycle_error: Optional[str] = field(default=None, init=False)
+    audit_attempt_id: Optional[str] = None
+    audit_root: Optional[Path] = None
+    launched: float = field(default_factory=time.monotonic)
+    _audit_stop_lock: object = field(default_factory=Lock, repr=False)
 
 
 @dataclass(frozen=True)
@@ -133,20 +140,36 @@ class StopResult:
 WINDOWS_STOP_TIMEOUT = 5.0
 
 
+def _audit_launch(cmd: List[str], cwd: Path) -> dict:
+    """Reserve correlation for the exact command forms produced by build_command."""
+    if cmd[1:4] == ["-u", "-m", "dynamix.stat"]:
+        command = "stat"
+    elif cmd[1:6] == [
+        "-u", "-m", "dynamix.entrypoints.orchestrator", "--action", "optimize",
+    ]:
+        command = "optimize"
+    else:
+        return {}
+    return dict(audit_attempt_id=new_attempt_id(), audit_root=output_root(command, cwd=cwd), launched=time.monotonic())
+
+
 def start_job(cmd: List[str], log_path: Path, *, cwd: Optional[Path] = None) -> Job:
     """Start ``cmd`` with run-scoped logs and platform-specific process ownership."""
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    child_cwd = Path(cwd or _repo_root()).resolve()
+    audit = _audit_launch(cmd, child_cwd)
+    environment = None if not audit else {**os.environ, ATTEMPT_ENV: audit["audit_attempt_id"]}
     if os.name == "nt":
         from dynamix.webapp.windows_runner import WindowsJobProcess
 
         # The child has its own stdout/stderr handle. Release the parent's copy at launch.
         with log_path.open("w", encoding="utf-8", buffering=1) as logf:
             try:
-                proc = WindowsJobProcess(cmd, str(cwd or _repo_root()), logf)
+                proc = WindowsJobProcess(cmd, str(child_cwd), logf, env=environment)
             except OSError as exc:
                 raise OSError(f"Could not start the command in an owned Windows Job Object: {exc}") from exc
-        return Job(proc=proc, log_path=log_path, cmd=list(cmd), _windows=True)
+        return Job(proc=proc, log_path=log_path, cmd=list(cmd), _windows=True, **audit)
 
     logf = open(log_path, "w", encoding="utf-8", buffering=1)
     kwargs: Dict[str, object] = {}
@@ -155,16 +178,17 @@ def start_job(cmd: List[str], log_path: Path, *, cwd: Optional[Path] = None) -> 
     try:
         proc = subprocess.Popen(
             cmd,
-            cwd=str(cwd or _repo_root()),
+            cwd=str(child_cwd),
             stdout=logf,
             stderr=subprocess.STDOUT,
             text=True,
+            env=environment,
             **kwargs,
         )
     except BaseException:
         logf.close()
         raise
-    return Job(proc=proc, log_path=log_path, cmd=list(cmd), _logfile=logf)
+    return Job(proc=proc, log_path=log_path, cmd=list(cmd), _logfile=logf, **audit)
 
 
 def is_running(job: Job) -> bool:
@@ -188,12 +212,34 @@ def returncode(job: Job) -> Optional[int]:
     return code
 
 
+def _record_confirmed_stop(job: Job, exit_code: Optional[int]) -> None:
+    if job.audit_root is not None and job.audit_attempt_id is not None:
+        with job._audit_stop_lock:
+            confirm_stop(job.audit_root, job.audit_attempt_id, time.monotonic() - job.launched, exit_code)
+
+
+def _confirm_posix_audit_stop(job: Job) -> None:
+    if job.audit_attempt_id is None:
+        return
+    try:
+        code = job.proc.wait(timeout=1)
+        if code == -signal.SIGTERM:
+            try:
+                os.killpg(job.proc.pid, 0)
+            except ProcessLookupError:
+                _record_confirmed_stop(job, code)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def stop_job(job: Job) -> Optional[StopResult]:
     """Stop a Windows job with confirmation, or signal the existing POSIX process group."""
     if job._windows:
         try:
             stopped = job.proc.stop(WINDOWS_STOP_TIMEOUT)
             job.stop_result = StopResult("stopped" if stopped else "already_finished")
+            if stopped and job.audit_attempt_id is not None:
+                _record_confirmed_stop(job, job.proc.poll())
         except OSError as exc:
             job.stop_result = StopResult("unconfirmed", str(exc))
         return job.stop_result
@@ -201,7 +247,10 @@ def stop_job(job: Job) -> Optional[StopResult]:
     if is_running(job):
         try:
             if os.name == "posix":
-                os.killpg(os.getpgid(job.proc.pid), signal.SIGTERM)
+                group = os.getpgid(job.proc.pid)
+                os.killpg(group, signal.SIGTERM)
+                if group == job.proc.pid:
+                    _confirm_posix_audit_stop(job)
             else:
                 job.proc.terminate()
         except (ProcessLookupError, PermissionError, OSError):

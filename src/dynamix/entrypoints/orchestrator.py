@@ -57,6 +57,7 @@ from opt.opt_strategies import (
 # models, the collector logs warnings and continues best-effort.
 from dynamix import data_utils as DU  # type: ignore
 from dynamix.atomic_output import write_atomic_text
+from dynamix.run_audit import artifact_id, audit_attempt, current_attempt, model_families
 from dynamix.candidate_grid import (  # type: ignore
     collect_model_forecasts_for_step,
     build_candidate_grid_rows,
@@ -475,6 +476,10 @@ def _evaluate_naive_control(cfg, run_id, grid, train_steps, eval_steps):
 
 def _run_optimize(cfg) -> None:
     t0 = time.monotonic()
+    audit = current_attempt()
+    if audit is not None:
+        audit.mark_stage("load_grid")
+        audit.record["strategies"] = sorted(cfg.which_optimizers())
 
     rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
     control = getattr(cfg, "control", None) == "permutation"
@@ -491,6 +496,12 @@ def _run_optimize(cfg) -> None:
     log.info(f"[OPT] Loading StatGrid: {cfg.exports_dir / run_id}")
     coverage_plan = {}
     grid = load_statgrid_run(cfg, run_id, coverage_plan=coverage_plan)
+    if audit is not None:
+        audit.record["grid_input"].update(run_id=artifact_id(run_id), rows=len(grid))
+        audit.record["grid_rows"] = len(grid)
+        audit.record["observed_families"] = model_families(grid["model"].unique())
+        audit.record["work_units"] = 0
+        audit.mark_stage("plan")
     optimize_slice = partial(_optimize_slice, coverage_plan=coverage_plan or None)
     log.info(
         f"[OPT] Grid loaded: rows={len(grid):,d} cols={len(grid.columns):,d} (elapsed={_fmt_hms(time.monotonic() - t_load)})"
@@ -533,8 +544,20 @@ def _run_optimize(cfg) -> None:
         optimize_slice(cfg, run_id, grid, slice_info, t0, experiment_identity=identity)
 
 
+def _strategy_result(strategy, execute, cfg, opt_run_id, state, grid, engine, *steps):
+    audit = current_attempt()
+    previous_count = len(state.get("stages", {}).get(strategy, {}).get("diag_rows", [])) if audit is not None else 0
+    result = execute(cfg, opt_run_id, state, grid, engine, *steps)
+    if audit is not None:
+        audit.record["work_units"] += max(0, len(result.diag_rows) - previous_count)
+    return result
+
+
 def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experiment_identity=None,
                     coverage_plan=None):
+    audit = current_attempt()
+    if audit is not None:
+        audit.mark_stage("load_state")
     train_steps = slice_info["train_steps_dataset_index"]
     eval_steps = slice_info["eval_steps_dataset_index"]
     if not eval_steps:
@@ -557,6 +580,8 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     log.info("[OPT] Loading/initializing optimizer state...")
     t_state = time.monotonic()
     opt_run_id, state = load_state_or_init(cfg, run_id, grid_fp, slice_info)
+    if audit is not None and getattr(cfg, "validation", None) != "walk-forward":
+        audit.record["logical_run_id"] = artifact_id(opt_run_id)
     log.info(
         f"[OPT] opt_run_id={opt_run_id} | resuming={bool(state.get('resuming', False))} (elapsed={_fmt_hms(time.monotonic() - t_state)})"
     )
@@ -584,15 +609,22 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     if "permutation_arm" not in grid_fp:
         plan_bytes = json.dumps(coverage_plan, sort_keys=True).encode("utf-8")
         coverage_identity = (expanded_grid_digest(grid), hashlib.sha256(plan_bytes).hexdigest())
+        if audit is not None:
+            audit.record["grid_input"]["sha256"] = coverage_identity[0]
         if state.get("resuming") and state.get("coverage_identity") != coverage_identity:
             coverage = {"coverage_unavailable": "Saved optimizer state has no matching full grid and coverage identity."}
         elif not state.get("resuming"):
             state["coverage_identity"] = coverage_identity
 
     # Fit engine
+    if audit is not None:
+        audit.mark_stage("fit")
     rolling = getattr(cfg, "validation", "single-split") == "walk-forward"
     fit_grid = grid.loc[grid["dataset_index"].isin(train_steps)] if rolling else grid
     engine, _truth_tables = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=fit_grid, train_steps=train_steps)
+    if audit is not None:
+        audit.record["work_units"] += engine.fit_info.n_train_rows
+        audit.mark_stage("strategies")
 
     # Save baseline params into state (deterministic)
     state.setdefault("strategy", {})
@@ -618,7 +650,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
 
     if "greedy" in want:
         log.info("[OPT] Running: greedy")
-        res = run_greedy(cfg, opt_run_id, state, grid, engine, eval_steps)
+        res = _strategy_result("greedy", run_greedy, cfg, opt_run_id, state, grid, engine, eval_steps)
         results["greedy"] = res.summary
         all_diag_rows.extend(res.diag_rows)
         state = res.state
@@ -627,7 +659,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
 
     if "milp" in want:
         log.info("[OPT] Running: milp")
-        res = run_milp(cfg, opt_run_id, state, grid, engine, eval_steps)
+        res = _strategy_result("milp", run_milp, cfg, opt_run_id, state, grid, engine, eval_steps)
         results["milp"] = res.summary
         all_diag_rows.extend(res.diag_rows)
         state = res.state
@@ -636,7 +668,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
 
     if "bandit" in want:
         log.info("[OPT] Running: bandit")
-        res = run_bandit(cfg, opt_run_id, state, grid, engine, eval_steps)
+        res = _strategy_result("bandit", run_bandit, cfg, opt_run_id, state, grid, engine, eval_steps)
         results["bandit"] = res.summary
         all_diag_rows.extend(res.diag_rows)
         state = res.state
@@ -645,7 +677,7 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
 
     if "evo" in want:
         log.info("[OPT] Running: evo")
-        res = run_evolutionary(cfg, opt_run_id, state, grid, engine, eval_steps, train_steps)
+        res = _strategy_result("evo", run_evolutionary, cfg, opt_run_id, state, grid, engine, eval_steps, train_steps)
         results["evolutionary"] = res.summary
         all_diag_rows.extend(res.diag_rows)
         state = res.state
@@ -655,6 +687,8 @@ def _optimize_slice(cfg, run_id, grid, slice_info, t0, *, grid_fp=None, experime
     log.info(f"[OPT] Strategy execution finished (elapsed={_fmt_hms(time.monotonic() - t_exec)})")
 
     # Persist diagnostics + calibration reports
+    if audit is not None:
+        audit.mark_stage("report")
     log.info("[OPT] Writing diagnostics (current + history)...")
     t_rep = time.monotonic()
     diag_df = write_diagnostics_current_and_history(cfg, opt_run_id, run_id, all_diag_rows)
@@ -723,6 +757,10 @@ def _run_walk_forward(cfg, run_id, grid, steps_all, optimize_slice):
     # resume fingerprint intentionally samples only part of the grid.
     digest = expanded_grid_digest(grid)
     invocation = datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid4().hex
+    audit = current_attempt()
+    if audit is not None:
+        audit.record["logical_run_id"] = invocation
+        audit.record["grid_input"]["sha256"] = digest
     run_root = cfg.opt_dir / "WalkForward" / invocation
     run_root.mkdir(parents=True, exist_ok=False)
     log.info(f"[OPT] Walk-forward artifacts: {run_root}")
@@ -871,11 +909,13 @@ def _run_forecast(cfg) -> None:
     log.info(f"[OPT] Total elapsed={_fmt_hms(time.monotonic() - t0)}")
 
 
-def main() -> None:
-    args = parse_args()
+def _dispatch(args) -> None:
     cfg = build_config(args)
 
     _setup_opt_logging(bool(getattr(cfg, "quiet", False)))
+    audit = current_attempt()
+    if audit is not None:
+        audit.observe_warnings(logging.getLogger(), log)
     _print_header(cfg)
 
     action = str(getattr(cfg, "action", "optimize") or "optimize").strip().lower()
@@ -886,6 +926,18 @@ def main() -> None:
         _run_forecast(cfg)
     else:
         _run_optimize(cfg)
+
+
+def main() -> None:
+    args = parse_args()
+    if args.action == "forecast":
+        _dispatch(args)
+        return
+    arguments = dict(resume=args.resume != "none", optimizer=args.optimizer, validation=args.validation,
+                     control=args.control, max_tickets=args.max_tickets, fold_train_size=args.fold_train_size,
+                     fold_eval_size=args.fold_eval_size, seed_check=args.seed_check)
+    with audit_attempt("optimize", arguments, interrupt_exit=130):
+        _dispatch(args)
 
 
 if __name__ == "__main__":

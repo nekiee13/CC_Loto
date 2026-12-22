@@ -16,6 +16,7 @@ from dynamix.health_windows import WorkerJob
 
 _USE_STD_HANDLES = 0x100
 _EXTENDED_STARTUPINFO_PRESENT = 0x80000
+_CREATE_UNICODE_ENVIRONMENT = 0x400
 _HANDLE_LIST = 0x20002
 _JOB_LIST = 0x2000D
 _QUERY_LIMITED_INFORMATION = 0x1000
@@ -56,7 +57,7 @@ _api.CreateProcessW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void
                                 ctypes.POINTER(_StartupInfoEx), ctypes.POINTER(_ProcessInfo)]
 
 
-def _create_in_job(cmd, cwd, output, job):
+def _create_in_job(cmd, cwd, output, job, *, env=None):
     """Apply job membership at process creation, including for Python's venv launcher."""
     if not cmd:
         raise ValueError("A Windows job requires a command.")
@@ -91,8 +92,14 @@ def _create_in_job(cmd, cwd, output, job):
             startup.startup.stderr = startup.startup.stdout
             startup.attributes = ctypes.addressof(attributes)
             command = ctypes.create_unicode_buffer(subprocess.list2cmdline(cmd))
-            if not _api.CreateProcessW(None, command, None, None, True, _EXTENDED_STARTUPINFO_PRESENT,
-                                       None, cwd, ctypes.byref(startup), ctypes.byref(process)):
+            flags = _EXTENDED_STARTUPINFO_PRESENT
+            environment = None
+            if env is not None:
+                entries = [f"{name}={env[name]}" for name in sorted(env, key=str.upper)]
+                environment = ctypes.create_unicode_buffer("\0".join(entries) + "\0\0")
+                flags |= _CREATE_UNICODE_ENVIRONMENT
+            if not _api.CreateProcessW(None, command, None, None, True, flags,
+                                       environment, cwd, ctypes.byref(startup), ctypes.byref(process)):
                 raise ctypes.WinError(ctypes.get_last_error())
             process_owner.callback(_winapi.CloseHandle, process.process)
             _winapi.CloseHandle(process.thread)
@@ -112,7 +119,7 @@ def _signaled(handle, timeout_ms=0):
 class WindowsJobProcess:
     """Keep the job alive until its last worker exits, even if its GUI session disappears."""
 
-    def __init__(self, cmd, cwd, output):
+    def __init__(self, cmd, cwd, output, *, env=None):
         self.args = list(cmd)
         self._lock = threading.Lock()
         self._member_handles = {}
@@ -122,7 +129,7 @@ class WindowsJobProcess:
         self._process = None
         self._job = WorkerJob()
         try:
-            info = _create_in_job(cmd, cwd, output, self._job)
+            info = _create_in_job(cmd, cwd, output, self._job, env=env)
             self._process, self.pid = info.process, info.pid
             threading.Thread(target=self._reap, name=f"dynamix-job-{self.pid}", daemon=True).start()
         except BaseException:

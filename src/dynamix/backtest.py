@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 from pathlib import Path
@@ -14,6 +15,7 @@ from .candidate_grid import RoundingMode, WorkerError, _format_step_label, apply
 from .lottery_rules import validate_truth_value
 from .naive_core import LEGACY_MODELS, naive_seed
 from .range_diagnostics import new_range_summary, observe_step
+from .run_audit import Attempt, current_attempt, model_families
 
 # Mutable configuration and legacy patch points live in the public stat facade.
 
@@ -303,13 +305,49 @@ def _count_forecasting_models(model_names: Sequence[str], forecasts: dict[str, d
     return sum(1 for model in model_names if isinstance(forecasts[model], dict) and forecasts[model])
 
 
+def _observed_model_names(forecasts: dict[str, dict[str, float]]) -> list[str]:
+    return [model for model, values in forecasts.items() if isinstance(values, dict) and values]
+
+
+def _audit_input(audit: Attempt | None, frame: pd.DataFrame) -> None:
+    if audit is not None:
+        audit.record["draw_input"].update(rows=len(frame), columns=frame.shape[1])
+        audit.mark_stage("validate_history")
+
+
+def _audit_step(audit: Attempt | None, forecasts: dict[str, dict[str, float]]) -> None:
+    if audit is not None:
+        audit.record["work_units"] += 1
+        observed = model_families(_observed_model_names(forecasts))
+        audit.record["observed_families"] = sorted(set(audit.record["observed_families"]).union(observed))
+
+
+def _audit_stage(audit: Attempt | None, name: str, **fields: Any) -> None:
+    if audit is not None:
+        audit.record.update(fields)
+        audit.mark_stage(name)
+
+
+def _audit_failure(audit: Attempt | None, name: str, exc: BaseException | None = None) -> None:
+    if audit is not None:
+        audit.fail(name, exc)
+
+
+def _audit_setup(audit: Attempt | None, models: Sequence[str]) -> None:
+    if audit is not None:
+        audit.observe_warnings(logging.getLogger())
+        audit.record["selected_families"] = model_families(models)
+
+
 def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = False) -> None:
     from . import stat as runtime
 
+    audit = current_attempt()
     _build = runtime.build_candidate_grid_rows_deduped if dedupe else runtime.build_candidate_grid_rows
     runtime.DU.ensure_output_dirs()
     logs_dir: Path = Path(getattr(runtime.C, "OUTPUT_LOGS_DIR", Path("Output") / "Logs"))
     log_path = runtime._setup_stat_logging(logs_dir)
+    _audit_setup(audit, runtime.MODEL_NAMES)
 
     stats_dir = runtime.DEFAULT_STATS_DIR
     stats_dir.mkdir(parents=True, exist_ok=True)
@@ -321,6 +359,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     export_enabled = runtime.STATS_EXPORT_GRID_DEFAULT and (export_mode != "none")
 
     cp_path, checkpoint_run_id = _select_resume_checkpoint(resume_arg, stats_dir)
+    _audit_stage(audit, "load_input", logical_run_id=checkpoint_run_id)
 
     runtime.log.info("Darts support: HAS_DARTS_CORE=%s, DARTS_ENABLED=%s", runtime.HAS_DARTS_CORE, getattr(runtime.C, "DARTS_ENABLED", True))
     runtime.log.info(
@@ -369,6 +408,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             raise runtime.ResumeHistoryError("the current draw history could not be read", checkpoint=cp_path.name) from e
         if "DynaMix" not in runtime.MODEL_NAMES:
             raise
+        _audit_failure(audit, "input_load", e)
         runtime.log.exception("Data load failed: %r", e)
         return
 
@@ -378,6 +418,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
         pass
 
     n_obs = ts_df.shape[0]
+    _audit_input(audit, ts_df)
     total_steps = n_obs - runtime.MIN_STAT_HISTORY
     runtime.log.info(
         f"[STAT] Dataset observations: {n_obs} (min history={runtime.MIN_STAT_HISTORY}). "
@@ -411,6 +452,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     if n_obs <= runtime.MIN_STAT_HISTORY:
         if "DynaMix" not in runtime.MODEL_NAMES:
             raise ValueError(f"Need more than {runtime.MIN_STAT_HISTORY} draws for this warmup")
+        _audit_failure(audit, "insufficient_history")
         runtime.log.error("Insufficient data for statistics: n_obs=%d min_history=%d", n_obs, runtime.MIN_STAT_HISTORY)
         return
 
@@ -441,6 +483,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
     # Legacy checkpoints contain no raw observations. Their covered steps
     # cannot be reconstructed from deduplicated or clamped candidate rows.
     state.setdefault("prediction_ranges", new_range_summary(runtime.MODEL_NAMES, runtime.TS_LIST, start_idx))
+    _audit_stage(audit, "backtest", work_units=0, grid_rows=0, observed_families=[])
     if start_idx >= n_obs:
         runtime.log.info("All steps already completed. Printing existing results.")
         runtime.print_results(
@@ -476,6 +519,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                         export_end,
                         start_idx,
                     )
+                    _audit_stage(audit, "export_replay")
                     runtime.rebuild_full_export_from_checkpoint_coverage(
                         ts_df=ts_df,
                         executor=executor,
@@ -486,6 +530,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                         export_end_index_inclusive=export_end,
                         dedupe=dedupe,
                     )
+                    _audit_stage(audit, "backtest")
                 else:
                     runtime.log.info("[STAT-EXPORT] FULL mode: no checkpoint coverage to rebuild (start is at MIN_STAT_HISTORY).")
 
@@ -559,6 +604,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 )
 
                 state.update(last_step=i, prediction_ranges=next_ranges)
+                _audit_step(audit, forecasts)
                 if segments[-1] is not segment:
                     segments.append(segment)
                 segment["last_step"] = i
@@ -592,7 +638,8 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
 
                     runtime.save_checkpoint(stats_dir, i, payload, run_id=checkpoint_run_id)
 
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as exc:
+        _audit_failure(audit, "interrupted", exc)
         print("\n[STAT] KeyboardInterrupt detected. Saving checkpoint and exiting...")
         elapsed_total = float(state.get("start_time_offset", 0.0)) + (time.time() - t0)
         state["elapsed_total"] = elapsed_total
@@ -633,6 +680,7 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
             except Exception:
                 pass
 
+    _audit_stage(audit, "report")
     final_time = float(state.get("start_time_offset", 0.0)) + (time.time() - t0)
     if exporter is not None and exporter.completed_events and segments:
         try:

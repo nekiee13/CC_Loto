@@ -25,7 +25,7 @@ def optimize_cli(cwd, *args):
 
 
 class WalkForwardRefusals(unittest.TestCase):
-    def test_refused_before_state_or_output(self):
+    def test_refused_before_state_or_product_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             checkpoint = root / "existing" / "state.pkl.gz"
@@ -33,21 +33,35 @@ class WalkForwardRefusals(unittest.TestCase):
             checkpoint.write_bytes(b"synthetic unreadable checkpoint")
             def snapshot():
                 return {p.relative_to(root): p.read_bytes() if p.is_file() else None for p in root.rglob("*")}
-            before = snapshot()
-            for args, message in (
-                (["--resume", "latest"], "cannot resume"),
-                (["--resume", str(checkpoint)], "cannot resume"),
-                (["--resume", str(checkpoint.parent)], "cannot resume"),
-                (["--action", "forecast"], "requires --action optimize"),
-                (["--slice-mode", "pos"], "single-split|--slice-mode"),
-                (["--train-frac", "0.8"], "--train-frac"),
-                (["--eval-start-step", "1"], "single-split"),
+            for args, message, audited in (
+                (["--resume", "latest"], "cannot resume", True),
+                (["--resume", str(checkpoint)], "cannot resume", True),
+                (["--resume", str(checkpoint.parent)], "cannot resume", True),
+                (["--action", "forecast"], "requires --action optimize", False),
+                (["--slice-mode", "pos"], "single-split|--slice-mode", False),
+                (["--train-frac", "0.8"], "--train-frac", False),
+                (["--eval-start-step", "1"], "single-split", True),
             ):
                 with self.subTest(args=args):
-                    run = optimize_cli(root, *WINDOWS, *args)
+                    before = snapshot()
+                    with patch.dict(os.environ, {"DYNAMIX_DATA_FILE": str(root / "synthetic-missing.csv")}):
+                        run = optimize_cli(root, *WINDOWS, *args)
                     self.assertNotEqual(run.returncode, 0)
                     self.assertRegex(run.stderr, message)
-                    self.assertEqual(snapshot(), before)
+                    after = snapshot()
+                    if not audited:
+                        self.assertEqual(after, before)
+                        continue
+                    added = after.keys() - before.keys()
+                    audit_path, = (path for path in added if path.match("Output/Audits/*/audit.json"))
+                    audit = json.loads(after[audit_path])
+                    self.assertEqual(audit["status"], "failed")
+                    self.assertEqual(audit["exit_code"], run.returncode)
+                    self.assertEqual(audit["attempt_id"], audit_path.parent.name)
+                    self.assertEqual(audit["failure"]["stage"], "setup")
+                    allowed = {audit_path, *audit_path.parents} - before.keys() - {Path(".")}
+                    self.assertEqual(added, allowed)
+                    self.assertEqual({path: content for path, content in after.items() if path not in allowed}, before)
 
     def test_direct_config_and_cli_help(self):
         for kwargs in ({"action": "forecast"}, {"resume": "latest"}, {"resume": "my-run"},

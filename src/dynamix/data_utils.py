@@ -372,6 +372,10 @@ def load_lottery_data(
     try:
         if record_input_digest:
             data = path.read_bytes()
+            input_digest = hashlib.sha256(data).hexdigest()
+            from dynamix.run_audit import record_draw_bytes
+
+            record_draw_bytes(path, input_digest)
             df_raw = read_draw_csv(io.BytesIO(data))
         else:
             df_raw = read_draw_csv(path)
@@ -380,7 +384,7 @@ def load_lottery_data(
 
     ts_df = validate_draw_frame(df_raw, expected_ts_cols)
     if record_input_digest:
-        ts_df.attrs["input_csv_sha256"] = hashlib.sha256(data).hexdigest()
+        ts_df.attrs["input_csv_sha256"] = input_digest
     ts_cols = list(ts_df.columns)
     _check_min_history_length(ts_df, min_history)
 

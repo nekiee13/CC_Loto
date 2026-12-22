@@ -831,6 +831,38 @@ But here is where they are:
 the tickets folder each get their own run name. So the two names will not match.
 To find your newest tickets, just open the folder with the latest date.
 
+### Backtest and optimizer run audits
+
+Each accepted backtest or optimizer command creates an `audit.json` in
+`Audits/<attempt-id>/` under the command's output folder. Backtests use
+`DYNAMIX_OUTPUT_DIR` or the repository's `Output` folder by default. The
+optimizer uses `Output` in the directory where you run the command, alongside
+its other products. A retry or resume gets a new attempt ID. One
+walk-forward command gets one audit across all folds. Help and usage errors
+leave no audit. Audits are retained until you remove them.
+
+The audit starts as `running`. A normal result or handled failure updates it,
+including an interruption the command catches. A GUI Stop updates an unresolved
+audit to `stopped` after the launcher confirms termination of the owned job.
+A forced exit may leave `running` evidence or no readable record if it occurred
+before the first write. An audit write problem emits a diagnostic and preserves
+the underlying run outcome. A failed audit can have exit code zero when the
+backtest reports a failure and returns normally.
+
+The additive `schema_version` 1 keys cover the following fields.
+
+| Keys | What they record |
+| --- | --- |
+| `attempt_id`, `command`, `arguments`, `logical_run_id` | The invocation, fixed safe options, and recognized run identity when available. |
+| `started_utc`, `ended_utc`, `duration_seconds`, `stages` | UTC timestamps and elapsed monotonic seconds by stage. Fold stage durations are summed. |
+| `status`, `exit_code`, `failure`, `warning_count` | Outcome and safe failure category, stage and exception type. Warning count covers warning-or-higher logging records received by the attempt's handlers in the command process. |
+| `environment` | Python, OS, package version, Git revision or `unknown`, and allowlisted shallow installation metadata. |
+| `draw_input`, `grid_input` | Draw input path, SHA-256 and shape when observed by the reader, or the consumed grid identity, digest and row count. The path is repository-relative or a basename for an external file. |
+| `selected_families`, `observed_families`, `strategies`, `grid_rows`, `work_units` | Selected families and strategy names, families with forecast results or present in the consumed grid, row counts, and measured workload. Backtest workload counts completed steps including export replays. Optimizer workload counts fit rows and newly reported strategy evaluation rows across slices. |
+
+Null fields represent unavailable measurements. A zero is an observed count.
+Audit records exclude draw values, exception messages and log text.
+
 ---
 
 ## 9. Common questions

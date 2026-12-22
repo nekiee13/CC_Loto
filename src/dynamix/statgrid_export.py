@@ -149,6 +149,11 @@ class CandidateGridExporter:
             if extra:
                 raise ValueError(f"Unexpected StatGrid columns for run_id={self.run_id}: {sorted(extra)}")
         self._buffer.extend(incoming)
+        from .run_audit import current_attempt
+
+        audit = current_attempt()
+        if audit is not None and audit.record["command"] == "stat":
+            audit.record["grid_rows"] = (audit.record["grid_rows"] or 0) + len(incoming)
 
     def step_completed(self) -> None:
         self._steps_since_flush += 1
@@ -253,6 +258,10 @@ def rebuild_full_export_from_checkpoint_coverage(
         f"(indices {runtime.MIN_STAT_HISTORY}..{export_end_index_inclusive})."
     )
 
+    from .backtest import _audit_step
+    from .run_audit import current_attempt
+
+    audit = current_attempt()
     fh = int(getattr(runtime.C, "FH", 1))
     t0 = time.time()
     rebuild_error_state: Dict[str, Any] = {"error_counts": runtime.init_error_counts(), "recent_errors": []}
@@ -287,6 +296,7 @@ def rebuild_full_export_from_checkpoint_coverage(
         if isinstance(exporter, runtime.CandidateGridExporter):
             exporter.observe_event(i, worker_errors)
         exporter.step_completed()
+        _audit_step(audit, forecasts)
 
         if n == 1 or n % max(1, runtime.STATS_PROGRESS_EVERY_STEPS) == 0:
             elapsed = time.time() - t0

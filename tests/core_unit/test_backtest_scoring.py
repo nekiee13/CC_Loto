@@ -157,7 +157,10 @@ class StatFacadeTests(unittest.TestCase):
         def capture_settings(*args, **kwargs):
             observed.append((stat.MIN_STAT_HISTORY, stat.STATS_MAX_WORKERS))
 
-        with patch.object(stat, "run_statistics", side_effect=capture_settings):
+        with TemporaryDirectory() as root, patch.dict(os.environ, {
+            "DYNAMIX_OUTPUT_DIR": str(Path(root) / "Output"),
+            "DYNAMIX_DATA_FILE": str(Path(root) / "synthetic-missing.csv"),
+        }), patch.object(stat, "run_statistics", side_effect=capture_settings):
             first = (stat.C.STATS_MIN_HISTORY + 2, 1)
             second = (stat.C.STATS_MIN_HISTORY + 3, 3)
             for warmup, workers in (first, second):
