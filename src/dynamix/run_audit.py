@@ -105,11 +105,26 @@ def _installation() -> dict:
     }
 
 
-def _save(path: Path, record: dict, operation: str) -> None:
+def _save(path: Path, record: dict, operation: str) -> bool:
     try:
         write_atomic_text(path, json.dumps(record, indent=2, allow_nan=False) + "\n")
     except Exception:
         _diagnostic(operation)
+        return False
+    return True
+
+
+def _save_terminal(path: Path, record: dict, operation: str) -> None:
+    if not _save(path, record, operation):
+        return
+    try:
+        # The trend reader uses the audit schema. Delay importing it until after
+        # the terminal audit is durable.
+        from dynamix.run_trends import publish_for_attempt
+
+        publish_for_attempt(path, record["command"], cwd=constants.REPO_ROOT)
+    except Exception:
+        _diagnostic("publish runtime trend for")
 
 
 class _WarningCounter(logging.Handler):
@@ -183,7 +198,7 @@ class Attempt:
             ended_utc=_utc(), duration_seconds=time.monotonic() - self.started,
             warning_count=self.counter.count if self.loggers else None, exit_code=exit_code,
         )
-        _save(self.path, self.record, "finalize")
+        _save_terminal(self.path, self.record, "finalize")
 
 
 def current_attempt() -> Attempt | None:
@@ -263,7 +278,7 @@ def confirm_stop(root: Path, attempt_id: str, elapsed: float, exit_code: int | N
         if record.get("attempt_id") != attempt_id or record.get("status") != "running":
             return
         record.update(status="stopped", ended_utc=_utc(), duration_seconds=elapsed, exit_code=exit_code)
-        _save(path, record, "confirm stop for")
+        _save_terminal(path, record, "confirm stop for")
     except FileNotFoundError:
         # A stopped child might never have reached its first audit write.
         return

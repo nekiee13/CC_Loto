@@ -76,7 +76,7 @@ def _render_audit(record: dict, label: str) -> None:
                        key=f"audit_download_{record['command']}")
 
 
-def _render_audits(*, show_location_note: bool = False) -> None:
+def _render_audits(*, show_location_note: bool = False) -> dict[str, dict]:
     st.subheader("Latest run audits")
     if show_location_note:
         st.caption("Optimizer runs launched from another working directory keep their audits there and are not shown here.")
@@ -89,6 +89,7 @@ def _render_audits(*, show_location_note: bool = False) -> None:
     for command, label in (("stat", "Backtest"), ("optimize", "Optimizer")):
         if command in latest:
             _render_audit(latest[command], label)
+    return latest
 
 
 def page_home(status: "project_state.ProjectStatus") -> None:
@@ -747,7 +748,10 @@ def _render_fairness():
 
 def page_reports(status: "project_state.ProjectStatus") -> None:
     st.header("Reports")
-    _render_audits(show_location_note=True)
+    from dynamix.webapp.trend_page import render_runtime_trends
+
+    latest = _render_audits(show_location_note=True)
+    render_runtime_trends(runner._repo_root(), latest)
     _render_fairness()
     st.write(
         "Make a readable report from a training checkpoint: how often it hit, and the near-misses."

@@ -870,6 +870,21 @@ displayed audit has a JSON download with the same data restrictions. An
 optimizer run launched from a different working directory keeps its audit in
 that directory and does not appear in these views.
 
+Reports charts measured runtimes from `trends.csv` in the backtest output
+folder. It combines audits in the same roots shown on Reports. The CSV has one
+row per successful, failed or confirmed-stopped attempt, keyed by attempt ID.
+Unresolved attempts remain in the audit history. An empty metric in the CSV
+means the audit had no measurement. A run completion or a Reports refresh
+rebuilds the CSV from retained terminal audits, including attempts missed
+during an earlier interruption.
+
+A slowdown warning uses the five most recent comparable successes that
+finished before the displayed successful attempt started. Comparisons use
+the same command, fresh or resumed mode, the same kind of work and a workload
+within 10% of the displayed attempt. The warning appears when the runtime
+exceeds twice the median, and shows the median and all five attempt IDs. If
+fewer than five comparable attempts exist, no warning appears.
+
 ---
 
 ## 9. Common questions
