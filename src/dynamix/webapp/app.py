@@ -20,6 +20,7 @@ import pandas as pd
 import streamlit as st
 
 from dynamix.range_diagnostics import WARNING_PREFIX
+from dynamix.webapp import audit_results
 from dynamix.webapp import charts_data
 from dynamix.webapp import data_io
 from dynamix.webapp import optimize_results
@@ -52,6 +53,44 @@ def _render_status(status: "project_state.ProjectStatus") -> None:
 # ----------------------------------------------------------------------
 # Pages
 # ----------------------------------------------------------------------
+def _render_audit(record: dict, label: str) -> None:
+    statuses = {"success": "Succeeded", "failed": "Failed", "stopped": "Stopped",
+                "running": "Did not finish or is still running"}
+    st.markdown(f"**{label}**")
+    st.write(statuses[record["status"]])
+    st.caption(f"Started {record['started_utc'].replace('T', ' ').removesuffix('+00:00')} UTC")
+    runtime, warnings = st.columns(2)
+    duration = record.get("duration_seconds")
+    count = record.get("warning_count")
+    runtime.metric("Runtime", f"{duration:.2f} s" if duration is not None else "Unavailable")
+    warnings.metric("Warnings", str(count) if count is not None else "Unavailable")
+    for key, title in (("observed_families", "Observed families"), ("selected_families", "Selected families"),
+                       ("strategies", "Strategies")):
+        values = record.get(key)
+        if values is not None:
+            st.caption(f"{title} · {', '.join(values) or 'None observed'}")
+        elif key == "observed_families":
+            st.caption("Observed families · Unavailable")
+    st.download_button(f"Download {label.lower()} audit JSON", data=audit_results.download_bytes(record),
+                       file_name=f"audit-{record['attempt_id']}.json", mime="application/json",
+                       key=f"audit_download_{record['command']}")
+
+
+def _render_audits(*, show_location_note: bool = False) -> None:
+    st.subheader("Latest run audits")
+    if show_location_note:
+        st.caption("Optimizer runs launched from another working directory keep their audits there and are not shown here.")
+    history, unreadable = audit_results.read_history(runner._repo_root())
+    latest = audit_results.latest_attempts(history)
+    if unreadable:
+        st.warning("Some audit records could not be read.")
+    if not latest:
+        st.info("No run audits available.")
+    for command, label in (("stat", "Backtest"), ("optimize", "Optimizer")):
+        if command in latest:
+            _render_audit(latest[command], label)
+
+
 def page_home(status: "project_state.ProjectStatus") -> None:
     st.header("Home")
     st.write(
@@ -75,6 +114,7 @@ def page_home(status: "project_state.ProjectStatus") -> None:
 
     st.subheader("Your next step")
     st.success(status.next_step())
+    _render_audits()
 
 
 def page_health() -> None:
@@ -707,6 +747,7 @@ def _render_fairness():
 
 def page_reports(status: "project_state.ProjectStatus") -> None:
     st.header("Reports")
+    _render_audits(show_location_note=True)
     _render_fairness()
     st.write(
         "Make a readable report from a training checkpoint: how often it hit, and the near-misses."

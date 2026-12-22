@@ -863,6 +863,13 @@ The additive `schema_version` 1 keys cover the following fields.
 Null fields represent unavailable measurements. A zero is an observed count.
 Audit records exclude draw values, exception messages and log text.
 
+Home and Reports show the latest backtest audit and the latest optimizer audit.
+They use the start time in UTC, then the attempt ID if two starts tie. A newer
+incomplete attempt can appear while an older attempt is still finishing. Each
+displayed audit has a JSON download with the same data restrictions. An
+optimizer run launched from a different working directory keeps its audit in
+that directory and does not appear in these views.
+
 ---
 
 ## 9. Common questions
