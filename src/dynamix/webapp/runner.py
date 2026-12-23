@@ -24,6 +24,7 @@ from threading import Lock
 from typing import Dict, List, Literal, Optional, Tuple, TYPE_CHECKING
 
 from dynamix._paths import _repo_root as _resolve_repo_root
+from dynamix.progress import is_progress_line
 from dynamix.run_audit import ATTEMPT_ENV, confirm_stop, new_attempt_id, output_root
 
 if TYPE_CHECKING:
@@ -347,12 +348,16 @@ def parse_eta(text: str) -> Optional[str]:
 
 
 def tail(log_path: Path, n: Optional[int]) -> List[str]:
-    """Return the last ``n`` lines of ``log_path`` (empty list if missing/unreadable)."""
+    """Return the last ``n`` human-readable lines (empty if missing/unreadable)."""
     log_path = Path(log_path)
     if not log_path.exists():
         return []
     try:
-        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = [
+            line.splitlines()[0]
+            for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+            if not is_progress_line(line)
+        ]
     except Exception:
         return []
     if n is None:

@@ -6,7 +6,7 @@ import logging
 import math
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 from uuid import uuid4
 
 import pandas as pd
@@ -14,6 +14,7 @@ import pandas as pd
 from .candidate_grid import RoundingMode, WorkerError, _format_step_label, apply_round
 from .lottery_rules import validate_truth_value
 from .naive_core import LEGACY_MODELS, naive_seed
+from .progress import emit_progress
 from .range_diagnostics import new_range_summary, observe_step
 from .run_audit import Attempt, current_attempt, model_families
 
@@ -339,6 +340,34 @@ def _audit_setup(audit: Attempt | None, models: Sequence[str]) -> None:
         audit.record["selected_families"] = model_families(models)
 
 
+def _backtest_progress(
+    step: int, total: int, index: int, elapsed: float, every: int, fmt_hms: Callable[[float], str],
+    *, first_in_session: bool,
+) -> tuple[str | None, float] | None:
+    """Describe the step about to run, including the first resumed step off cadence."""
+    scheduled = step == 1 or step % every == 0
+    if not scheduled and not first_in_session:
+        return None
+    eta = (elapsed / max(step, 1)) * (total - step)
+    message = None
+    if scheduled:
+        pct = (step / total) * 100.0
+        message = (
+            f"[STAT] progress: {step}/{total} (dataset index={index}, {pct:5.1f}%) | "
+            f"elapsed={fmt_hms(elapsed)} | eta={fmt_hms(eta)}"
+        )
+    return message, max(0.0, eta)
+
+
+def _emit_backtest_progress(
+    logger: logging.Logger, progress: tuple[str | None, float], step: int, total: int,
+) -> None:
+    message, eta = progress
+    if message is not None:
+        logger.info(message)
+    emit_progress("stat", step, total, eta, logger=logger)
+
+
 def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = False) -> None:
     from . import stat as runtime
 
@@ -541,16 +570,12 @@ def run_statistics(resume_arg: Optional[str], export_mode: str, dedupe: bool = F
                 step_num = i - runtime.MIN_STAT_HISTORY + 1
                 elapsed_session = time.time() - t0
                 elapsed_total = float(state.get("start_time_offset", 0.0)) + elapsed_session
-                pct = (step_num / total_steps) * 100.0
-
-                if step_num == 1 or step_num % runtime.STATS_PROGRESS_EVERY_STEPS == 0:
-                    avg_time = elapsed_total / max(step_num, 1)
-                    etr = avg_time * (total_steps - step_num)
-                    runtime.log.info(
-                        f"[STAT] progress: {step_num}/{total_steps} "
-                        f"(dataset index={i}, {pct:5.1f}%) | "
-                        f"elapsed={runtime._fmt_hms(elapsed_total)} | eta={runtime._fmt_hms(etr)}"
-                    )
+                progress = _backtest_progress(
+                    step_num, total_steps, i, elapsed_total, runtime.STATS_PROGRESS_EVERY_STEPS,
+                    runtime._fmt_hms, first_in_session=i == start_idx,
+                )
+                if progress is not None:
+                    _emit_backtest_progress(runtime.log, progress, step_num, total_steps)
 
                 history_df = _slice_history(ts_df, end_idx=i, window_rounds=effective_window)
                 true_row = ts_df.iloc[i]

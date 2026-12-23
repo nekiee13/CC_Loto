@@ -17,6 +17,7 @@ import pandas as pd
 
 from .candidate_grid import ExportRow
 from .naive_core import ANALYTIC_MODELS, NAIVE_MODELS, naive_seed
+from .progress import emit_progress
 
 # Mutable configuration and legacy patch points live in the public stat facade.
 
@@ -302,6 +303,7 @@ def rebuild_full_export_from_checkpoint_coverage(
             elapsed = time.time() - t0
             pct = (n / total) * 100.0
             runtime.log.info(f"[STAT] Full export rebuild progress: {n}/{total} ({pct:5.1f}%) | Elapsed: {elapsed:7.1f}s")
+            emit_progress("stat-rebuild", n, total, logger=runtime.log)
 
     exporter.flush()
     rebuild_counts = rebuild_error_state["error_counts"]

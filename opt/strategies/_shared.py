@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+from dynamix.progress import emit_progress
+
 from ..opt_config import OptConfig
 from ..opt_engine import Ticket
 
@@ -79,6 +81,8 @@ def _progress_report(
             cfg=cfg,
         )
 
+    if not bool(getattr(cfg, "quiet", False)):
+        emit_progress(f"opt-{stage_name}", pos_done, pos_total, eta_s)
     return now
 
 

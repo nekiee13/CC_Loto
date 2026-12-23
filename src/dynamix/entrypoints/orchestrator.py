@@ -57,6 +57,7 @@ from opt.opt_strategies import (
 # models, the collector logs warnings and continues best-effort.
 from dynamix import data_utils as DU  # type: ignore
 from dynamix.atomic_output import write_atomic_text
+from dynamix.progress import emit_progress
 from dynamix.run_audit import artifact_id, audit_attempt, current_attempt, model_families
 from dynamix.candidate_grid import (  # type: ignore
     collect_model_forecasts_for_step,
@@ -767,6 +768,7 @@ def _run_walk_forward(cfg, run_id, grid, steps_all, optimize_slice):
     completed = []
     folds = plan["folds"]
     log.info(f"[OPT][walk-forward] progress: 0/{len(folds)}")
+    emit_progress("opt-walk-forward", 0, len(folds), logger=log)
     for membership in folds:
         number = membership["fold"]
         fold_dir = run_root / f"fold_{number:04d}"
@@ -778,6 +780,7 @@ def _run_walk_forward(cfg, run_id, grid, steps_all, optimize_slice):
         provenance = optimize_slice(fold_cfg, run_id, grid, membership, time.monotonic(), grid_fp=grid_fp)
         completed.append((membership, provenance, fold_dir / "summary_current.json"))
         log.info(f"[OPT][walk-forward] progress: {number}/{len(folds)}")
+        emit_progress("opt-walk-forward", number, len(folds), logger=log)
     summary = publish_walkforward(cfg, invocation, run_id, digest, plan, completed)
     log.info(f"[OPT] Walk-forward summary: {summary}")
 
@@ -801,6 +804,7 @@ def _run_forecast(cfg) -> None:
     run_id, cfg = _resolve_latest_grid_run_id(cfg)
     log.info(f"[OPT] Grid run id resolved: {run_id} (elapsed={_fmt_hms(time.monotonic() - t1)})")
     log.info(f"[OPT][forecast] progress: 1/6 (grid resolved) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 1, 6, logger=log)
 
     # Load grid (needed to fit conditional model and compute truth history)
     t_load = time.monotonic()
@@ -810,6 +814,7 @@ def _run_forecast(cfg) -> None:
         f"[OPT] Grid loaded: rows={len(grid):,d} cols={len(grid.columns):,d} (elapsed={_fmt_hms(time.monotonic() - t_load)})"
     )
     log.info(f"[OPT][forecast] progress: 2/6 (grid loaded) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 2, 6, logger=log)
 
     # Steps
     steps_all = sorted(pd.unique(grid["dataset_index"]).tolist())
@@ -851,6 +856,7 @@ def _run_forecast(cfg) -> None:
     # Fit engine on TRAIN
     engine, _truth_tables = _fit_engine_from_grid(cfg=cfg, run_id=run_id, grid=grid, train_steps=[int(x) for x in train_steps])
     log.info(f"[OPT][forecast] progress: 3/6 (engine fit) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 3, 6, logger=log)
 
     # Build next-step candidate grid (Option B) from current DATA.csv
     log.info("[OPT][forecast] Building next-step candidate grid from DATA.csv (Option B)...")
@@ -866,6 +872,7 @@ def _run_forecast(cfg) -> None:
         f"rows={len(step_df):,d} (elapsed={_fmt_hms(time.monotonic() - t_cg)})"
     )
     log.info(f"[OPT][forecast] progress: 4/6 (candidate grid built) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 4, 6, logger=log)
 
     # Generate tickets
     log.info("[OPT][forecast] Selecting tickets...")
@@ -873,6 +880,7 @@ def _run_forecast(cfg) -> None:
     report = _forecast_tickets(cfg=cfg, engine=engine, step_df=step_df, forecast_dataset_index=forecast_dataset_index)
     log.info(f"[OPT][forecast] Ticket selection done (elapsed={_fmt_hms(time.monotonic() - t_sel)})")
     log.info(f"[OPT][forecast] progress: 5/6 (tickets selected) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 5, 6, logger=log)
 
     # Attach provenance
     report["grid_run_id"] = str(run_id)
@@ -890,6 +898,7 @@ def _run_forecast(cfg) -> None:
     # Persist report under state dir
     out_path = _write_forecast_report(cfg=cfg, opt_run_id=opt_run_id, report=report)
     log.info(f"[OPT][forecast] progress: 6/6 (report written) | elapsed={_fmt_hms(time.monotonic() - t0)}")
+    emit_progress("opt-forecast", 6, 6, logger=log)
 
     # Also checkpoint state with a note
     state.setdefault("forecast", {})
