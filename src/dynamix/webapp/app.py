@@ -197,6 +197,20 @@ def _log_dir() -> Path:
     return Path(C.OUTPUT_LOGS_DIR)
 
 
+def _job_progress_display(
+    progress: tuple[int, int] | None, eta: str | None, *, folds: bool,
+) -> tuple[float, str]:
+    if not progress or progress[1] <= 0:
+        return 0.0, "Working… (starting up)"
+    current, total = progress
+    fraction = min(current / total, 1.0)
+    unit = "folds completed" if folds else "step"
+    label = f"{int(fraction * 100)}%  ·  {unit} {current}/{total}"
+    if eta and not folds:
+        label += f"  ·  eta {eta}"
+    return fraction, label
+
+
 def render_job_panel(
     *,
     key: str,
@@ -269,17 +283,8 @@ def render_job_panel(
         elif state == "running":
             if view["lifecycle_error"]:
                 st.error(f"Could not check the Windows job. {view['lifecycle_error']}")
-            if prog and prog[1] > 0:
-                frac = min(prog[0] / prog[1], 1.0)
-                is_rolling = "walk-forward" in job.cmd
-                unit = "folds completed" if is_rolling else "step"
-                label = f"{int(frac * 100)}%  ·  {unit} {prog[0]}/{prog[1]}"
-                eta = None if is_rolling else runner.parse_eta(text)
-                if eta:
-                    label += f"  ·  eta {eta}"
-                st.progress(frac, text=label)
-            else:
-                st.progress(0.0, text="Working… (starting up)")
+            frac, label = _job_progress_display(prog, view["eta"], folds="walk-forward" in job.cmd)
+            st.progress(frac, text=label)
             if windows:
                 st.button("Stop", key=f"stop_{key}", on_click=_queue_windows_stop)
             elif st.button("Stop", key=f"stop_{key}"):

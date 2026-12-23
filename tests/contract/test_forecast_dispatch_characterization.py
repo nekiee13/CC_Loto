@@ -9,13 +9,15 @@ import sys
 import unittest
 from contextlib import ExitStack, redirect_stdout
 from queue import Queue
+from threading import Thread
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 
 from dynamix import candidate_grid, constants, darts_core, dynamix_core, pce_narx
 from dynamix.entrypoints import run_cli
+from dynamix.progress import ProgressEvent, decode_progress, format_progress
 
 
 VARIANTS = ("GRU", "LSTM", "TCN", "NBEATS", "Transformer", "TFT")
@@ -238,20 +240,43 @@ class ForecastDispatchCharacterization(unittest.TestCase):
             if error.name not in {"tkinter", "_tkinter"}:
                 raise
             self.skipTest("Tk is unavailable in this interpreter")
-        app = SimpleNamespace(ts_df=self.history, gui_queue=Queue(), _forecast_running=True)
+        class ObservedQueue(Queue):
+            def __init__(self):
+                super().__init__()
+                self.sent = []
+
+            def put(self, item, *args, **kwargs):
+                self.sent.append(item)
+                super().put(item, *args, **kwargs)
+
+        app = SimpleNamespace(
+            ts_df=self.history, gui_queue=ObservedQueue(), _forecast_running=True,
+            progress_var=Mock(), status_var=Mock(), root=Mock(), run_btn=Mock(),
+            _log_to_gui=Mock(), _set_status=Mock(),
+        )
+        app._process_gui_queue = lambda: gui.DynaMixLotteryApp._process_gui_queue(app)
         with patch.object(gui, "_is_event_mode", return_value=True):
-            gui.DynaMixLotteryApp._run_forecast_worker(app, {
+            args = {
                 "target_series": "TS_1", "fh": 5, "use_dynamix": True, "use_pce": True,
                 "use_darts": True, "training_window_enabled": True, "effective_training_window": 2,
-            })
+            }
+            thread = Thread(target=gui.DynaMixLotteryApp._run_forecast_worker, args=(app, args), daemon=True)
+            thread.start()
+            thread.join(timeout=10)
+            self.assertFalse(thread.is_alive())
         self.assertEqual(self.calls, [
             (model, SERIES, "TS_1", 5, (103, 105), callback)
             for model, callback in (("DynaMix", True), ("PCE", True), ("TFT", False))
         ])
-        events = [app.gui_queue.get_nowait() for _ in range(app.gui_queue.qsize())]
-        self.assertEqual([event for event in events if event[0] == "progress_model"], [
-            ("progress_model", "DynaMix", 2, 5, 1, 3), ("progress_model", "PCE-NARX", 3, 5, 2, 3),
-            ("progress_model", "TFT", 0, 5, 3, 3), ("progress_model", "TFT", 5, 5, 3, 3),
+        events = app.gui_queue.sent
+        self.assertEqual([
+            (label, decode_progress(line), index, count)
+            for kind, label, line, index, count in (event for event in events if event[0] == "progress_record")
+        ], [
+            ("DynaMix", ProgressEvent("tk-forecast", 2, 5), 1, 3),
+            ("PCE-NARX", ProgressEvent("tk-forecast", 3, 5), 2, 3),
+            ("TFT", ProgressEvent("tk-forecast", 0, 5), 3, 3),
+            ("TFT", ProgressEvent("tk-forecast", 5, 5), 3, 3),
         ])
         self.assertEqual([event[1] for event in events if event[0] == "status"], [
             "Running DynaMix forecast (1/3)...", "Running PCE-NARX forecast (2/3)...",
@@ -263,6 +288,30 @@ class ForecastDispatchCharacterization(unittest.TestCase):
         self.assertEqual([row[0] for row in self._table_rows(events[-2][1])[2:]], ["DynaMix", "PCE", "TFT"])
         self.assertEqual(events[-1], ("finished",))
         self.assertFalse(app._forecast_running)
+
+        app.progress_var.set.assert_not_called()
+        with redirect_stdout(io.StringIO()):
+            app._process_gui_queue()
+        self.assertEqual([call.args[0] for call in app.status_var.set.call_args_list], [
+            "DynaMix progress: 2/5 (model 1/3)", "PCE-NARX progress: 3/5 (model 2/3)",
+            "TFT progress: 0/5 (model 3/3)", "TFT progress: 5/5 (model 3/3)",
+        ])
+        self.assertEqual(app.progress_var.set.call_count, 5)
+        for call, expected in zip(app.progress_var.set.call_args_list, (40/3, 160/3, 200/3, 100, 100)):
+            self.assertAlmostEqual(call.args[0], expected)
+        self.assertTrue(app.gui_queue.empty())
+        app._set_status.assert_called_with("Forecast(s) completed.")
+
+        legacy = ("progress_model", "TFT", 0, 0, 3, 3)
+        self.assertEqual(gui._encode_forecast_event(legacy), legacy)
+        self.assertEqual(gui._forecast_progress_display(legacy), (0.0, "TFT progress: 0/0 (model 3/3)"))
+        self.assertEqual(gui._encode_forecast_event(("log", "a message")), ("log", "a message"))
+        self.assertIsNone(gui._forecast_progress_display(("progress_record", "TFT", "@progress {", 3, 3)))
+        foreign_record = ("progress_record", "TFT", format_progress("stat", 5, 5), 3, 3)
+        self.assertIsNone(gui._forecast_progress_display(foreign_record))
+        overrun = ("progress_model", "TFT", 7, 5, 3, 3)
+        self.assertEqual(gui._encode_forecast_event(overrun), overrun)
+        self.assertEqual(gui._forecast_progress_display(overrun), (100.0, "TFT progress: 7/5 (model 3/3)"))
 
 
 class FreshProcessDispatchCharacterization(unittest.TestCase):

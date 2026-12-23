@@ -102,7 +102,7 @@ print_overlay_witness_report = 20
 run_statistics = 39
 
 [tool.dynamix.complexity.caps."src/dynamix/webapp/app.py"]
-render_job_panel = 28
+render_job_panel = 26
 
 [tool.dynamix.complexity.caps."tools/maintenance/fix_darts_install.py"]
 main = 11

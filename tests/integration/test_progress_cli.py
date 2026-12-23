@@ -102,7 +102,7 @@ class ProgressCLI(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr.decode("utf-8", errors="replace"))
         return result.stdout.decode("utf-8", errors="replace")
 
-    def _assert_tail_compatibility(self, text, *, walk_forward=False):
+    def _assert_human_tail_preserved(self, text, *, walk_forward=False):
         lines = text.splitlines(keepends=True)
         latest_by_stage = {event.stage: i + 1 for i, line in enumerate(lines)
                            if (event := decode_progress(line)) is not None}
@@ -117,15 +117,12 @@ class ProgressCLI(unittest.TestCase):
             legacy = "".join(line for line in lines[:end] if decode_progress(line) is None)
             mixed_job.log_path.write_bytes(mixed.encode("utf-8"))
             legacy_job.log_path.write_bytes(legacy.encode("utf-8"))
-            self.assertEqual(runner.parse_progress(mixed), runner.parse_progress(legacy))
-            self.assertEqual(runner.parse_eta(mixed), runner.parse_eta(legacy))
             for n in (1, 2, 200):
                 with self.subTest(end=end, n=n):
                     self.assertEqual(runner.tail(mixed_job.log_path, n), runner.tail(legacy_job.log_path, n))
                     actual = runner.job_view(mixed_job, n_lines=n)
                     expected = runner.job_view(legacy_job, n_lines=n)
-                    self.assertEqual(actual, expected)
-                    self.assertEqual(runner.parse_eta(actual["text"]), runner.parse_eta(expected["text"]))
+                    self.assertEqual((actual["state"], actual["text"]), (expected["state"], expected["text"]))
             if walk_forward:
                 self.assertEqual(runner.tail(mixed_job.log_path, None), runner.tail(legacy_job.log_path, None))
             self.assertEqual(mixed_job.log_path.read_bytes(), mixed.encode("utf-8"))
@@ -155,8 +152,8 @@ class ProgressCLI(unittest.TestCase):
         self.assertEqual(_events(file_text), records)
         self._assert_human_precedes_record(file_text, "stat", "[STAT]")
         self._assert_human_precedes_record(text, "stat", "[STAT]")
-        self._assert_tail_compatibility(file_text)
-        self._assert_tail_compatibility(text)
+        self._assert_human_tail_preserved(file_text)
+        self._assert_human_tail_preserved(text)
 
         # A two-step checkpoint resumes at step 3, between scheduled human updates.
         text = self._invoke("dynamix.stat", *_STAT_ARGS, "--resume", "latest",
@@ -169,7 +166,7 @@ class ProgressCLI(unittest.TestCase):
         self._assert_human_precedes_record(text, "stat", "[STAT]", transition_step=3)
         self._assert_human_precedes_record(text, "stat-rebuild", "[STAT] Full export rebuild")
         self.assertIn("[STAT] Full export rebuild progress: 2/2", text)
-        self._assert_tail_compatibility(text)
+        self._assert_human_tail_preserved(text)
         grid_parent = output / "Reports/Exports/StatGrid"
         export_dir = max(grid_parent.iterdir(), key=lambda path: path.stat().st_mtime_ns)
         forecast = ("--action", "forecast", "--run-id", export_dir.name, *_TICKET_ARGS)
@@ -177,7 +174,7 @@ class ProgressCLI(unittest.TestCase):
         self.assertEqual(_events(text), [ProgressEvent("opt-forecast", step, 6) for step in range(1, 7)])
         self._assert_human_precedes_record(text, "opt-forecast", "[OPT][forecast]")
         self.assertIn("[OPT][forecast] progress: 6/6 (report written)", text)
-        self._assert_tail_compatibility(text)
+        self._assert_human_tail_preserved(text)
         quiet = self._invoke(_ORCH, *forecast, "--quiet", output=output)
         self.assertEqual(_events(quiet), [])
         self.assertNotIn("progress:", quiet)
@@ -193,7 +190,7 @@ class ProgressCLI(unittest.TestCase):
             self.assertEqual([e for e in _events(text) if e.stage == stage],
                              [ProgressEvent(stage, n, 4) for n in (1, 3, 4, 4)])
         self._assert_human_precedes_record(text, "opt-greedy", "[OPT][greedy]")
-        self._assert_tail_compatibility(text)
+        self._assert_human_tail_preserved(text)
 
         text = self._invoke(_ORCH, *args, "--optimizer", "evo", "--evo-generations", "2",
                             "--evo-pop-size", "2", output=output)
@@ -201,7 +198,7 @@ class ProgressCLI(unittest.TestCase):
         self.assertEqual([(e.stage, e.current, e.total) for e in evo],
                          [("opt-evo", 1, 2), ("opt-evo", 2, 2), ("opt-evo", 2, 2)])
         self.assertEqual(evo[-1].eta_s, 0)
-        self._assert_tail_compatibility(text)
+        self._assert_human_tail_preserved(text)
 
         text = self._invoke(_ORCH, *args, "--optimizer", "greedy", *_FOLDS, output=output)
         events = _events(text)
@@ -210,7 +207,7 @@ class ProgressCLI(unittest.TestCase):
         self.assertEqual([e.current for e in events if e.stage == "opt-walk-forward"], [0, 1, 2])
         self.assertTrue(any(e.stage == "opt-greedy" and e.current == e.total for e in events[1:-1]))
         self._assert_human_precedes_record(text, "opt-walk-forward", "[OPT][walk-forward]")
-        self._assert_tail_compatibility(text, walk_forward=True)
+        self._assert_human_tail_preserved(text, walk_forward=True)
 
         quiet = self._invoke(_ORCH, *args, "--optimizer", "greedy", "--quiet", *_FOLDS, output=output)
         self.assertEqual(_events(quiet), [])
@@ -233,10 +230,14 @@ class ProgressCLI(unittest.TestCase):
                 time.sleep(0.02)
             self.assertTrue(runner.is_running(job), raw.decode("utf-8", errors="replace"))
             self.assertEqual([(event.stage, event.current, event.total) for event in records], [("stat", 1, 2)])
+            view = runner.job_view(job, n_lines=1)
+            self.assertEqual((view["state"], view["progress"]), ("running", (1, 2)))
+            self.assertNotIn("@progress", view["text"])
             line, = [line for line in raw.splitlines(keepends=True) if b"@progress " in line]
             newline = b"\r\n" if os.name == "nt" else b"\n"
             self.assertTrue(line.endswith(newline), line)
             partial = self.root / "partial.log"
+            partial_job = runner.Job(job.proc, partial, job.cmd, _windows=job._windows)
             human = b"[STAT] progress: 5/613 | eta=25:03" + newline
             split = line.index(b"@progress ") + len(b"@prog")
             partial.write_bytes(human + line[:split])
@@ -245,9 +246,12 @@ class ProgressCLI(unittest.TestCase):
             with partial.open("ab") as stream:
                 stream.write(line[split:-1])
             self.assertEqual(_events(partial.read_bytes().decode("ascii")), [])
+            partial_view = runner.job_view(partial_job, n_lines=1)
+            self.assertEqual((partial_view["progress"], partial_view["eta"]), ((5, 613), "25:03"))
             with partial.open("ab") as stream:
                 stream.write(line[-1:])
             self.assertEqual(_events(partial.read_bytes().decode("ascii")), records)
+            self.assertEqual(runner.job_view(partial_job, n_lines=1)["progress"], (1, 2))
             self.assertEqual(runner.tail(partial, 1), [human.decode("ascii").strip()])
             self.assertEqual(partial.read_bytes(), human + line)
         finally:

@@ -44,11 +44,41 @@ import pandas as pd
 from dynamix import constants as C  # type: ignore
 from dynamix.forecast_service import forecast_wrapper_availability, run_forecasts
 from dynamix import data_utils as DU  # type: ignore
+from dynamix.progress import decode_progress, format_progress
 
 # Repo root, sourced from constants (used only for output-path fallbacks below).
 REPO_ROOT = Path(getattr(C, "REPO_ROOT", Path(__file__).resolve().parents[3]))
 
 HAS_DYNAMIX_CORE, HAS_DARTS_CORE = forecast_wrapper_availability()
+
+
+def _encode_forecast_event(item: tuple) -> tuple:
+    """Keep model metadata in the queue envelope and use the shared step record."""
+    if not item or item[0] != "progress_model":
+        return item
+    _, model, step, total, index, count = item
+    try:
+        line = format_progress("tk-forecast", int(step), int(total))
+    except (ValueError, TypeError, OverflowError):
+        return item
+    return "progress_record", model, line, index, count
+
+
+def _forecast_progress_display(item: tuple) -> tuple[float, str] | None:
+    if item[0] == "progress_record":
+        _, model, line, index, count = item
+        event = decode_progress(line)
+        if event is None or event.stage != "tk-forecast":
+            return None
+        step, total = event.current, event.total
+    else:
+        _, model, step, total, index, count = item
+        step, total = int(step), int(total)
+    index, count = int(index), int(count)
+    fraction = 0.0
+    if total > 0:
+        fraction = max(0.0, min(1.0, (index - 1 + step / total) / max(1, count)))
+    return fraction * 100.0, f"{model} progress: {step}/{total} (model {index}/{count})"
 
 # Try to import Plotting utilities
 try:
@@ -590,7 +620,8 @@ class DynaMixLotteryApp:
 
             result = run_forecasts(
                 ts_df, ts_cols, fh, target=target_series, selected=selected, event_mode=_is_event_mode(),
-                emit=self.gui_queue.put, unavailable_wrappers=missing_wrappers, export_pce=export_pce, logger=log,
+                emit=lambda item: self.gui_queue.put(_encode_forecast_event(item)),
+                unavailable_wrappers=missing_wrappers, export_pce=export_pce, logger=log,
             )
             if result.rows:
                 md = _format_markdown_table(["Model", *result.columns], result.rows)
@@ -640,22 +671,11 @@ class DynaMixLotteryApp:
                 elif kind == "status":
                     self._set_status(str(item[1]))
 
-                elif kind == "progress_model":
-                    _kind, model_label, step, total, model_idx, model_count = item
-                    step_i = int(step)
-                    total_i = int(total)
-                    model_idx_i = int(model_idx)
-                    model_count_i = int(model_count)
-
-                    if total_i <= 0:
-                        fraction = 0.0
-                    else:
-                        model_frac = step_i / float(total_i)
-                        overall_frac = (model_idx_i - 1 + model_frac) / float(max(1, model_count_i))
-                        fraction = max(0.0, min(1.0, overall_frac))
-
-                    self.progress_var.set(fraction * 100.0)
-                    self.status_var.set(f"{model_label} progress: {step_i}/{total_i} (model {model_idx_i}/{model_count_i})")
+                elif kind in {"progress_record", "progress_model"}:
+                    if (display := _forecast_progress_display(item)) is not None:
+                        percent, label = display
+                        self.progress_var.set(percent)
+                        self.status_var.set(label)
 
                 elif kind == "finished":
                     self.run_btn.config(state=tk.NORMAL)

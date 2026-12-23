@@ -17,14 +17,16 @@ import signal
 import subprocess
 import sys
 import time
+from collections import deque
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 from threading import Lock
-from typing import Dict, List, Literal, Optional, Tuple, TYPE_CHECKING
+from typing import BinaryIO, Dict, List, Literal, Optional, Tuple, TYPE_CHECKING
 
 from dynamix._paths import _repo_root as _resolve_repo_root
-from dynamix.progress import is_progress_line
+from dynamix.progress import decode_progress, is_progress_line
 from dynamix.run_audit import ATTEMPT_ENV, confirm_stop, new_attempt_id, output_root
 
 if TYPE_CHECKING:
@@ -271,34 +273,173 @@ def stop_job(job: Job) -> Optional[StopResult]:
 # lookahead rejects a trailing ``/digit``. This keeps a stray date in the log from hijacking the
 # fallback below.
 _NUM_PAIR = re.compile(r"(?<![\d/])(\d+)\s*/\s*(\d+)(?!\d)(?!\s*/\s*\d)")
+_ETA = re.compile(r"eta\s*=\s*([0-9:]+)", re.IGNORECASE)
+_FOLD_STAGE = "opt-walk-forward"
+_INNER_STAGES = {"opt-greedy", "opt-milp", "opt-bandit", "opt-evo"}
+_FOLD_MARKER = "[OPT][walk-forward] progress:"
+_STAT_LOG_ENVELOPE = r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} \[INFO\] stat: "
+_CANONICAL = re.compile(
+    rf"^(?:{_STAT_LOG_ENVELOPE})?"
+    r"(?:\[STAT\](?P<rebuild> Full export rebuild)?|"
+    r"\[OPT\]\[(?P<strategy>greedy|milp|bandit|evo|forecast|walk-forward)\]) progress: "
+    r"([0-9]+)\s*/\s*([0-9]+)(?![0-9])(?!\s*/\s*[0-9])"
+)
+_JSON_OUTPUT = re.compile(rf"^\s*(?:{_STAT_LOG_ENVELOPE})?" r'(?:\{|\[\s*(?:["{\[\]\-0-9]|true\b|false\b|null\b))')
+
+
+@dataclass(frozen=True)
+class _Reading:
+    stage: str
+    pair: tuple[int, int]
+    eta: str | None
+    structured: bool = False
+
+
+def _eta_display(seconds: int | float | None) -> str | None:
+    if seconds is None:
+        return None
+    minutes, second = divmod(int(seconds), 60)
+    hour, minute = divmod(minutes, 60)
+    return f"{hour}:{minute:02d}:{second:02d}" if hour else f"{minute}:{second:02d}"
+
+
+def _canonical_reading(line: str, eta: str | None) -> _Reading | None:
+    match = _CANONICAL.match(line)
+    if match is None:
+        return None
+    rebuild, strategy, current, total = match.groups()
+    pair = int(current), int(total)
+    if not 0 <= pair[0] <= pair[1] or pair[1] == 0:
+        return None
+    stage = f"opt-{strategy}" if strategy else "stat-rebuild" if rebuild else "stat"
+    return _Reading(stage, pair, eta)
+
+
+def _newest(reading: _Reading, previous: _Reading | None) -> _Reading:
+    if previous is None:
+        return reading
+    if previous.stage == _FOLD_STAGE and reading.stage in _INNER_STAGES:
+        return previous
+    # A same-stage legacy copy cannot replace a structured count or its ETA.
+    if previous.structured and not reading.structured:
+        if (previous.stage, previous.pair) == (reading.stage, reading.pair):
+            return previous
+    return reading
+
+
+def _is_human_progress_text(line: str) -> bool:
+    return not is_progress_line(line) and "@progress" not in line and not _JSON_OUTPUT.match(line)
+
+
+def _line_reading(line: str, *, folds_only: bool) -> tuple[_Reading | None, str] | None:
+    event = decode_progress(line)
+    if event is not None:
+        if not folds_only or event.stage == _FOLD_STAGE:
+            return _Reading(event.stage, (event.current, event.total), _eta_display(event.eta_s), True), ""
+    elif _is_human_progress_text(line) and (not folds_only or _FOLD_MARKER in line):
+        eta = next(reversed(_ETA.findall(line)), None)
+        return _canonical_reading(line, eta), line
+    return None
+
+
+def _select_progress(lines: Iterable[str], *, folds_only: bool = False) -> tuple[tuple[int, int] | None, str | None]:
+    """Choose the latest event by arrival, with independent projections for old logs.
+
+    An outer fold takes precedence over its inner stage. In mixed logs, a
+    canonical legacy line can announce the next phase or count before its
+    structured record arrives. Counts and ETA share that selection.
+    """
+    typed = False
+    current: _Reading | None = None
+    legacy_fold = legacy_progress = legacy_pair = None
+    legacy_text = []
+    for line in lines:
+        sample = _line_reading(line, folds_only=folds_only)
+        if sample is None:
+            if not typed and not folds_only:
+                legacy_text.append("\x00")  # Do not join an ETA token across ignored output.
+            continue
+        reading, human = sample
+        if reading is not None:
+            typed |= reading.structured
+            current = _newest(reading, current)
+        if not typed:
+            if not folds_only:
+                legacy_text.append(human)
+            last = next(reversed(_NUM_PAIR.findall(human)), None)
+            if last is not None:
+                legacy_pair = (int(last[0]), int(last[1]))
+                if "progress" in human.lower():
+                    legacy_progress = legacy_pair
+                    if "[OPT][walk-forward]" in human:
+                        legacy_fold = legacy_pair
+    if typed and current is not None:
+        return current.pair, current.eta
+    return legacy_fold or legacy_progress or legacy_pair, next(reversed(_ETA.findall("".join(legacy_text))), None)
 
 
 def parse_progress(text: str) -> Optional[Tuple[int, int]]:
-    """Extract ``(current, total)`` progress from CLI log text.
+    """Return the selected CLI progress pair, using legacy text for older logs."""
+    return _select_progress(text.splitlines(keepends=True))[0] if text else None
 
-    Prefers the **last** line that mentions "progress" (every long-running stage emits a canonical
-    ``… progress: X/Y …`` line, so the newest one reflects the current stage). Falls back to the
-    last plain ``X/Y`` seen. Date-like ``d/d/d`` pairs are ignored. Returns ``None`` if no numeric
-    pair is present.
-    """
-    if not text:
-        return None
-    progress_hit: Optional[Tuple[int, int]] = None
-    fold_hit: Optional[Tuple[int, int]] = None
-    any_hit: Optional[Tuple[int, int]] = None
-    for line in text.splitlines():
-        m = None
-        for m in _NUM_PAIR.finditer(line):
-            pass  # keep last match on the line
-        if m is None:
-            continue
-        pair = (int(m.group(1)), int(m.group(2)))
-        any_hit = pair
-        if "progress" in line.lower():
-            progress_hit = pair
-            if "[OPT][walk-forward]" in line:
-                fold_hit = pair
-    return fold_hit or progress_hit or any_hit
+
+def parse_eta(text: str) -> Optional[str]:
+    """Return the selected CLI ETA as M:SS or H:MM:SS when available."""
+    return _select_progress(text.splitlines(keepends=True))[1] if text else None
+
+
+def _reverse_log_lines(stream: BinaryIO) -> Iterator[str]:
+    """Read backwards in blocks, keeping terminators and UTF-8 bytes intact."""
+    position = stream.seek(0, os.SEEK_END)
+    remainder = b""
+    terminated = False
+    while position:
+        size = min(position, 8192)
+        position -= size
+        stream.seek(position)
+        parts = (stream.read(size) + remainder).split(b"\n")
+        remainder = parts[0]
+        for part in reversed(parts[1:]):
+            if terminated or part:
+                line = part + b"\n" if terminated else part
+                yield from line.decode("utf-8", errors="replace").splitlines(keepends=True)[::-1]
+            terminated = True
+    if terminated or remainder:
+        line = remainder + b"\n" if terminated else remainder
+        yield from line.decode("utf-8", errors="replace").splitlines(keepends=True)[::-1]
+
+
+def _recent_lines(stream: BinaryIO, n: int) -> Iterable[str]:
+    lines = []
+    if n > 0:
+        human_count = 0
+        for line in _reverse_log_lines(stream):
+            lines.append(line)
+            if not is_progress_line(line):
+                human_count += 1
+                if human_count == n:
+                    break
+    return reversed(lines)
+
+
+def _log_view(log_path: Path, n_lines: int, *, folds_only: bool) -> tuple[tuple[int, int] | None, str | None, str]:
+    visible: deque[str] = deque(maxlen=max(0, n_lines))
+
+    def display(lines: Iterable[str]) -> Iterator[str]:
+        for line in lines:
+            if not is_progress_line(line):
+                visible.extend(line.splitlines())
+            yield line
+
+    try:
+        with Path(log_path).open("rb") as stream:
+            lines = (
+                line for raw in stream for line in raw.decode("utf-8", errors="replace").splitlines(keepends=True)
+            ) if folds_only else _recent_lines(stream, n_lines)
+            progress, eta = _select_progress(display(lines), folds_only=folds_only)
+    except OSError:
+        return None, None, ""
+    return progress, None if folds_only else eta, "\n".join(visible)
 
 
 def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str, object]:
@@ -309,15 +450,7 @@ def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str
     can also report stop_unconfirmed while its job remains available for retry.
     """
     code = returncode(job)
-    if "walk-forward" in job.cmd:
-        # A long inner stage can push the fold marker outside the displayed tail.
-        lines = tail(job.log_path, None)
-        markers = (line for line in lines if "[OPT][walk-forward] progress:" in line)
-        prog = parse_progress("\n".join(markers))
-        text = "\n".join(lines[-n_lines:] if n_lines > 0 else [])
-    else:
-        text = "\n".join(tail(job.log_path, n_lines))
-        prog = parse_progress(text)
+    prog, eta, text = _log_view(job.log_path, n_lines, folds_only="walk-forward" in job.cmd)
     stop_status = job.stop_result.status if job.stop_result is not None else None
     confirmed_stop = stop_status == "stopped" if job._windows else stopped
     if job._windows and stop_status == "unconfirmed":
@@ -328,23 +461,10 @@ def job_view(job: Job, *, stopped: bool = False, n_lines: int = 200) -> Dict[str
         state = "stopped"
     else:
         state = "done" if code == 0 else "failed"
-    return {"state": state, "progress": prog, "returncode": code, "text": text,
+    return {"state": state, "progress": prog, "eta": eta, "returncode": code, "text": text,
             "stop_status": stop_status,
             "stop_error": job.stop_result.reason if job.stop_result is not None else None,
             "lifecycle_error": job.lifecycle_error}
-
-
-_ETA = re.compile(r"eta\s*=\s*([0-9:]+)", re.IGNORECASE)
-
-
-def parse_eta(text: str) -> Optional[str]:
-    """Extract the last ``eta=HH:MM:SS`` (or ``M:SS``) from CLI progress lines, or ``None``."""
-    if not text:
-        return None
-    last: Optional[str] = None
-    for m in _ETA.finditer(text):
-        last = m.group(1)
-    return last
 
 
 def tail(log_path: Path, n: Optional[int]) -> List[str]:
