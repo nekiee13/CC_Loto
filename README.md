@@ -10,6 +10,7 @@ DATA.csv ──▶ stat.py ──▶ StatGrid/<run_id>/ ──▶ orchestrator.p
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the full module-by-module breakdown.
+The [documentation index](docs/INDEX.md) lists the project's guides, decisions, plans and audit records.
 Support and coordination: [support system](support/README.md).
 
 ## Requirements & install
