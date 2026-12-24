@@ -2,7 +2,9 @@
 import gzip
 import io
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -141,14 +143,34 @@ class TestStatGridSchema(unittest.TestCase):
                 self.merge("plain", error="Ambiguous legacy.*re-export")
                 self.assertEqual(self.snapshot(), before)
 
-    def merge(self, *runs, mode="replace", error=None):
-        proc = subprocess.run(
-            [sys.executable, str(MERGE), "--mode", mode, "--statgrid-root", str(self.root),
-             "--db-dir", str(self.db), "--runs", *runs, "--rows-per-part", "1"],
-            cwd=self.root, capture_output=True, text=True,
+    def run_cli(self, cwd, *args):
+        return subprocess.run(
+            [sys.executable, str(MERGE), *args], cwd=cwd, capture_output=True, text=True,
+            env=dict(os.environ, DYNAMIX_OUTPUT_DIR=str(self.root / "env-output"),
+                     DYNAMIX_MODEL_CACHE_DIR=str(self.root / "cache")),
         )
-        self.assertFalse((self.root / "Output/Reports/Exports/StatGrid_DB.lock").exists())
-        self.assertFalse(self.db.with_name("db.__tmp__").exists())
+
+    def test_merge_help_from_empty_directory(self):
+        cwd = self.root / "help"
+        cwd.mkdir()
+        proc = self.run_cli(cwd, "--help")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Merge StatGrid runs into StatGrid_DB", proc.stdout)
+        for option in ("--runs", "--statgrid-root", "--db-dir", "--mode"):
+            self.assertIn(option, proc.stdout)
+        self.assertEqual(list(cwd.iterdir()), [])
+        self.assertFalse((self.root / "env-output").exists())
+
+    def merge(self, *runs, mode="replace", error=None):
+        # A fresh cwd makes each invocation prove its own lock-directory cleanup.
+        with tempfile.TemporaryDirectory(dir=self.root) as cwd:
+            proc = self.run_cli(cwd, "--mode", mode, "--statgrid-root", str(self.root),
+                                "--db-dir", str(self.db), "--runs", *runs, "--rows-per-part", "1")
+            exports = Path(cwd) / "Output/Reports/Exports"
+            self.assertTrue(exports.is_dir(), proc.stderr)
+            self.assertEqual(list(exports.iterdir()), [])
+        self.assertFalse((self.root / "env-output").exists())
+        self.assertFalse(self.db.with_name(self.db.name + ".__tmp__").exists())
         if error is None:
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("schema 1.1", proc.stdout)
@@ -179,6 +201,44 @@ class TestStatGridSchema(unittest.TestCase):
 
     def snapshot(self):
         return {p.name: p.read_bytes() for p in self.db.iterdir()}
+
+    def test_existing_working_directory_lock_refuses_merge(self):
+        self.compress("plain")
+        self.merge("plain")
+        before = self.snapshot()
+
+        cwd = self.root / "busy"
+        lock_path = Path("Output/Reports/Exports/StatGrid_DB.lock")
+        lock = cwd / lock_path
+        lock.parent.mkdir(parents=True)
+        lock.write_bytes(b"held by another merge")
+        proc = self.run_cli(cwd, "--statgrid-root", str(self.root),
+                            "--db-dir", str(self.db), "--runs", "plain")
+
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(f"Lock file exists: {lock_path}", proc.stderr)
+        self.assertEqual(lock.read_bytes(), b"held by another merge")
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(self.db.with_name(self.db.name + ".__tmp__").exists())
+
+    def test_missing_model_in_gzip_fixture_preserves_db_and_retries(self):
+        for run in ("plain", "corrupt"):
+            self.compress(run)
+        self.merge("plain")
+        before = self.snapshot()
+
+        shard = self.root / "corrupt" / (PART + ".gz")
+        self.merge("plain", "corrupt",
+                   error=rf"Missing required columns in {re.escape(str(shard))}: \['model'\]")
+        self.assertEqual(self.snapshot(), before)
+
+        # Give the repaired source a distinct draw so a skipped retry is visible.
+        repaired = pd.read_csv(self.root / "plain" / PART).assign(dataset_index=43)
+        repaired.to_csv(shard, index=False)
+        self.merge("plain", "corrupt")
+        rows = self.load("db")
+        self.assertEqual(list(zip(rows.dataset_index, rows.rounding_id)),
+                         [(42, 1), (42, 2), (43, 1), (43, 2)])
 
     def test_merge_overlap(self):
         for name in ("plain", "deduped"):
@@ -283,8 +343,15 @@ class TestStatGridSchema(unittest.TestCase):
         files = sorted(self.db.glob("grid_part_*.csv.gz"))
         self.assertEqual(len(files), 2)
         schema = json.loads((self.db / "schema.json").read_text())
+        self.assertEqual(schema["schema_version"], "db-1.0")
+        keys = []
         for part in files:
-            self.assertEqual(pd.read_csv(part).columns.tolist(), schema["columns"])
+            rows = pd.read_csv(part)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows.columns.tolist(), schema["columns"])
+            keys.extend(rows[["dataset_index", "ts", "model", "rounding_id", "rounded"]]
+                        .itertuples(index=False, name=None))
+        self.assertEqual(keys, [(42, "TS_1", "DynaMix", 1, -1), (42, "TS_1", "DynaMix", 2, -1)])
         manifest = [json.loads(line) for line in (self.db / "manifest.jsonl").read_text().splitlines()]
         self.assertEqual([(rec["part"], rec["rows"]) for rec in manifest[:-1]], [(p.name, 1) for p in files])
         self.assertEqual((manifest[-1]["event"], manifest[-1]["rows_in"], manifest[-1]["rows_out"]),
