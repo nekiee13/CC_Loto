@@ -58,6 +58,8 @@ jobs:
     # (model-dependent tests skip — see tests/integration/test_integration.py).
     name: Core tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    env:
+      DYNAMIX_REQUIRE_INSTALLED_COMMANDS: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -72,6 +74,9 @@ jobs:
 
       - name: Install base package
         run: python -m pip install -e .
+
+      - name: Verify installed commands on base installation
+        run: python run_tests.py --layer contract --pattern test_documented_commands.py --verbosity 2
 
       - name: Measure offline naive demo on base installation
         run: python run_tests.py --layer integration --pattern test_naive_demo.py --verbosity 2
@@ -128,6 +133,7 @@ jobs:
     env:
       COMPATIBILITY_PROFILE: ${{ matrix.profile }}
       COMPATIBILITY_PYTHON: ${{ matrix.python-version }}
+      DYNAMIX_REQUIRE_INSTALLED_COMMANDS: "1"
       PYTHONIOENCODING: utf-8
       PYTHONDONTWRITEBYTECODE: "1"
       HF_HUB_OFFLINE: "1"
@@ -285,6 +291,10 @@ jobs:
           cache: pip
       - name: Install package and GUI
         run: python -m pip install -e '.[gui]'
+      - name: Verify installed commands with GUI
+        env:
+          DYNAMIX_REQUIRE_INSTALLED_COMMANDS: "1"
+        run: python run_tests.py --layer contract --pattern test_documented_commands.py --verbosity 2
       - name: Verify offline report in a working browser
         run: |
           set -eo pipefail

@@ -4,9 +4,8 @@
 """
 Launcher for the Streamlit GUI (the ``dynamix-gui`` console script).
 
-This module must import without Streamlit installed, so it does **not** import ``streamlit`` at
-module load. It shells out to ``python -m streamlit run <app.py>`` at call time, forwarding any
-extra CLI args. If the ``[gui]`` extra is not installed, the subprocess prints a clear hint.
+Standalone help is available without Streamlit. Launching the app checks for the
+``[gui]`` extra before forwarding arguments to ``python -m streamlit run <app.py>``.
 """
 from __future__ import annotations
 
@@ -18,7 +17,17 @@ APP_PATH = Path(__file__).resolve().with_name("app.py")
 
 
 def main() -> int:
-    """Run the Streamlit app. Returns the subprocess exit code."""
+    """Print launcher help or run the app and return the subprocess exit code."""
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(
+            "Usage: dynamix-gui [STREAMLIT_ARGS ...]\n"
+            "       dynamix-gui --help\n\n"
+            "Launch the DynaMix browser app. Extra arguments go to Streamlit.\n"
+            'Install the GUI extra with python -m pip install -e ".[gui]".\n'
+            "For Streamlit options, run python -m streamlit run --help."
+        )
+        return 0
+
     try:
         import streamlit  # noqa: F401  (presence check only)
     except Exception:
