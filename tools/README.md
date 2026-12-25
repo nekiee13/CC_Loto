@@ -26,6 +26,7 @@ Use the support-operator Python environment with PyYAML and jsonschema. The aggr
 | Tool | Status | Purpose and invocation |
 | --- | --- | --- |
 | [ci/check_complexity.py](ci/check_complexity.py) | dev-only | Run `python tools/ci/check_complexity.py` with Git and CI's pinned Ruff on PATH. Checks tracked Python sources and stubs against the U17 ceiling and per-function caps. |
+| [ci/check_docs_freshness.py](ci/check_docs_freshness.py) | dev-only | Run `python tools/ci/check_docs_freshness.py` in a full Git checkout. Posts advisory architecture and SRS freshness notices using the substantive review dates in the [documentation index](../docs/INDEX.md#substantive-reviews). |
 | [ci/check_line_coverage.py](ci/check_line_coverage.py) | dev-only | Run `python tools/ci/check_line_coverage.py COVERAGE_JSON --fail-under 62` on the Coverage.py JSON report filtered to the Core source paths. Compares covered lines with total statements. |
 | [ci/health_smoke.py](ci/health_smoke.py) | dev-only | Run `python tools/ci/health_smoke.py` with the base package installed. Calls that interpreter's `dynamix-health --json` on disposable synthetic draws and checks the shallow health report. |
 | [ci/validate_committed_draws.py](ci/validate_committed_draws.py) | dev-only | From the repository root with Git and the base package, run `python tools/ci/validate_committed_draws.py FULL_COMMIT_SHA`. Checks a temporary copy of the commit's `DATA.csv` with the product loader and reports the result without printing draw values. |

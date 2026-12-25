@@ -37,6 +37,24 @@ technical content was checked against the project. The two dates are maintained 
 | `architecture.md` | Not established | The recorded December changes cover individual topics. |
 | `SRS.md` | 2026-06-29 | The source baseline recorded in the document header. |
 
+To clear a document's freshness notice, review its technical content against the
+current project, make any corrections, and record the actual UTC review date
+(`YYYY-MM-DD`) and its basis in that document's row above. Changing a navigation
+review date has no effect on freshness.
+
+CI posts an advisory notice at **10 qualifying commits** after a document's
+review date. It uses each commit's committer date in UTC and counts only later
+calendar days. It follows the first-parent history and compares each merge to
+its first parent. A commit counts at most once.
+
+Qualifying changes affect tracked Python files under `src/`. Non-whitespace
+additions, deletions and edits count, including comment changes. The check
+ignores whitespace within lines, blank lines, and in-scope moves whose normalized
+contents match. A move into or out of the eligible paths counts because it
+changes the production scope. Missing, invalid or future dates and shallow
+history produce an advisory diagnostic. From a checkout with full history, run
+`python tools/ci/check_docs_freshness.py` at the repository root.
+
 ## Decisions
 
 | Document | Purpose | Status | Navigation reviewed (UTC) |

@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -33,6 +35,10 @@ jobs:
         run: |
           git ls-files -z -- '*.py' '*.pyi' | xargs -0 ruff check --
           python tools/ci/check_complexity.py
+
+      - name: Check documentation freshness
+        continue-on-error: true
+        run: python tools/ci/check_docs_freshness.py
 
   mypy:
     name: Mypy contract checks
